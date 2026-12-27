@@ -12,6 +12,8 @@ A mod for GTA VI on PC. Optional extra in the same release: the **Character Crea
 
 **[⬇ Download the latest release](../../releases/latest)** · [Quick start](#quick-start) · [What you need](#what-you-need) · [How to play](#how-to-play) · [Troubleshooting](#troubleshooting) · [Changelog](CHANGELOG.md) · [Full manual](vice-living/README.md)
 
+**Like it?** A ⭐ on this page or a like on [PortWatch](https://portwatch-vi.xyz/mods/#vice-living) helps other players find it.
+
 <p align="center">
   <img src="docs/img/realestate.jpg" width="19%" alt="Real Estate app on the in-game phone">
   <img src="docs/img/cars.jpg" width="19%" alt="Cars app">
