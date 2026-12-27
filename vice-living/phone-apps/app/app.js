@@ -27,7 +27,7 @@ async function load() {
     catText = await readData('catalog');
     C = JSON.parse(catText);
     langSet(C.lang);
-    LANG.own = new Set([...(C.designs || []).map((x) => x.n), ...(C.pets || []).map((x) => x.n), ...(C.cars || []).filter((x) => x.name !== x.model).map((x) => x.name)]
+    LANG.own = new Set([...(C.designs || []).filter((x) => !x.r).map((x) => x.n), ...(C.pets || []).map((x) => x.n), ...(C.cars || []).filter((x) => x.name !== x.model).map((x) => x.name)]
       .filter((n) => n && !PET_IDEAS.includes(n) && !CAR_IDEAS.includes(n) && !DESIGN_IDEAS.includes(n) && n !== 'How it was before'));  // names you typed stay as you typed them
     lastErr = '';
   } catch (e) {

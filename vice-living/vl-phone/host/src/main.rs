@@ -287,18 +287,33 @@ fn send_apps() {
                 log(format!("app {id}: no icon at {}", from.display()));
             }
         }
-        // The home screen is written in the game's own Western letters: a name in others (Chinese, Cyrillic) would be a row of boxes, so it stays English there.
-        let label = words.get(label).map(|s| s.as_str()).filter(|s| s.chars().all(western)).unwrap_or(label);
+        let label = words.get(label).map(|s| s.as_str()).unwrap_or(label);
         list.push(json!({"id": id, "label": label, "icon": icon}));
     }
     send(json!({"t": "apps", "list": list, "version": VERSION}));
 }
 
+extern "system" {
+    fn GetUserDefaultUILanguage() -> u16;
+}
+
 /// The chosen language's texts (<data>\phone\lang.txt has its code, written by the mod): "English = translation" lines
 /// of app\lang\<code>.txt. Empty for English.
 fn language(phone: &Path) -> HashMap<String, String> {
-    let code = std::fs::read_to_string(phone.join("lang.txt")).unwrap_or_default();
-    let code = code.trim();
+    let raw = std::fs::read_to_string(phone.join("lang.txt")).ok();
+    let code = match raw {
+        Some(s) => s.trim().to_string(),
+        None => {
+            // First launch before ViceLiving.asi writes lang.txt: match Windows UI language for Simplified Chinese.
+            if (unsafe { GetUserDefaultUILanguage() } & 0x03FF) == 0x0004
+                && phone.join("app").join("lang").join("zh-CN.txt").is_file()
+            {
+                "zh-CN".to_string()
+            } else {
+                String::new()
+            }
+        }
+    };
     if code.len() != 5 || !code.bytes().all(|b| b.is_ascii_alphabetic() || b == b'-') {
         return HashMap::new();
     }
@@ -309,10 +324,6 @@ fn language(phone: &Path) -> HashMap<String, String> {
         .filter_map(|l| l.split_once(" = "))
         .map(|(a, b)| (a.trim().to_string(), b.trim().to_string()))
         .collect()
-}
-
-fn western(c: char) -> bool {
-    (c as u32) < 0x100 || "\u{152}\u{153}\u{2019}\u{2013}\u{2026}".contains(c)
 }
 
 fn safe_file(name: &str) -> bool {
