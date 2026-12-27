@@ -1,13 +1,14 @@
 @echo off
+chcp 65001 >nul
 setlocal
-rem Takes Vice Living out of the game folder and keeps your homes, cars and outfits. Drag the game folder onto this file, or double-click it.
+rem 从游戏目录卸载 Vice Living，同时保留你的房产、车辆与服装存档。将游戏目录拖放到此文件上，或直接双击运行。
 if not exist "%~dp0install.ps1" (
-  echo This file was opened inside the zip, so the rest of Vice Living isn't beside it.
-  echo Right-click the ViceLiving zip, choose Extract All, and run Uninstall.cmd from the extracted folder.
+  echo 你正在压缩包内直接运行此文件，旁边缺少 Vice Living 的其余文件。
+  echo 请右键点击 ViceLiving 压缩包，选择“全部解压缩”，然后从解压后的文件夹运行 Uninstall.cmd。
   if not defined VL_NO_PAUSE pause
   exit /b 1
 )
-rem From a PowerShell 7 window, Windows PowerShell would look for its own commands in the wrong place.
+rem 从 PowerShell 7 窗口启动时，防止 Windows PowerShell 找不到内置模块。
 set "PSModulePath="
 powershell -NoProfile -ExecutionPolicy Bypass -STA -File "%~dp0install.ps1" -Uninstall -Runner "%~1"
 exit /b %errorlevel%

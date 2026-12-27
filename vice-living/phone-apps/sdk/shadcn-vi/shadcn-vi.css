@@ -589,7 +589,7 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --sv-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --sv-font: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
   --sv-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
   --sv-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.35), 0 4px 6px -4px rgb(0 0 0 / 0.35);
   /* phone-kit's base helpers follow the theme too */

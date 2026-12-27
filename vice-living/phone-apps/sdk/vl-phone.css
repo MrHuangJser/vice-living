@@ -10,7 +10,7 @@
   --pk-focus: #ffffff;
   --pk-radius: 14px;
   --pk-pad: 16px;
-  --pk-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --pk-font: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
   color-scheme: dark;
 }
 

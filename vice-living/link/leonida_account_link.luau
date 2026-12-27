@@ -36,15 +36,15 @@ local function linkTick()
                     balance = if name then accounts[who] or 0 else 0, error = err or "" })
             end
             if not name then
-                answer(false, if ready then "This character has no account." else "The bank is unavailable right now.")
+                answer(false, if ready then "当前角色没有银行账户。" else "银行服务当前不可用。")
             elseif op == "balance" then
                 amount = 0
                 answer(true)
             elseif amount <= 0 then
-                answer(false, "No amount.")
+                answer(false, "金额无效。")
             elseif op == "take" then
                 if have < amount then
-                    answer(false, "Not enough in your account (" .. money(have) .. ").")
+                    answer(false, "账户余额不足（当前：" .. money(have) .. "）。")
                 else
                     accounts[who] = have - amount
                     if save() then
@@ -53,7 +53,7 @@ local function linkTick()
                         answer(true)
                     else
                         accounts[who] = have
-                        answer(false, "Couldn't write to your save. Nothing moved.")
+                        answer(false, "无法写入存档，资金未变动。")
                     end
                 end
             elseif op == "add" then
@@ -63,7 +63,7 @@ local function linkTick()
                 addHistory(who, "I", amount)
                 answer(true)
             else
-                answer(false, "Unknown request.")
+                answer(false, "未知请求。")
             end
         end
     end

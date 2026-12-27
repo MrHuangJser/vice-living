@@ -966,7 +966,7 @@ std::string dispatch(const std::string& what, const std::string& act, const std:
     return what == "homes" ? homes::phoneAct(act, id) : what == "garage" ? garage::phoneAct(act, id)
          : what == "biz" ? biz::phoneAct(act, id) : what == "clothes" ? clothes::phoneAct(act, id)
          : what == "garages" ? garages::phoneAct(act, id) : what == "pets" ? pets::phoneAct(act, id)
-         : what == "eco" ? economy::phoneAct(act, id) : what == "shop" ? modshop::phoneAct(act, id) : std::string("Unknown request");
+         : what == "eco" ? economy::phoneAct(act, id) : what == "shop" ? modshop::phoneAct(act, id) : std::string("未知请求");
 }
 bool phoneOut() { return PED::IS_PED_RUNNING_MOBILE_PHONE_TASK(game::me(), FALSE) != FALSE; }
 void tripTick(double now) {
@@ -1020,7 +1020,7 @@ bool handleRequest(const std::string& raw, double now) {
     if (!tries) fitting::drop();
     if (travels(what, act) && phoneOut()) {
         g_trip = Trip{what, act, id, now, 0};
-        r = "Put the phone away (B, or R) to go";
+        r = "请收起手机（按 B 或 R）即可前往";
     } else {
         util::g_onNotify = noted;
         g_follow = Follow{seq, now, "", ""};
@@ -1071,13 +1071,13 @@ std::string js(const std::string& s) {
 
 // ---- the phone: its home screen is a page; the apps are the features' own pages ----
 int buildMenu() {
-    g_root = ui::create("Phone", "phone");
+    g_root = ui::create("手机", "phone");
     ui::get(g_root).phone = true;
     ui::get(g_root).rebuild = [](ui::Menu& m) {
-        m.link("Real Estate", homes::phoneRealEstate(), "Homes for sale with photos and prices. Look inside, buy, or go there.").photo("phone\\icons\\realestate.png");
-        m.link("Cars", garage::phonePage(), "The car dealer and your own cars.").photo("phone\\icons\\cars.png");
-        m.link("Furniture", homes::phoneFurniture(), "Furniture for the home you're in, delivered in front of you.").photo("phone\\icons\\furniture.png");
-        m.link("Businesses", biz::phonePage(), "Buy shops, bars, gas stations and motels: they pay every in-game day.").photo("phone\\icons\\businesses.png");
+        m.link("房产", homes::phoneRealEstate(), "带照片与价格的在售房产，可入内看房、购买或前往。").photo("phone\\icons\\realestate.png");
+        m.link("车辆", garage::phonePage(), "车行与你的个人车库。").photo("phone\\icons\\cars.png");
+        m.link("家具", homes::phoneFurniture(), "为你当前所在住宅选购家具，直接送达身前。").photo("phone\\icons\\furniture.png");
+        m.link("商业", biz::phonePage(), "购买商店、酒吧、加油站与汽车旅馆，每个游戏日自动创收。").photo("phone\\icons\\businesses.png");
     };
     return g_root;
 }
@@ -1139,21 +1139,21 @@ void checkSetup(double now) {
     const std::wstring runner = parentDir(parentDir(util::dataDir()));
     std::vector<std::string> miss;
     HMODULE link = GetModuleHandleW(L"ViceLivingLink.asi");
-    if (!GetModuleHandleW(L"vise_core.dll")) miss.push_back("VISE (the phone apps run on it: install VISE 0.6 or newer)");
+    if (!GetModuleHandleW(L"vise_core.dll")) miss.push_back("VISE（手机应用需要 VISE 0.6 或更高版本）");
     else if (s_restart) {
         util::log("phone apps: ViceLivingLink.asi was put into plugins\\ just now: they work from the next start of the game");
-        util::notify("Vice Living: the phone apps were set up just now. Restart the game once to use them.");
+        util::notify("Vice Living：手机应用刚刚完成安装配置，请重启一次游戏即可使用。");
         return;
     } else if (!link) miss.push_back("plugins\\ViceLivingLink.asi");
-    else if (!GetProcAddress(link, "VLL_PhoneUp")) miss.push_back("the new plugins\\ViceLivingLink.asi (an older one is there)");
+    else if (!GetProcAddress(link, "VLL_PhoneUp")) miss.push_back("新版 plugins\\ViceLivingLink.asi（当前为旧版）");
     if (!runner.empty() && !util::fileExists(runner + L"\\scripts\\vice_living_phone.luau")) miss.push_back("scripts\\vice_living_phone.luau");
     if (!util::fileExists(file("phone\\ViceLivingPhone.exe"))) miss.push_back("ViceLiving\\phone\\ViceLivingPhone.exe");
     if (!util::fileExists(file("phone\\app\\index.html"))) miss.push_back("ViceLiving\\phone\\app\\");
     if (miss.empty()) { util::log("phone apps: everything they need is in place"); return; }
     std::string list;
-    for (const std::string& m : miss) list += (list.empty() ? "" : ", ") + m;
+    for (const std::string& m : miss) list += (list.empty() ? "" : "、") + m;
     util::log("phone apps: missing %s. Copy the release's mods folder into the game folder (or run Install.cmd); README: Setup", list.c_str());
-    util::notify("Vice Living: the phone apps are missing %s. See Setup in Vice Living's README.", list.c_str());
+    util::notify("Vice Living：手机应用缺少 %s，请查看 README 中的安装说明。", list.c_str());
 }
 
 // UI fiber, every frame: the status bar's clock and money; while the studio works, no one walks into the picture.

@@ -77,7 +77,7 @@ void mainScript() {
               homes::count(), homes::furnCount(), biz::placeCount(), garages::lab("count", "").c_str());
     for (int k = 0; k < 10; ++k) WAIT(0);  // the game deletes nothing for a script in its very first moment
     parts::clearMade();
-    parts::letGo("homes", homes::letGo);
+    parts::letGo("房产", homes::letGo);
     double nextCmd = 0;
     for (;;) {
         const double now = util::now();
@@ -85,25 +85,25 @@ void mainScript() {
         parts::watchWorld(now);
         models::validateSome(40);
         // each on its own: a fault in one rests that one (parts.cpp). The names are what the player is told.
-        parts::run("trips", teleport::tick, now);
-        parts::run("homes", homes::tick, now);
-        parts::run("keys", [](double) { keys::tick(); }, now);
-        parts::run("homes", homes::frame, now);
-        parts::run("cars", garage::tick, now);
-        parts::run("cars", vtrackers::tick, now);  // take off what garage.cpp asked for (never called here before v1.21: #15)
-        parts::run("cars", vnokey::tick, now);
-        parts::run("garages", garages::tick, now);
-        parts::run("businesses", biz::tick, now);
-        parts::run("mission check", story::tick, now);
-        parts::run("originals", own::tick, now);
-        parts::run("own face", face::tick, now);
-        parts::run("needs", needs::tick, now);
-        parts::run("parties", party::tick, now);
-        parts::run("partner at home", livein::tick, now);
-        parts::run("phone apps", phone::tick, now);
-        parts::run("bank and messages", bank::tick, now);
-        parts::run("pets", pets::tick, now);
-        if (now >= nextCmd) nextCmd = now + 0.25, parts::run("commands", [](double) { commands(); }, now);
+        parts::run("传送", teleport::tick, now);
+        parts::run("房产", homes::tick, now);
+        parts::run("按键拦截", [](double) { keys::tick(); }, now);
+        parts::run("房产", homes::frame, now);
+        parts::run("车辆", garage::tick, now);
+        parts::run("车辆", vtrackers::tick, now);  // take off what garage.cpp asked for (never called here before v1.21: #15)
+        parts::run("车辆", vnokey::tick, now);
+        parts::run("车库", garages::tick, now);
+        parts::run("商业", biz::tick, now);
+        parts::run("任务检测", story::tick, now);
+        parts::run("自制服装", own::tick, now);
+        parts::run("自定义面容", face::tick, now);
+        parts::run("需求系统", needs::tick, now);
+        parts::run("派对", party::tick, now);
+        parts::run("同居搭档", livein::tick, now);
+        parts::run("手机应用", phone::tick, now);
+        parts::run("银行与短信", bank::tick, now);
+        parts::run("宠物", pets::tick, now);
+        if (now >= nextCmd) nextCmd = now + 0.25, parts::run("命令", [](double) { commands(); }, now);
         WAIT(0);
     }
 }

@@ -565,7 +565,7 @@ void putOn(std::vector<uint32_t> ids, bool say) {  // posts the job
             const bool on = ok && std::any_of(is.begin(), is.end(), [id](const metaped::Worn& p) { return p.item == id; });
             util::log("own clothes: %s %s", r->name.c_str(), on ? "is on" : "didn't go on");
             if (on) nowOn(who, id, was, is);
-            if (say) util::notify(on ? "%s: on" : "%s didn't go on just now: try again in a moment", r->name.c_str());
+            if (say) util::notify(on ? "已穿上：%s" : "%s 暂时无法穿上，请稍后再试", r->name.c_str());
         }
     });
 }
@@ -646,7 +646,7 @@ void takeOff(uint32_t id) {
             const Ped me = game::me();
             const bool ok = under && !isOwn(under) ? wardrobe::wearOnNow(me, under) : wardrobe::takeOffNow(me, id);
             util::log("own clothes: %s off, %08X back: %s", r->name.c_str(), under, ok ? "done" : "not done");
-            util::notify(ok ? "%s: off" : "%s didn't come off just now", r->name.c_str());
+            util::notify(ok ? "已脱下：%s" : "%s 暂时无法脱下", r->name.c_str());
         }
     });
 }

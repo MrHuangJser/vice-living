@@ -37,12 +37,12 @@ colour = base 3 * 6E2A35
 colour = pattern 0 * 531824
 
 [piclyst_varsity]
-name = Piclyst Varsity Jacket
+name = Piclyst 棒球夹克
 for = Jason
 copy = B06E17EE
 group = Jackets & Coats
 price = 480
-about = Black wool and leather, hand-stitched ghosts on the back and sleeve
+about = 黑色羊毛与皮革拼接，后背与衣袖带有手工刺绣幽灵图案
 colour = base 0 0 0B0B0D
 colour = base 1 0 202023
 colour = base 2 0 5A5A5C
@@ -81,12 +81,12 @@ picture = varsity.png varsity_relief.png
 
 
 [piclyst_polo]
-name = Lavender Rib Polo
+name = 薰衣草紫罗纹 Polo 衫
 for = Jason
 copy = 9F2B55C2
 group = T-Shirts & Tops
 price = 75
-about = Goes under the varsity jacket
+about = 适合内搭在棒球夹克里
 colour = base 0 0 8F87C8
 colour = base 1 0 7A75B0
 colour = base 3 0 C9C5EE
@@ -132,12 +132,12 @@ colour = stitching 0 * 8078BC
 
 
 [piclyst_jeans]
-name = Washed Blue Straight Jeans
+name = 水洗蓝直筒牛仔裤
 for = Jason
 copy = F47BA101
 group = Pants
 price = 85
-about = A straight cut in light blue
+about = 浅蓝色直筒版型
 colour = base 0 0 1F4578
 colour = base 1 0 3A5076
 colour = base 2 0 7F9CC6
@@ -159,12 +159,12 @@ colour = stitching 0 * 2F4468
 
 
 [piclyst_hightops]
-name = Navy & Lilac High Tops
+name = 海军蓝紫丁香高帮鞋
 for = Jason
 copy = C28B7E26
 group = Shoes
 price = 160
-about = White leather, navy trim, lilac collar
+about = 白色皮革鞋身，海军蓝滚边搭配紫丁香色鞋领
 colour = base 0 0 ECECEE
 colour = base 1 0 A8A8B0
 colour = base 2 0 ECECEE
@@ -193,24 +193,24 @@ picture = hightop.png:linear flat_relief.png
 
 
 [piclyst_tee]
-name = Piclyst Sunset T-Shirt
+name = Piclyst 日落印花 T 恤
 for = Jason
 copy = 6042DF35
 group = T-Shirts & Tops
 price = 40
-about = Its own print on the chest
+about = 胸前印有专属日落图案
 like = C86EEA63
 place = 0.46367 0.54679 0.057147 0.057147
 picture = sunset_tee.png @ -0.11227 0.03293 1.10278 0.94895
 
 
 [pictress_varsity]
-name = Pictress Varsity Jacket
+name = Pictress 棒球夹克
 for = Lucia
 copy = 4200C295
 group = Jackets & Coats
 price = 520
-about = Burgundy wool with leather sleeves
+about = 酒红色羊毛衣身搭配皮革衣袖
 fabric = 0 burgundy_wool
 fabric = 1 burgundy_leather
 fabric = 4 burgundy_wool
@@ -219,12 +219,12 @@ picture = pictress.png pictress_relief.png
 
 
 [pictress_hightops]
-name = Coral High Tops
+name = 珊瑚红高帮鞋
 for = Lucia
 copy = 6DEB7B70
 group = Shoes
 price = 165
-about = Coral from collar to sole
+about = 从鞋领到鞋底通体珊瑚红配色
 colour = base 0 0 F2402F
 colour = base 2 0 none
 colour = base 2 0 F2402F
@@ -252,12 +252,12 @@ colour = stitching 0 * F2402F
 
 
 [pictress_match]
-name = Matching Varsity Jacket
+name = 情侣款棒球夹克
 for = Lucia
 copy = 8662D892
 group = Jackets & Coats
 price = 480
-about = The other half of Jason's: black wool, lavender sleeves
+about = 与杰森那件配对的情侣款：黑色羊毛衣身搭配薰衣草紫衣袖
 colour = base 0 0 0B0B0D
 colour = base 1 0 202023
 colour = base 2 0 5A5A5C
@@ -298,12 +298,12 @@ picture = match_front.png match_front_relief.png @ 0.00747 0.11378 0.52994 0.529
 
 
 [pictress_navy_hightops]
-name = Navy & Lilac High Tops
+name = 海军蓝紫丁香高帮鞋
 for = Lucia
 copy = D17E3A94
 group = Shoes
 price = 160
-about = The same pair as Jason's
+about = 与杰森同款配色
 colour = base 0 0 ECECEE
 colour = base 1 0 A8A8B0
 colour = base 2 0 ECECEE

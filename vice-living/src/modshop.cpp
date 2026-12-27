@@ -147,6 +147,53 @@ int g_seq = 0;
 
 const char* const kGroupOrder[] = {"Paint", "Wraps & Liveries", "Wheels & Tires", "Body", "Performance", "Engine & Exhaust", "Stance",
                                    "Lights & Neon", "Windows", "Interior", "Trim Finishes", "Motorcycle Parts", "License Plates", "Full Builds"};
+std::string zhGroup(const std::string& g) {
+    static const std::pair<const char*, const char*> kMap[] = {
+        {"Paint", "车漆"}, {"Wraps & Liveries", "拉花与涂装"}, {"Wheels & Tires", "轮毂与轮胎"}, {"Body", "车身外观"},
+        {"Performance", "性能升级"}, {"Engine & Exhaust", "引擎与排气"}, {"Stance", "姿态与悬挂"}, {"Lights & Neon", "灯光与霓虹"},
+        {"Windows", "车窗与玻璃"}, {"Interior", "内饰"}, {"Trim Finishes", "饰件质感"}, {"Motorcycle Parts", "摩托车改装"},
+        {"License Plates", "车牌"}, {"Full Builds", "整车套件"},
+    };
+    for (const auto& [en, zh] : kMap) if (g == en) return zh;
+    return g;
+}
+std::string zhLabel(const std::string& l) {
+    static const std::pair<const char*, const char*> kMap[] = {
+        {"Main Color", "主色调"}, {"Second Color", "副色调"}, {"Third Color", "第三色调"}, {"Finish (Whole Car)", "整车漆面质感"},
+        {"Main Finish", "主漆面质感"}, {"Second Finish", "副漆面质感"}, {"Third Finish", "第三漆面质感"}, {"Factory Paints", "原厂车漆"},
+        {"Coating", "涂层"}, {"Liveries", "车身涂装"}, {"Stripes & Wraps", "拉花与贴膜"}, {"Car Club Plaques", "车友会铭牌"},
+        {"Wheels", "轮毂"}, {"Wheel Color", "轮毂颜色"}, {"Wheel Finish", "轮毂质感"}, {"Wheel Color Layout", "轮毂配色方案"},
+        {"Wheel Size", "轮毂尺寸"}, {"Tires", "轮胎"}, {"Tire Lettering", "轮胎胎壁字"}, {"Spare Wheel", "备胎"},
+        {"Brake Discs", "刹车盘"}, {"Wheelie Bar", "防抬头杆"}, {"Suspension & Stance", "悬挂与姿态"}, {"Suspension Color", "悬挂颜色"},
+        {"Chassis Color", "底盘颜色"}, {"Steering Rack", "转向机"}, {"Front Bumper", "前保险杠"}, {"Rear Bumper", "后保险杠"},
+        {"Rear Bumper Extra", "后保险杠附件"}, {"Hood", "引擎盖"}, {"Hood Catches", "引擎盖锁扣"}, {"Skirts", "侧裙"},
+        {"Skirting", "侧裙饰件"}, {"Spoiler", "尾翼"}, {"Splitter", "前唇"}, {"Diffuser", "后扩散器"}, {"Canards", "风刀"},
+        {"Mirrors", "后视镜"}, {"Roof", "车顶"}, {"Roof Scoop", "车顶进气口"}, {"Roof Rack", "车顶行李架"},
+        {"Truck Bed", "货斗"}, {"Truck Bed Cage", "货斗防滚架"}, {"Bull Bars", "防撞杠"}, {"Skid Plate", "底盘护板"},
+        {"Side Steps", "侧踏板"}, {"Nerf Bars", "侧防撞杠"}, {"Snorkel", "涉水喉"}, {"Tow Hook", "拖车钩"},
+        {"Tow Charm", "拖车挂件"}, {"Aerial", "天线"}, {"Curb Feelers", "路缘探针"}, {"Drag Chute", "减速伞"},
+        {"Roll Cage", "防滚架"}, {"Luggage", "行李箱"}, {"Soft Top Color", "软顶颜色"}, {"Aero Cover Kit", "空气动力学套件"},
+        {"All Trim", "全车饰件"}, {"Body Trim", "车身饰件"}, {"Mirrors Finish", "后视镜质感"}, {"Hood Finish", "引擎盖质感"},
+        {"Roof Finish", "车顶质感"}, {"Extra Trim 1", "额外饰件 1"}, {"Extra Trim 2", "额外饰件 2"}, {"Extra Trim 3", "额外饰件 3"},
+        {"Neon Front", "前部霓虹灯"}, {"Neon Rear", "后部霓虹灯"}, {"Neon Sides", "侧部霓虹灯"}, {"Headlight Bulbs", "大灯灯泡"},
+        {"Headlight Tint", "大灯熏黑膜"}, {"Front Lights", "前部射灯"}, {"Roof Lights", "车顶射灯"}, {"Truck Bed Lights", "货斗照明灯"},
+        {"Window Tint", "车窗贴膜"}, {"Window Tint (Front & Back)", "前后挡风玻璃贴膜"}, {"Sunstrip", "挡风遮阳条"},
+        {"Windshield Sticker", "前挡贴纸"}, {"Rear Window Sticker", "后挡贴纸"}, {"Engine Upgrade", "引擎升级"},
+        {"Transmission", "变速箱"}, {"Boost", "涡轮增压"}, {"Brakes", "刹车系统"}, {"Exhaust", "排气管"},
+        {"Exhaust Flame", "排气回火"}, {"Engine Intake", "引擎进气"}, {"Blower & Air Filter", "机械增压与空滤"},
+        {"Engine Finish", "引擎外观质感"}, {"Engine Layout", "引擎布局"}, {"Interior Respray", "内饰改色"},
+        {"Interior Color", "内饰颜色"}, {"Interior Color Layout", "内饰配色方案"}, {"Seat Material", "座椅材质"},
+        {"Seat Material Layout", "座椅材质布局"}, {"Seats", "座椅"}, {"Steering Wheel", "方向盘"}, {"Shifter", "换挡杆"},
+        {"Interior Style", "内饰风格"}, {"License Plate", "车牌样式"}, {"Plate Frame", "车牌框"}, {"Plate Position", "车牌位置"},
+        {"Front Mudguard", "前挡泥板"}, {"Rear Mudguard", "后挡泥板"}, {"Rear Fairing", "后整流罩"}, {"Front Fairing", "前整流罩"},
+        {"Windshield", "挡风玻璃"}, {"Handlebars", "车把"}, {"Handguards", "护手"}, {"Forks", "前叉"},
+        {"Fork Color", "前叉颜色"}, {"Tank Cap", "油箱盖"}, {"Sprocket", "链轮"}, {"Sump Guard", "发动机护板"},
+        {"Sissy Bar", "靠背架"}, {"Cargo & Boxes", "货架与边箱"}, {"Engine Color", "引擎颜色"}, {"Exhaust Color", "排气颜色"},
+        {"Trim Color", "饰件颜色"}, {"Full Builds", "整车套件"},
+    };
+    for (const auto& [en, zh] : kMap) if (l == en) return zh;
+    return l;
+}
 int groupRank(const std::string& g) {
     for (int k = 0; k < int(std::size(kGroupOrder)); ++k)
         if (g == kGroupOrder[k]) return k;
@@ -222,7 +269,7 @@ void writeJson() {
         // a kind that can be bare (a spoiler, a livery, neon): Take It Off. Not paint, wheels, tyres, plates or the interior.
         static const std::set<std::string> kBareable = {"Wraps & Liveries", "Body", "Performance", "Engine & Exhaust", "Lights & Neon", "Windows", "Motorcycle Parts", "Stance"};
         const bool off = kBareable.count(kd.group) && kd.label != "Wheel Size" && kd.label != "Suspension & Stance";
-        s += util::fmt("%s{\"g\":%s,\"k\":%s,\"price\":%lld,\"on\":%s,\"off\":%d,\"parts\":[", k ? "," : "", phone::js(kd.group).c_str(), phone::js(kd.label).c_str(),
+        s += util::fmt("%s{\"g\":%s,\"k\":%s,\"price\":%lld,\"on\":%s,\"off\":%d,\"parts\":[", k ? "," : "", phone::js(zhGroup(kd.group)).c_str(), phone::js(zhLabel(kd.label)).c_str(),
                        (long long)priceOf(kd, base), phone::js(on).c_str(), off ? 1 : 0) + parts + "]}";
     }
     phone::writeShop(s + "]}");
@@ -277,25 +324,25 @@ void buy(uint32_t id) {
     const int64_t price = priceOf(*kd, garage::shopBase(g_car));
     const Vehicle v = g_v;
     const int car = g_car;
-    jobs::post("Mod Shop: buying", [id, name, label, price, v, car] {
-        if (!game::exists(v)) return util::notify("The vehicle isn't here any more");
+    jobs::post("改装店：购买部件", [id, name, label, price, v, car] {
+        if (!game::exists(v)) return util::notify("该载具已不在附近");
         Fitted before;
-        if (!fitted(v, &before)) return util::notify("This vehicle's parts can't be read");
-        if (has(g_bought, id)) return util::notify("%s is on it already", name.c_str());
+        if (!fitted(v, &before)) return util::notify("无法读取该载具的改装件");
+        if (has(g_bought, id)) return util::notify("该载具已安装 %s", name.c_str());
         std::string how;
-        if (!homes::charge(price, &how)) return util::notify("Can't buy %s: %s", name.c_str(), how.c_str());
+        if (!homes::charge(price, &how)) return util::notify("无法购买 %s：%s", name.c_str(), how.c_str());
         if (!has(before, id)) { put(v, id); before = settled(v, before); }
         if (!has(before, id)) {
             homes::refundBank(price);
             myshop::restore(v, g_bought);
             g_showing = 0;
-            return util::notify("%s doesn't go with the parts on it: refunded", name.c_str());
+            return util::notify("%s 与当前已装部件不兼容，已退款", name.c_str());
         }
         g_bought = before, g_showing = 0, g_want = 0;
         garage::shopKeep(car, g_bought);
         writeJson();
         util::log("mod shop: bought %s (%s) for %lld", name.c_str(), label.c_str(), (long long)price);
-        util::notify("%s: %s fitted (%s, %s)", label.c_str(), name.c_str(), homes::moneyText(price).c_str(), how.c_str());
+        util::notify("%s：已安装 %s（%s，%s）", zhLabel(label).c_str(), name.c_str(), homes::moneyText(price).c_str(), how.c_str());
     });
 }
 // Worker fiber. Takes a kind of part off (free): a slot that has a "nothing" item gets it, else what's there comes off.
@@ -305,7 +352,7 @@ void takeOff(int kind) {
     const std::string label = g_kinds[size_t(kind)].label;
     const Vehicle v = g_v;
     const int car = g_car;
-    jobs::post("Mod Shop: taking off", [slots, label, v, car] {
+    jobs::post("改装店：拆除部件", [slots, label, v, car] {
         if (!game::exists(v)) return;
         Fitted before;
         if (!fitted(v, &before)) return;
@@ -316,11 +363,11 @@ void takeOff(int kind) {
             else if (now) myshop::takeOff(v, now);
         }
         const Fitted after = settled(v, before);
-        if (after == before) return util::notify("%s: there's nothing to take off (some kinds always keep one)", label.c_str());
+        if (after == before) return util::notify("%s：没有可拆除的部件（部分类别必须保留一项）", zhLabel(label).c_str());
         g_bought = after;
         garage::shopKeep(car, g_bought);
         writeJson();
-        util::notify("%s: taken off", label.c_str());
+        util::notify("%s：已拆除", zhLabel(label).c_str());
     });
 }
 }  // namespace
@@ -333,27 +380,27 @@ bool open() { return g_open; }
 std::string phoneAct(const std::string& act, const std::string& id) {
     if (act == "open") {
         readFile();
-        if (g_types.empty()) return "The parts list (vehicle-parts.txt) is missing: install Vice Living again";
+        if (g_types.empty()) return "缺少改装件列表（vehicle-parts.txt），请重新安装 Vice Living";
         const int i = garage::shopCar(id);
-        if (i < 0) return "That vehicle isn't yours any more";
+        if (i < 0) return "这辆载具已不属于你";
         const Vehicle v = garage::shopVehicle(i);
         const Vehicle mine = game::vehicle();
-        if (!v.valid()) return "It isn't here: Bring It Here first";
-        if (v != mine && game::dist(game::coords(v), game::coords(game::me())) > 12.f + vehicles::reachOf(game::modelOf(v))) return "Get in it, or stand beside it";
-        if (ENTITY::GET_ENTITY_SPEED(v) > 1.5f) return "Stop first";
+        if (!v.valid()) return "该载具不在此处，请先使用“叫到身边”";
+        if (v != mine && game::dist(game::coords(v), game::coords(game::me())) > 12.f + vehicles::reachOf(game::modelOf(v))) return "请上车或站在载具旁";
+        if (ENTITY::GET_ENTITY_SPEED(v) > 1.5f) return "请先停车";
         Fitted f;
         uint32_t kit = 0;
-        if (!fitted(v, &f, &kit) || !kit) return "The game doesn't say which parts this one has";
+        if (!fitted(v, &f, &kit) || !kit) return "游戏未提供该载具的改装信息";
         kindsFor(kit);
-        if (g_kinds.empty()) return "The game has no parts for this one";
+        if (g_kinds.empty()) return "该载具没有可用的改装件";
         if (g_open && g_v != v) close("another vehicle");
         g_car = i, g_carId = id, g_v = v, g_bought = f, g_want = 0, g_showing = 0, g_open = true, g_awaySince = 0;
         writeJson();
         faceIt();
         util::log("mod shop: %s, %zu kinds", garage::shopName(i).c_str(), g_kinds.size());
-        return "Mod Shop: " + garage::shopName(i);
+        return "改装店：" + garage::shopName(i);
     }
-    if (!g_open) return "The Mod Shop is closed: open it again from your vehicle's page";
+    if (!g_open) return "改装店已关闭，请从载具详情页重新打开";
     if (act == "kind") {  // a kind's page opened: the vehicle as bought
         g_want = 0;
         work();
@@ -369,14 +416,14 @@ std::string phoneAct(const std::string& act, const std::string& id) {
     if (act == "buy") {
         const uint32_t p = uint32_t(strtoul(id.c_str(), nullptr, 16));
         auto a = g_at.find(p);
-        if (a == g_at.end() || !kindOfPart(p)) return "Unknown part";
+        if (a == g_at.end() || !kindOfPart(p)) return "未知改装件";
         g_want = 0;
         buy(p);
-        return "Fitting " + g_parts[size_t(a->second)].name;
+        return "正在安装 " + g_parts[size_t(a->second)].name;
     }
-    if (act == "off") { takeOff(atoi(id.c_str())); return "Taking it off"; }
+    if (act == "off") { takeOff(atoi(id.c_str())); return "正在拆除"; }
     if (act == "close") { close("left in the app"); return ""; }
-    return "Unknown request";
+    return "未知请求";
 }
 
 // UI fiber, every frame: the shop closes when the phone has been away a moment, the vehicle's gone or you walked off.

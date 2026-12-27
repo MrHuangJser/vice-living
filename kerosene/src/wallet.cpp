@@ -27,19 +27,19 @@ namespace wallet {
 
 const char* text(Result r) {
     switch (r) {
-        case Result::Ok: return "ok";
-        case Result::Unsupported: return "not available on this game build";
-        case Result::NoPlayer: return "no player character right now";
-        case Result::NotReady: return "the inventory isn't ready yet";
-        case Result::NoCashItem: return "no cash item in your wallet (it's empty at $0): use Add Cash first, it works from $0";
-        case Result::Invalid: return "that amount can't be applied (it has to leave at least $1)";
-        case Result::AtLimit: return "already full (the wallet holds at most $20,000)";
-        case Result::Faulted: return "the game code faulted; cash editing is off until you restart";
-        case Result::NoOwnWallet: return "this character has no wallet of its own";
-        case Result::Refused: return "the game didn't take the payment";
-        case Result::Unconfirmed: return "the game took the payment, but the balance didn't go up in time";
-        case Result::AccountFull: return "the account is full for now (the game's limit for it grows with the story)";
-        case Result::WouldLower: return "BuckMe only goes up from here: the game takes money out of it when you spend or transfer it";
+        case Result::Ok: return "成功";
+        case Result::Unsupported: return "当前游戏版本不支持";
+        case Result::NoPlayer: return "当前没有玩家角色";
+        case Result::NotReady: return "背包尚未就绪";
+        case Result::NoCashItem: return "钱包中没有现金物品（$0 时为空）：请先获取任意现金";
+        case Result::Invalid: return "无法应用该金额（至少需保留 $1）";
+        case Result::AtLimit: return "钱包已满（上限 $20,000）";
+        case Result::Faulted: return "游戏代码异常，重启前已禁用现金修改";
+        case Result::NoOwnWallet: return "当前角色没有独立钱包";
+        case Result::Refused: return "游戏拒绝了该笔交易";
+        case Result::Unconfirmed: return "游戏已受理交易，但余额未及时更新";
+        case Result::AccountFull: return "账户已达当前上限（上限随剧情推进提升）";
+        case Result::WouldLower: return "BuckMe 余额无法通过此方式减少，仅在消费或转账时扣除";
     }
     return "?";
 }

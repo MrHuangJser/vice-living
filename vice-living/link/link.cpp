@@ -324,9 +324,9 @@ bool startHost() {
     if (g_ph.failed) return false;
     bool asi = false;
     const std::wstring data = dataDir(&asi);
-    if (data.empty()) { fail("Vice Living's folder (ViceLiving, with phone\\app in it) isn't in mods\\ or plugins\\: copy the whole release in"); return false; }
+    if (data.empty()) { fail("在 mods\\ 或 plugins\\ 中未找到 ViceLiving 文件夹（需包含 phone\\app）：请完整复制发布包"); return false; }
     const std::wstring exe = data + L"\\phone\\ViceLivingPhone.exe";
-    if (!isFile(exe)) { fail("the phone host is missing: " + narrow(exe)); return false; }
+    if (!isFile(exe)) { fail("缺少手机宿主程序：" + narrow(exe)); return false; }
     std::wstring cmd = L"\"" + exe + L"\" --runner \"" + g_runner + L"\" --data \"" + data + L"\" --pid " + std::to_wstring(GetCurrentProcessId());
     const std::wstring logPath = data + L"\\ViceLivingPhone.log";
 
@@ -334,7 +334,7 @@ bool startHost() {
     HANDLE inRead = nullptr, inWrite = nullptr, outRead = nullptr, outWrite = nullptr;
     if (!CreatePipe(&inRead, &inWrite, &inherit, 0) || !CreatePipe(&outRead, &outWrite, &inherit, 0)) {
         for (HANDLE h : {inRead, inWrite, outRead, outWrite}) if (h) CloseHandle(h);
-        fail("could not make the pipes to the phone host (error " + std::to_string(GetLastError()) + ")");
+        fail("无法创建与手机宿主程序的通信管道（错误码 " + std::to_string(GetLastError()) + "）");
         return false;
     }
     SetHandleInformation(inWrite, HANDLE_FLAG_INHERIT, 0);
@@ -363,7 +363,7 @@ bool startHost() {
     if (err != INVALID_HANDLE_VALUE) CloseHandle(err);
     if (!made) {
         CloseHandle(inWrite), CloseHandle(outRead);
-        fail("could not start the phone host (error " + std::to_string(madeErr) + "; an antivirus may have stopped " + narrow(exe) + ")");
+        fail("无法启动手机宿主程序（错误码 " + std::to_string(madeErr) + "；可能是杀毒软件拦截了 " + narrow(exe) + "）");
         return false;
     }
     if (!g_ph.job || !AssignProcessToJobObject(g_ph.job, pi.hProcess))
@@ -377,7 +377,7 @@ bool startHost() {
         CloseHandle(outRead);
         TerminateProcess(g_ph.process, 1);
         closeHandles();
-        fail("could not start reading the phone host");
+        fail("无法读取手机宿主程序输出");
         return false;
     }
     say(VISE_LOG_INFO, "[ViceLiving] phone: host started (pid %lu) for %s%s", pi.dwProcessId, narrow(data).c_str(),
@@ -396,16 +396,16 @@ void sendLine(const char* data, size_t len) {
 std::string advice() {
     const bool hook = hookInMods(), bridge = viseHook();
     const bool inMods = isFile(g_runner + L"\\mods\\ViceLiving.asi"), inPlugins = isFile(g_runner + L"\\plugins\\ViceLiving.asi");
-    if (g_settled) return "It was in a folder VISE doesn't load, and has just been moved. Restart the game once.";
-    if (!inMods && !inPlugins) return "ViceLiving.asi isn't in mods\\ or plugins\\. Copy the release's mods folder into the game folder (or run Install.cmd). If it was there, an antivirus may have taken it.";
-    if (!hook && !bridge) return "No ViceHook found: Vice Living needs ViceHook (in mods\\) or VISE's own ViceHook. Install VISE, then run Install.cmd.";
+    if (g_settled) return "文件原本位于 VISE 不会加载的目录，现已自动移动到位，请重启一次游戏。";
+    if (!inMods && !inPlugins) return "在 mods\\ 或 plugins\\ 中未找到 ViceLiving.asi。请将发布包的 mods 文件夹复制到游戏目录（或运行 Install.cmd）；若此前已复制，可能是被杀毒软件移除了。";
+    if (!hook && !bridge) return "未检测到 ViceHook：Vice Living 需要 ViceHook（位于 mods\\）或 VISE 自带的 ViceHook。请先安装 VISE，再运行 Install.cmd。";
     if (inMods && !inPlugins && !hook)
-        return "ViceLiving.asi is in mods\\, but your ViceHook is VISE's own, which loads plugins\\. Close the game and run Install.cmd.";
+        return "ViceLiving.asi 位于 mods\\，但当前使用的是 VISE 自带的 ViceHook（仅加载 plugins\\）。请关闭游戏后运行 Install.cmd。";
     if (inPlugins && !inMods && hook && !bridge)
-        return "ViceLiving.asi is in plugins\\, but your ViceHook is in mods\\ and loads mods\\. Close the game and run Install.cmd.";
+        return "ViceLiving.asi 位于 plugins\\，但当前 ViceHook 位于 mods\\（仅加载 mods\\）。请关闭游戏后运行 Install.cmd。";
     if (inMods && !loadedFrom(L"mods", L"ViceHook*"))
-        return "Your runner didn't load the mods folder. In its launcher, open Mods and turn on Native mods, then start the game again.";
-    return "ViceLiving.asi didn't load: the end of mods\\ViceHook.log or vise.log says why.";
+        return "启动器未加载 mods 文件夹。请在启动器中打开 Mods 并启用 Native mods，然后重新启动游戏。";
+    return "ViceLiving.asi 未能加载，请查看 mods\\ViceHook.log 或 vise.log 末尾了解原因。";
 }
 void status() {
     oneCopy();

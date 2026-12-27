@@ -1,10 +1,10 @@
-# Vice Living installer: copies the mod into a game folder (VODKA, Larp, LarpCity...): ViceLiving.asi and its folder where
-# your ViceHook loads .asi files, plugins\ViceLivingLink.asi and scripts\vice_living_phone.luau for the phone apps.
+﻿# Vice Living 安装脚本：将模组安装到游戏目录（VODKA、Larp、LarpCity 等）：把 ViceLiving.asi 及其数据文件夹放入
+# ViceHook 加载目录，并将 plugins\ViceLivingLink.asi 与 scripts\vice_living_phone.luau 安装以启用手机应用。
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -Runner "C:\Games\vodka-win64"
-# or drag the game folder (the one with vodka.exe or larp.exe in it) onto Install.cmd. Nothing of yours is touched: your homes, cars,
-# furniture, garages and outfits live in files the release doesn't have (homes.ini, garage.txt, garages.ini, wardrobe.ini...), so they stay.
-# Since v1.16 the phone apps are Vice Living's own (no phone-kit): this also undoes what older versions did to phone-kit.
-#   -Uninstall takes the mod out and keeps everything of yours (Uninstall.cmd). -NoUpdateCheck doesn't ask GitHub for a newer version.
+# 或直接将游戏目录（包含 vodka.exe 或 larp.exe 的文件夹）拖放到 Install.cmd 上。不会覆盖你的任何个人存档：
+# 你的房产、车辆、家具、车库与服装保存在发布包不包含的独立文件中（homes.ini、garage.txt、garages.ini、wardrobe.ini 等）。
+# 自 v1.16 起手机应用由 Vice Living 独立运行（不再依赖 phone-kit），本脚本也会清理旧版在 phone-kit 中留下的改动。
+#   -Uninstall 卸载模组并保留全部个人存档（Uninstall.cmd）。-NoUpdateCheck 跳过向 GitHub 检查新版本。
 param([string]$Runner, [switch]$NoApps, [switch]$NoBankLink, [ValidateSet('', 'mods', 'plugins')][string]$Into = '',
       [switch]$Uninstall, [switch]$NoUpdateCheck, [string]$Backups = '', [switch]$Restore)
 $ErrorActionPreference = 'Stop'
@@ -14,13 +14,13 @@ $asks = -not $env:VL_NO_PAUSE   # someone is there to answer
 $repo = 'https://github.com/pictoe/vice-living'
 
 function Say($t, $c = 'Gray') { Write-Host $t -ForegroundColor $c }
-function Wait-Close { if ($Host.Name -eq 'ConsoleHost' -and -not $env:VL_NO_PAUSE) { Read-Host 'Press Enter to close' | Out-Null } }
+function Wait-Close { if ($Host.Name -eq 'ConsoleHost' -and -not $env:VL_NO_PAUSE) { Read-Host '按回车键关闭窗口' | Out-Null } }
 function Stop-With($t) { Say $t 'Red'; Wait-Close; exit 1 }
 
 # Install.cmd opened inside the zip: Windows takes out that one file, and there is nothing beside it to install.
 if (-not (Test-Path -LiteralPath (Join-Path $here 'mods\ViceLiving.asi')) -or -not (Test-Path -LiteralPath (Join-Path $here 'mods\ViceLiving\homes.txt'))) {
-    Stop-With ("Vice Living's own files aren't beside this installer. Right-click the ViceLiving zip, choose Extract All, and run Install.cmd from the extracted folder.`n" +
-               "If you did that already, your antivirus may have taken ViceLiving.asi away: look in its history and allow it.")
+    Stop-With ("安装脚本旁边缺少 Vice Living 模组文件。请右键点击 ViceLiving 压缩包，选择「全部解压缩」，然后从解压后的文件夹运行 Install.cmd。`n" +
+               "如果已经完整解压，请检查杀毒软件是否误删了 ViceLiving.asi：在隔离/保护历史记录中允许并恢复该文件。")
 }
 Get-ChildItem -LiteralPath $here -Recurse -File -EA SilentlyContinue | Where-Object { $_.Extension -notin '.jpg', '.png' } | Unblock-File -EA SilentlyContinue   # "this file came from another computer"
 
@@ -37,24 +37,24 @@ if ($asks -and -not $Uninstall -and -not $NoUpdateCheck -and $version -ne 'dev')
         $newer = [version]($new.tag_name.TrimStart('v')) -gt [version]($version.TrimStart('v'))
     } catch { $newer = $false }
     if ($newer) {
-        Say "Vice Living $($new.tag_name) is out. This is $version." 'Cyan'
-        if ((Read-Host "Type Y to download and install $($new.tag_name) instead, or press Enter to go on with $version") -match '^\s*y') {
+        Say "发现新版本 Vice Living $($new.tag_name)，当前安装包为 $version。" 'Cyan'
+        if ((Read-Host "输入 Y 下载并安装 $($new.tag_name)，或直接按回车继续安装 $version") -match '^\s*y') {
             $zip = $new.assets | Where-Object name -eq 'ViceLiving.zip' | Select-Object -First 1
             $sums = $new.assets | Where-Object name -eq 'SHA256SUMS.txt' | Select-Object -First 1
-            if (-not $zip -or -not $sums) { Stop-With "That release has no checksum list to check the download with. Get it from $repo/releases yourself." }
+            if (-not $zip -or -not $sums) { Stop-With "该版本缺少用于校验下载完整性的校验清单，请自行前往 $repo/releases 下载。" }
             $dir = Join-Path $env:TEMP ('ViceLiving-' + $new.tag_name + '-' + (Get-Date -Format 'yyyyMMddHHmmss'))
             New-Item -ItemType Directory $dir | Out-Null
-            Say 'Downloading (about 200 MB)...'
+            Say '正在下载（约 200 MB）...'
             try {
                 $ProgressPreference = 'SilentlyContinue'   # its progress bar makes Windows PowerShell download ten times slower
                 Invoke-WebRequest $zip.browser_download_url -OutFile (Join-Path $dir 'ViceLiving.zip') -UseBasicParsing
                 Invoke-WebRequest $sums.browser_download_url -OutFile (Join-Path $dir 'SHA256SUMS.txt') -UseBasicParsing
-            } catch { $why = $_.Exception.Message; Remove-Item -LiteralPath $dir -Recurse -Force -EA SilentlyContinue; Stop-With "The download didn't work ($why). Get it from $repo/releases, or run this again and press Enter to go on with $version." }
+            } catch { $why = $_.Exception.Message; Remove-Item -LiteralPath $dir -Recurse -Force -EA SilentlyContinue; Stop-With "下载失败（$why）。请前往 $repo/releases 手动下载，或重新运行安装程序并直接按回车继续安装 $version。" }
             $want = Get-Content (Join-Path $dir 'SHA256SUMS.txt') | Where-Object { $_ -match '^([0-9a-fA-F]{64})\s+\*?ViceLiving\.zip\s*$' } | ForEach-Object { $Matches[1].ToLower() } | Select-Object -First 1
-            if (-not $want -or (Get-Sha (Join-Path $dir 'ViceLiving.zip')) -ne $want) { Remove-Item -LiteralPath $dir -Recurse -Force -EA SilentlyContinue; Stop-With "The download doesn't match its checksum, so it isn't used. Try again later, or get it from $repo/releases." }
+            if (-not $want -or (Get-Sha (Join-Path $dir 'ViceLiving.zip')) -ne $want) { Remove-Item -LiteralPath $dir -Recurse -Force -EA SilentlyContinue; Stop-With "下载文件的校验和不匹配，已中止安装。请稍后重试或前往 $repo/releases 手动下载。" }
             Add-Type -AssemblyName System.IO.Compression.FileSystem
             [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $dir 'ViceLiving.zip'), (Join-Path $dir 'ViceLiving'))
-            Say "Downloaded and checked. Installing $($new.tag_name)." 'Green'
+            Say "下载并校验完成，正在安装 $($new.tag_name)。" 'Green'
             $pass = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', (Join-Path $dir 'ViceLiving\install.ps1'), '-NoUpdateCheck')
             if ($Runner) { $pass += '-Runner', $Runner.TrimEnd('\') }
             & powershell.exe @pass
@@ -73,7 +73,7 @@ function Test-Runner($d) {
 }
 if (-not $Runner) {  # the zip was extracted into the game folder, or next to it
     $Runner = @((Split-Path $here -Parent), (Split-Path (Split-Path $here -Parent) -Parent)) | Where-Object { $_ -and (Test-Runner $_) } | Select-Object -First 1
-    if ($Runner) { Say "Found your game folder: $Runner" 'Cyan' }
+    if ($Runner) { Say "已自动定位游戏目录：$Runner" 'Cyan' }
 }
 # Otherwise it's looked for: where the VODKA launcher starts the game, installed programs, and the places people unpack things.
 function Find-Runners {
@@ -108,11 +108,11 @@ function Find-Runners {
         @{ Expression = { $t = [datetime]::MinValue; foreach ($f in 'vise.log', 'mods\ViceHook.log', 'logs') { $i = Get-Item -LiteralPath (Join-Path $_ $f) -EA SilentlyContinue; if ($i -and $i.LastWriteTime -gt $t) { $t = $i.LastWriteTime } }; $t }; Descending = $true })
 }
 if (-not $Runner -and $asks) {
-    Say 'Looking for your game folder...'
+    Say '正在搜索游戏目录...'
     $list = Find-Runners
     if ($list.Count) {
         for ($k = 0; $k -lt [Math]::Min(9, $list.Count); $k++) { Say "  $($k + 1). $($list[$k])" 'Cyan' }
-        $say = if ($list.Count -eq 1) { 'Press Enter to use it, or type N to pick another folder' } else { 'Type the number of the one you play with (Enter: 1), or N to pick another folder' }
+        $say = if ($list.Count -eq 1) { '按回车键使用该目录，或输入 N 手动选择其他文件夹' } else { '输入要安装的游戏目录编号（直接回车选 1），或输入 N 手动选择其他文件夹' }
         $a = (Read-Host $say).Trim()
         if ($a -eq '') { $Runner = $list[0] } elseif ($a -match '^[1-9]$' -and [int]$a -le $list.Count) { $Runner = $list[[int]$a - 1] }
     }
@@ -121,23 +121,23 @@ if (-not $Runner -and $asks) {
     try {
         Add-Type -AssemblyName System.Windows.Forms
         $pick = New-Object System.Windows.Forms.FolderBrowserDialog
-        $pick.Description = 'Vice Living: pick your game folder, the one with vodka.exe (or larp.exe) in it'
+        $pick.Description = 'Vice Living：请选择包含 vodka.exe（或 larp.exe）的游戏目录'
         $pick.ShowNewFolderButton = $false
-        Say 'Pick your game folder in the window that opened (it may be behind this one).' 'Cyan'
+        Say '请在弹出的文件夹选择窗口中选取游戏目录（窗口可能位于本窗口后方）。' 'Cyan'
         $owner = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true }
         if ($pick.ShowDialog($owner) -eq 'OK') { $Runner = $pick.SelectedPath }
     } catch { }
 }
-if (-not $Runner) { $Runner = Read-Host 'Your game folder (the one with vodka.exe in it, e.g. C:\Games\vodka-win64)' }
+if (-not $Runner) { $Runner = Read-Host '请输入游戏目录路径（包含 vodka.exe 的文件夹，例如 C:\Games\vodka-win64）' }
 $Runner = $Runner.Trim('"', ' ').TrimEnd('\')
 if ($Runner -match '^[A-Za-z]:$') { $Runner += '\' }   # a whole drive was dropped
 if (Test-Path -LiteralPath $Runner -PathType Leaf) { $Runner = Split-Path $Runner -Parent }                # vodka.exe itself was dropped
 if ((Split-Path $Runner -Leaf) -in @('mods', 'plugins', 'scripts')) { $Runner = Split-Path $Runner -Parent }   # one of its folders was dropped
-if (-not (Test-Path -LiteralPath $Runner)) { Stop-With "There is no folder $Runner." }
+if (-not (Test-Path -LiteralPath $Runner)) { Stop-With "找不到文件夹：$Runner。" }
 if (-not (Test-Runner $Runner)) {  # one folder too high: the only folder in it that looks like the game
     $in = @(Get-ChildItem -LiteralPath $Runner -Directory -EA SilentlyContinue | Where-Object { Test-Runner $_.FullName })
-    if ($in.Count -eq 1) { $Runner = $in[0].FullName; Say "The game is one folder down: $Runner" 'Cyan' }
-    elseif ($in.Count -gt 1) { Stop-With ("More than one game folder in $Runner. Drop the right one onto Install.cmd:`n  " + (($in | ForEach-Object { $_.FullName }) -join "`n  ")) }
+    if ($in.Count -eq 1) { $Runner = $in[0].FullName; Say "已在下一级目录中找到游戏目录：$Runner" 'Cyan' }
+    elseif ($in.Count -gt 1) { Stop-With ("$Runner 中存在多个游戏目录，请将正确的目录拖放到 Install.cmd 上：`n  " + (($in | ForEach-Object { $_.FullName }) -join "`n  ")) }
 }
 # Where the mod goes (2026-12-18): ViceHook in mods\ loads the .asi files beside it (VODKA's native mods). With no ViceHook
 # there, only VISE's own ViceHook bridge (ViceHook.dll beside vise_core.dll) can run it, and that one loads plugins\.
@@ -147,18 +147,18 @@ if (-not $Into) { $Into = if ($hookInMods -or -not $viseBridge) { 'mods' } else 
 $mods = Join-Path $Runner $Into
 if ($Into -eq 'mods' -and -not (Test-Path -LiteralPath $mods)) {
     if (Test-Runner $Runner) { New-Item -ItemType Directory -Force $mods | Out-Null }
-    else { Stop-With "$Runner doesn't look like the game folder: no vodka.exe, no larp.exe, no VISE and no mods folder in it. Drop the folder that has them onto Install.cmd." }
+    else { Stop-With "$Runner 不像是有效的游戏目录：未找到 vodka.exe、larp.exe、VISE 或 mods 文件夹。请将包含这些文件的目录拖放到 Install.cmd 上。" }
 }
 if ($Into -eq 'plugins' -and $viseBridge) {
-    Say "No ViceHook.dll in mods\, so Vice Living goes in plugins\ for VISE's own ViceHook bridge." 'Yellow'
-    Say "  Everything works there." 'Yellow'
+    Say "mods\ 中未检测到 ViceHook.dll，将安装到 plugins\ 以通过 VISE 内置的 ViceHook 桥接加载。" 'Yellow'
+    Say "  所有功能均可正常运行。" 'Yellow'
 }
-if ($Into -eq 'plugins' -and -not $viseBridge) { Stop-With "No VISE in $Runner (vise_core.dll and its ViceHook.dll), so nothing would load plugins\ for Vice Living." }
+if ($Into -eq 'plugins' -and -not $viseBridge) { Stop-With "$Runner 中未找到 VISE（vise_core.dll 及其 ViceHook.dll），因此无法从 plugins\ 加载 Vice Living。" }
 # What would keep it from running, said again at the end: these used to be a line that scrolled by above a green "Done".
 $todo = @()
 if ($Into -eq 'mods' -and -not $hookInMods) {
-    if ($viseBridge) { $todo += "Nothing loads mods\ here: there is no ViceHook.dll in it, and VISE's own bridge only loads plugins\. Run this again without -Into mods." }
-    else { $todo += "There is no mod loader here yet, so the game won't load Vice Living. Install VISE 0.8 or newer (it brings its own ViceHook), or put ViceHook.dll in mods\, then run this installer again." }
+    if ($viseBridge) { $todo += "当前没有加载器会读取 mods\：该目录中没有 ViceHook.dll，且 VISE 自带桥接只加载 plugins\。请不要附加 -Into mods 参数重新运行安装程序。" }
+    else { $todo += "当前目录缺少模组加载器，游戏将无法加载 Vice Living。请安装 VISE 0.8 或更高版本（自带 ViceHook），或将 ViceHook.dll 放入 mods\ 后重新运行安装程序。" }
 }
 # ---- which runner and VISE this is, and whether we have played with them ----
 # Tested by us with the whole in-game test: add a version here when it has passed.
@@ -169,25 +169,25 @@ $exe = 'vodka.exe', 'larp.exe' | ForEach-Object { Join-Path $Runner $_ } | Where
 if ($exe) {
     $launch = [string](Get-Item -LiteralPath (Join-Path $Runner 'vodka-launcher.exe') -EA SilentlyContinue).VersionInfo.ProductVersion
     $core = $testedVodka[(Get-Sha $exe).Substring(0, 16)]
-    $runnerIs = (Split-Path $exe -Leaf).Replace('.exe', '') + ' ' + $(if ($core) { $core } elseif ($launch) { "$launch (its launcher's number)" } else { '(version unknown)' })
-    if ($core -and $launch -and $launch -ne $core) { $notes += "This folder mixes two VODKA versions: vodka.exe is $core, its launcher $launch. That's a common cause of crashes. Unpack one version into a new, empty folder, or let the launcher update itself." }
-    elseif (-not $core) { $notes += "We haven't played with this runner yet ($runnerIs). It will most likely work. If it doesn't, post the report: that's how it gets on the list. Tested: VODKA $(($testedVodka.Values | Sort-Object) -join ', ')." }
+    $runnerIs = (Split-Path $exe -Leaf).Replace('.exe', '') + ' ' + $(if ($core) { $core } elseif ($launch) { "$launch（启动器版本）" } else { '（版本未知）' })
+    if ($core -and $launch -and $launch -ne $core) { $notes += "该目录混用了两个 VODKA 版本：vodka.exe 为 $core，启动器为 $launch，这常导致游戏崩溃。建议将单一版本解压到新的空目录，或让启动器自行更新。" }
+    elseif (-not $core) { $notes += "尚未在该启动器版本上进行完整实测（$runnerIs），但通常可以正常运行。若遇到问题请提交安装报告。已实测版本：VODKA $(($testedVodka.Values | Sort-Object) -join ', ')。" }
 }
 $cfgFile = @((Join-Path $Runner 'launcher-config.json'), $(if ($env:APPDATA) { Join-Path $env:APPDATA 'app.skuza.vodka\launcher-config.json' })) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
 if ($cfgFile -and (Test-Path -LiteralPath (Join-Path $Runner 'vodka-launcher.exe'))) {
     try { $starts = Split-Path ([string](Get-Content -LiteralPath $cfgFile -Raw | ConvertFrom-Json).paths.larpExe) } catch { $starts = '' }
-    if ($starts -and $starts.TrimEnd('\') -ne $Runner.TrimEnd('\') -and (Test-Path -LiteralPath $starts)) { $notes += "The VODKA launcher starts the game from another folder: $starts. Vice Living only runs in the folder it's installed in, so run Install.cmd for that one, or set the launcher's folder to this one (Settings > Launcher > Folders)." }
+    if ($starts -and $starts.TrimEnd('\') -ne $Runner.TrimEnd('\') -and (Test-Path -LiteralPath $starts)) { $notes += "VODKA 启动器当前配置的游戏目录是另一个位置：$starts。Vice Living 仅在其安装目录中生效，请针对该目录运行 Install.cmd，或在启动器中修改路径（Settings > Launcher > Folders）。" }
 }
 try { $viseIs = [string](Get-Content -LiteralPath (Join-Path $Runner 'vise-bundle.json') -Raw -EA Stop | ConvertFrom-Json).version } catch { $viseIs = '' }
-if ($viseIs -like '0.9.0*') { $notes += "VISE 0.9.0 is one to skip: other mods have trouble with it. Get 0.9.1 or newer." }
-elseif ($viseIs -and $viseIs -notin $testedVise) { $notes += "We haven't played with VISE $viseIs yet. It will most likely work. Tested: $($testedVise -join ', ')." }
-if ($hookInMods -and $viseBridge -and $viseIs -match '^0\.9\.[0-8]') { $notes += "There's a ViceHook.dll in mods\ beside VISE $viseIs, which brings its own. Two of them can crash the game at the start: if that happens, take the one in mods\ out and run this installer again." }
+if ($viseIs -like '0.9.0*') { $notes += "建议跳过 VISE 0.9.0（已知与部分模组存在兼容问题），请升级至 0.9.1 或更高版本。" }
+elseif ($viseIs -and $viseIs -notin $testedVise) { $notes += "尚未在 VISE $viseIs 上进行完整实测，但通常可以正常运行。已实测版本：$($testedVise -join ', ')。" }
+if ($hookInMods -and $viseBridge -and $viseIs -match '^0\.9\.[0-8]') { $notes += "mods\ 中存在 ViceHook.dll，而 VISE $viseIs 也自带了 ViceHook，两者并存可能导致游戏启动崩溃；如遇崩溃请移除 mods\ 中的 ViceHook.dll 并重新运行安装程序。" }
 
 # The game, its launcher or our phone still running from this folder keeps the files in use
 $busy = @(Get-Process -EA SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($Runner.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -and $_.ProcessName -notmatch 'launcher' })
 $phoneLeft = @($busy | Where-Object { $_.ProcessName -eq 'ViceLivingPhone' })
 if ($busy.Count -and $busy.Count -eq $phoneLeft.Count) { $phoneLeft | Stop-Process -Force -EA SilentlyContinue; Start-Sleep -Milliseconds 500; $busy = @() }   # our own phone, left over
-if ($busy.Count) { Stop-With ("Close the game first, then run this again (still running: " + (($busy.ProcessName | Sort-Object -Unique) -join ', ') + ').') }
+if ($busy.Count) { Stop-With ("请先关闭游戏再重新运行安装程序（以下进程仍在运行：" + (($busy.ProcessName | Sort-Object -Unique) -join ', ') + '）。') }
 
 # ---- what's yours: homes, cars, businesses, furniture, outfits, pets, savings, your own prices and clothes packs ----
 # Everything in the ViceLiving folder that the release doesn't bring. It's copied to Documents\Vice Living\backup before every
@@ -222,19 +222,19 @@ function Backup-Own($folder) {
             Copy-Item -LiteralPath (Join-Path $folder $f) -Destination $t
             if ((Get-Sha (Join-Path $folder $f)) -ne (Get-Sha $t)) { throw "$f" }
         }
-    } catch { Say "  your homes, cars and outfits could not be copied to $to ($($_.Exception.Message))" 'Yellow'; return '' }
+    } catch { Say "  未能将你的房产、车辆与服装备份到 $to（$($_.Exception.Message)）" 'Yellow'; return '' }
     $to
 }
 
 if ($Uninstall) {
     $where = @('mods', 'plugins' | ForEach-Object { Join-Path $Runner $_ } | Where-Object { (Test-Path -LiteralPath (Join-Path $_ 'ViceLiving')) -or (Test-Path -LiteralPath (Join-Path $_ 'ViceLiving.asi')) })
-    if (-not $where.Count) { Stop-With "Vice Living isn't in $Runner." }
-    if ($asks -and (Read-Host "Take Vice Living out of $Runner ? Your homes, cars and outfits are kept. Type Y") -notmatch '^\s*y') { Say 'Nothing changed.'; Wait-Close; exit 0 }
+    if (-not $where.Count) { Stop-With "$Runner 中未安装 Vice Living。" }
+    if ($asks -and (Read-Host "确认从 $Runner 卸载 Vice Living？（你的房产、车辆与服装存档将被保留）输入 Y 继续") -notmatch '^\s*y') { Say '未做任何更改。'; Wait-Close; exit 0 }
     foreach ($m in $where) {
         $folder = Join-Path $m 'ViceLiving'
         $own = Get-Own $folder
         $saved = Backup-Own $folder
-        if ((@($own) | Where-Object { $_ -ne 'models-own.txt' }) -and -not $saved) { Stop-With "Your homes, cars and outfits couldn't be copied to $Backups, so nothing was taken out." }
+        if ((@($own) | Where-Object { $_ -ne 'models-own.txt' }) -and -not $saved) { Stop-With "未能将你的房产、车辆与服装备份到 $Backups，已取消卸载。" }
         foreach ($f in 'ViceLiving.asi', 'ViceLiving.asi.off') { $x = Join-Path $m $f; if (Test-Path -LiteralPath $x) { Remove-Item -LiteralPath $x -Force } }
         $keep = @{}; foreach ($f in $own) { $keep[$f] = 1 }
         if (Test-Path -LiteralPath $folder) {
@@ -242,7 +242,7 @@ if ($Uninstall) {
             Get-ChildItem -LiteralPath $folder -Recurse -Directory | Sort-Object { $_.FullName.Length } -Descending | Where-Object { -not (Get-ChildItem -LiteralPath $_.FullName -Force) } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
             if (-not (Get-ChildItem -LiteralPath $folder -Force)) { Remove-Item -LiteralPath $folder -Force }
         }
-        if ($saved) { Say "  yours stays in $folder" 'Green'; Say "  and a copy is in $saved" 'Green' }
+        if ($saved) { Say "  你的个人存档已保留在 $folder" 'Green'; Say "  并已额外备份一份至 $saved" 'Green' }
     }
     foreach ($f in 'plugins\ViceLivingLink.asi', 'scripts\vice_living_phone.luau', 'scripts\vl_map_homes.png') { $x = Join-Path $Runner $f; if (Test-Path -LiteralPath $x) { Remove-Item -LiteralPath $x -Force } }
     $laFile = Join-Path $Runner 'scripts\leonida_account.luau'
@@ -253,15 +253,15 @@ if ($Uninstall) {
             $clean = [regex]::Replace($clean, '(?m)^    linkTick\(\)\r?\n', '')
             $clean = [regex]::Replace($clean, '(?m)^                elseif kind == "[PI]" then "Vice Living [-+]" \.\. a\r?\n', '')
             [IO.File]::WriteAllText($laFile, $clean)
-            Say '  the bank link is out of Leonida Account'
+            Say '  已从 Leonida Account 中移除银行联动代码'
         }
     }
-    Say 'Vice Living is taken out. Install it again whenever you like: everything you own will be there.' 'Green'
+    Say 'Vice Living 已卸载完成。今后随时重新安装，你的全部资产存档都会自动恢复。' 'Green'
     Wait-Close; exit 0
 }
 $saved = ''
 foreach ($m in 'mods', 'plugins') { $b = Backup-Own (Join-Path $Runner "$m\ViceLiving"); if ($b) { $saved = $b } }
-if ($saved) { Say "  a copy of your homes, cars and outfits is in $saved" }
+if ($saved) { Say "  已将你的房产、车辆与服装存档备份至 $saved" }
 
 # ---- the mod and its data ----
 $copied = 0; $bad = @(); $placed = New-Object System.Collections.Generic.List[string]
@@ -271,7 +271,7 @@ function Copy-Checked($src, $dst) {
     if ((Get-Sha $src) -ne (Get-Sha $dst)) { $script:bad += $dst } else { $script:copied++ }
     $script:placed.Add($dst)
 }
-Say "Installing Vice Living into $mods" 'Cyan'
+Say "正在将 Vice Living 安装到 $mods" 'Cyan'
 Copy-Checked (Join-Path $here 'mods\ViceLiving.asi') (Join-Path $mods 'ViceLiving.asi')
 $dataTo = Join-Path $mods 'ViceLiving'
 $all = @(Get-ChildItem -LiteralPath $data -Recurse -File)
@@ -281,7 +281,7 @@ foreach ($f in $all) {
     if ($f.Extension -notin '.jpg', '.png') { Copy-Checked $f.FullName (Join-Path $dataTo $f.FullName.Substring($data.Length + 1)) }
 }
 # The phone's thousands of photos go over in one go and their sizes are compared (a checksum each took three minutes)
-Say "  $($photos.Count) photos for the phone, a moment..."
+Say "  正在复制 $($photos.Count) 张手机应用图片，请稍候..."
 try { & robocopy.exe $data $dataTo *.jpg *.png /S /MT:16 /R:2 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null } catch { }
 $there = @{}
 foreach ($f in Get-ChildItem -LiteralPath $dataTo -Recurse -File) { $there[$f.FullName.Substring($dataTo.Length + 1)] = $f.Length }
@@ -290,7 +290,7 @@ foreach ($f in $photos) {
     if ($there[$rel] -eq $f.Length) { $copied++; $placed.Add((Join-Path $dataTo $rel)) } else { Copy-Checked $f.FullName (Join-Path $dataTo $rel) }
 }
 $global:LASTEXITCODE = 0   # robocopy's own numbers aren't errors
-Say "  $copied files copied and checked"
+Say "  已复制并校验 $copied 个文件"
 # A copy in the other folder would load twice (VISE's bridge loads plugins\ beside a ViceHook in mods\): it's turned off,
 # and your homes, cars and outfits there come along when this folder doesn't have them yet.
 $other = Join-Path $Runner $(if ($Into -eq 'mods') { 'plugins' } else { 'mods' })
@@ -302,20 +302,20 @@ if (Test-Path -LiteralPath (Join-Path $other 'ViceLiving.asi')) {
         $to = Join-Path (Join-Path $mods 'ViceLiving') $f.Name
         if (-not (Test-Path -LiteralPath (Join-Path $data $f.Name)) -and -not (Test-Path -LiteralPath $to)) { Copy-Item -LiteralPath $f.FullName -Destination $to; $kept++ }
     }
-    Say "  the old copy in $other is turned off (ViceLiving.asi.off); $kept file(s) of yours brought over" 'Yellow'
+    Say "  已停用 $other 中的旧副本（重命名为 ViceLiving.asi.off），并迁移了 $kept 个个人存档文件" 'Yellow'
 }
 
 if (-not (@(Get-Own $dataTo) | Where-Object { $_ -ne 'models-own.txt' })) {  # nothing of yours here: another game folder's copy?
     $last = Get-ChildItem -LiteralPath $Backups -Directory -EA SilentlyContinue | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Directory -EA SilentlyContinue } |
         Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'homes.ini') } | Sort-Object { (Get-Item -LiteralPath (Join-Path $_.FullName 'homes.ini')).LastWriteTime } | Select-Object -Last 1
     if ($last -and ($asks -or $Restore)) {
-        $day = (Get-Item -LiteralPath (Join-Path $last.FullName 'homes.ini')).LastWriteTime.ToString('d MMMM')
+        $day = (Get-Item -LiteralPath (Join-Path $last.FullName 'homes.ini')).LastWriteTime.ToString('yyyy-MM-dd')
         $from = $last.Parent.Name -replace '-[0-9a-f]{4}$', ''
-        Say "This game folder has no homes or cars yet, but there's a copy of yours from $day (from the folder $from)." 'Cyan'
-        Say 'They fit the story save you had then: bring them along if you play on with that save.'
-        if ($Restore -or (Read-Host 'Type Y to bring them along, or press Enter to start fresh') -match '^\s*y') {
+        Say "当前游戏目录尚无房产或车辆存档，但检测到一份 $day 的备份（来自目录 $from）。" 'Cyan'
+        Say '如果继续使用当时的剧情存档，可将其一并恢复过来。'
+        if ($Restore -or (Read-Host '输入 Y 恢复该备份，或直接按回车从零开始') -match '^\s*y') {
             foreach ($f in Get-ChildItem -LiteralPath $last.FullName -Recurse -File) { Copy-Checked $f.FullName (Join-Path $dataTo $f.FullName.Substring($last.FullName.Length + 1)) }
-            Say '  your homes, cars and outfits are here now' 'Green'
+            Say '  已恢复你的房产、车辆与服装存档' 'Green'
         }
     }
 }
@@ -324,21 +324,21 @@ if (-not (@(Get-Own $dataTo) | Where-Object { $_ -ne 'models-own.txt' })) {  # n
 # The pages, photos and the phone host (ViceLivingPhone.exe) came with the ViceLiving folder above. VISE runs the rest:
 # plugins\ViceLivingLink.asi starts the host, scripts\vice_living_phone.luau puts the apps on the phone.
 $vise = Test-Path -LiteralPath (Join-Path $Runner 'vise_core.dll')
-if ($NoApps) { Say 'Phone apps skipped (-NoApps).' 'Yellow' }
+if ($NoApps) { Say '已跳过手机应用安装（-NoApps）。' 'Yellow' }
 elseif (-not $vise) {
-    $todo += "No VISE in this folder (vise_core.dll), so the phone apps can't show, and that's where you buy everything. Install VISE 0.6 or newer, then run this installer again."
+    $todo += "当前目录未找到 VISE（vise_core.dll），手机应用无法显示（所有购买均在手机应用中完成）。请安装 VISE 0.6 或更高版本后重新运行本安装程序。"
 } else {
     Copy-Checked (Join-Path $here 'plugins\ViceLivingLink.asi') (Join-Path $Runner 'plugins\ViceLivingLink.asi')
     Copy-Checked (Join-Path $here 'scripts\vl_map_homes.png') (Join-Path $Runner 'scripts\vl_map_homes.png')
     Copy-Checked (Join-Path $here 'scripts\vice_living_phone.luau') (Join-Path $Runner 'scripts\vice_living_phone.luau')
     $n = (Get-ChildItem -LiteralPath (Join-Path $mods 'ViceLiving\phone') -Recurse -File -Include *.jpg -EA SilentlyContinue).Count
-    Say "  phone apps: Real Estate, Cars, Furniture, Businesses, Rearrange House, Boutique, Pets ($n photos)" 'Green'
+    Say "  手机应用：房产、车辆、家具、商业、室内布置、精品店、宠物（共 $n 张图片）" 'Green'
     # What the apps need: VISE 0.6, its script plugin, and Microsoft's WebView2 (part of Windows 11; some Windows 10 PCs lack it)
     try { $viseVersion = [string](Get-Content -LiteralPath (Join-Path $Runner 'vise-bundle.json') -Raw -EA Stop | ConvertFrom-Json).version } catch { $viseVersion = '' }
     $v = $null
-    if ([version]::TryParse(($viseVersion -replace '[^0-9.].*$', ''), [ref]$v) -and $v -lt [version]'0.6') { $todo += "This VISE is $viseVersion; the phone apps need 0.6 or newer. Update VISE, then run this installer again." }
-    if (-not (Test-Path -LiteralPath (Join-Path $Runner 'plugins\vise-luau.asi'))) { $todo += "VISE's script plugin (plugins\vise-luau.asi) is missing, so the apps can't show on the phone. Put VISE's own plugins folder back (reinstall VISE)." }
-    if (-not (Test-Path -LiteralPath (Join-Path $Runner 'scripts\lib\ui_kit_draw.luau'))) { $todo += "VISE's script library (scripts\lib) is missing, so the apps can't show on the phone. Copy the whole scripts folder from VISE's download into your game folder, then run this installer again." }
+    if ([version]::TryParse(($viseVersion -replace '[^0-9.].*$', ''), [ref]$v) -and $v -lt [version]'0.6') { $todo += "当前 VISE 版本为 $viseVersion，手机应用需要 0.6 或更高版本。请更新 VISE 后重新运行本安装程序。" }
+    if (-not (Test-Path -LiteralPath (Join-Path $Runner 'plugins\vise-luau.asi'))) { $todo += "缺少 VISE 脚本插件（plugins\vise-luau.asi），手机应用无法显示。请重新安装完整的 VISE plugins 文件夹。" }
+    if (-not (Test-Path -LiteralPath (Join-Path $Runner 'scripts\lib\ui_kit_draw.luau'))) { $todo += "缺少 VISE 脚本库（scripts\lib），手机应用无法显示。请将 VISE 压缩包中的整个 scripts 文件夹复制到游戏目录，再重新运行本安装程序。" }
     $guid = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
     $webview = @("HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$guid", "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$guid", "HKCU:\Software\Microsoft\EdgeUpdate\Clients\$guid") |
         ForEach-Object { (Get-ItemProperty $_ -EA SilentlyContinue).pv } | Where-Object { $_ -and $_ -ne '0.0.0.0' } | Select-Object -First 1
@@ -349,16 +349,16 @@ elseif (-not $vise) {
     $ini = if (Test-Path -LiteralPath $iniFile) { [IO.File]::ReadAllText($iniFile) } else { '' }
     $row = [regex]::Match($ini, '(?m)^[ \t]*max_scripts[ \t]*=[ \t]*(\d+)')
     $most = if ($row.Success) { [int]$row.Groups[1].Value } else { 32 }
-    if ($luau -gt 64) { $todo += "There are $luau scripts in the scripts folder and VISE runs 64 at most (with more it runs none of them). Take some out, then run this installer again." }
+    if ($luau -gt 64) { $todo += "scripts 文件夹中共有 $luau 个脚本，已超过 VISE 的最大上限 64（超出后所有脚本都不会运行）。请移除部分脚本后重新运行本安装程序。" }
     elseif ($luau -gt $most) {
         if ($ini) { Copy-Item -LiteralPath $iniFile -Destination "$iniFile.before-vice-living" -Force }
         $ini = if ($row.Success) { $ini.Remove($row.Groups[1].Index, $row.Groups[1].Length).Insert($row.Groups[1].Index, '64') }
                elseif ($ini -match '(?m)^[ \t]*\[luau\]') { [regex]::Replace($ini, '(?m)^[ \t]*\[luau\][^\r\n]*', { param($m) $m.Value + "`r`nmax_scripts = 64" }) }
                else { $(if ($ini) { $ini.TrimEnd() + "`r`n`r`n" } else { '' }) + "[luau]`r`nmax_scripts = 64`r`n" }
         [IO.File]::WriteAllText($iniFile, $ini)
-        Say "  VISE's limit on scripts raised from $most to 64 in vise.ini: you have $luau, and it runs none when there are too many" 'Green'
+        Say "  已在 vise.ini 中将 VISE 脚本数量上限从 $most 提高至 64（当前有 $luau 个脚本，超出上限会导致全部失效）" 'Green'
     }
-    if (-not $webview) { $todo += "Microsoft's WebView2 Runtime isn't on this PC, and the phone apps are drawn with it. Get the Evergreen Bootstrapper from https://developer.microsoft.com/microsoft-edge/webview2/ and run it." }
+    if (-not $webview) { $todo += "本机未安装 Microsoft WebView2 运行时，手机应用依赖它进行渲染。请前往 https://developer.microsoft.com/microsoft-edge/webview2/ 下载并运行 Evergreen Bootstrapper。" }
 }
 
 # ---- what older versions (v1.8 to v1.15.1) left in phone-kit ----
@@ -378,7 +378,7 @@ if (Test-Path -LiteralPath $kit) {
         $text = [IO.File]::ReadAllText($file)
         if (@($f[1] | Where-Object { $text.Contains($_) }).Count) { Copy-Item -LiteralPath $old -Destination $file -Force; Remove-Item -LiteralPath $old; $back++ }
     }
-    if ($gone -or $back) { Say "  older Vice Living apps taken out of phone-kit ($gone folder(s)); $back phone-kit file(s) put back as they were" 'Green' }
+    if ($gone -or $back) { Say "  已从 phone-kit 清理旧版 Vice Living 应用（$gone 个目录）并还原 $back 个 phone-kit 文件" 'Green' }
 }
 
 # ---- the Leonida Account link (v1.13): pay from that bank mod's account, and income BuckMe can't hold goes into it ----
@@ -388,7 +388,7 @@ if (Test-Path -LiteralPath $kit) {
 if (-not $NoBankLink -and (Test-Path -LiteralPath (Join-Path $Runner 'vise_core.dll'))) {
     Copy-Checked (Join-Path $here 'plugins\ViceLivingLink.asi') (Join-Path $Runner 'plugins\ViceLivingLink.asi')
     $laFile = Join-Path $Runner 'scripts\leonida_account.luau'
-    if (-not (Test-Path -LiteralPath $laFile)) { Say '  bank link: installed; Leonida Account not found (it works with it once that mod is in)' }
+    if (-not (Test-Path -LiteralPath $laFile)) { Say '  银行联动：已安装插件；未检测到 Leonida Account（装入该模组后即可联动）' }
     else {
         $la = [IO.File]::ReadAllText($laFile)
         $eol = if ($la.Contains("`r`n")) { "`r`n" } else { "`n" }
@@ -409,11 +409,11 @@ if (-not $NoBankLink -and (Test-Path -LiteralPath (Join-Path $Runner 'vise_core.
         }
         if ($old.Success) {
             $oldHash = Get-BlockHash $old.Value
-            if ($oldHash -eq (Get-BlockHash $block)) { Say '  bank link: already in Leonida Account' }
-            elseif ($shipped -contains $oldHash) { $la = $la.Remove($old.Index, $old.Length).Insert($old.Index, $block); [IO.File]::WriteAllText($laFile, $la); Say '  bank link: Leonida Account updated' 'Green' }
-            else { Say "  bank link: Leonida Account has its own version of the link block, left as it is" }
+            if ($oldHash -eq (Get-BlockHash $block)) { Say '  银行联动：Leonida Account 中已存在联动代码' }
+            elseif ($shipped -contains $oldHash) { $la = $la.Remove($old.Index, $old.Length).Insert($old.Index, $block); [IO.File]::WriteAllText($laFile, $la); Say '  银行联动：已更新 Leonida Account 联动代码' 'Green' }
+            else { Say "  银行联动：Leonida Account 已有自定义联动代码，保持原样" }
         } elseif ($la.Contains('leonida_account.request')) {
-            Say '  bank link: Leonida Account answers Vice Living by itself, left as it is'
+            Say '  银行联动：Leonida Account 已内置对 Vice Living 的支持，保持原样'
         } elseif ($tickAt.Count -eq 1 -and $menuAt.Count -eq 1 -and $histAt.Count -eq 1) {
             $bak = "$laFile.before-vice-living"
             if (-not (Test-Path -LiteralPath $bak)) { Copy-Item -LiteralPath $laFile -Destination $bak }
@@ -422,19 +422,19 @@ if (-not $NoBankLink -and (Test-Path -LiteralPath (Join-Path $Runner 'vise_core.
             $la = $la.Insert($tickAt[0].Index, $block)
             $la = $la.Insert($histAt[0].Index, '                elseif kind == "P" then "Vice Living -" .. a' + $eol + '                elseif kind == "I" then "Vice Living +" .. a' + $eol)
             [IO.File]::WriteAllText($laFile, $la)
-            Say '  bank link: added to Leonida Account; the old file is kept beside it' 'Green'
-        } else { Say '  bank link: a Leonida Account version this is not for, left as it is (Vice Living works without it)' 'Yellow' }
+            Say '  银行联动：已添加到 Leonida Account，原文件已备份在同目录' 'Green'
+        } else { Say '  银行联动：当前 Leonida Account 版本不匹配，保持原样（不影响 Vice Living 正常运行）' 'Yellow' }
     }
 }
 
-if ($bad.Count) { Stop-With ("These files didn't copy right (disk full, or the game still open?):`n  " + ($bad -join "`n  ")) }
+if ($bad.Count) { Stop-With ("以下文件复制校验失败（磁盘已满，或游戏仍在运行？）：`n  " + ($bad -join "`n  ")) }
 
 # ---- the last look: is everything still there? (an antivirus takes a file away a moment after it's copied) ----
 if (-not $env:VL_NO_PAUSE) { Start-Sleep -Seconds 2 }
 $lost = @($placed | Sort-Object -Unique | Where-Object { -not (Test-Path -LiteralPath $_) })
-if ($lost.Count) { $todo += "Your antivirus took away: " + (($lost | ForEach-Object { Split-Path $_ -Leaf }) -join ', ') + ". Allow it in the antivirus's history (Windows Security > Protection history), then run this installer again." }
+if ($lost.Count) { $todo += "以下文件可能被杀毒软件误删：" + (($lost | ForEach-Object { Split-Path $_ -Leaf }) -join ', ') + "。请在安全软件保护历史记录中恢复并允许（Windows 安全中心 > 保护历史记录），然后重新运行本安装程序。" }
 $launcher = Join-Path $Runner 'launcher-config.json'
-$note = if ($Into -eq 'mods' -and $hookInMods -and (Test-Path -LiteralPath $launcher)) { 'In the VODKA launcher, "Native mods" must be on: it loads the mods folder.' } else { '' }
+$note = if ($Into -eq 'mods' -and $hookInMods -and (Test-Path -LiteralPath $launcher)) { '请在 VODKA 启动器中确保已开启「Native mods」选项以加载 mods 文件夹。' } else { '' }
 
 # install-report.txt: what a bug report needs, with no names of folders above the game's own
 $modsOut = if ($Into -eq 'mods') { 'mods\' } else { 'plugins\' }
@@ -453,15 +453,15 @@ $reportFile = Join-Path $mods 'ViceLiving\install-report.txt'
 
 if ($todo.Count) {
     Say ''
-    Say "The files are in, but Vice Living WON'T WORK YET:" 'Red'
+    Say "文件已复制，但 Vice Living 尚无法运行：" 'Red'
     $k = 0
     foreach ($t in $todo) { $k++; Say "  $k. $t" 'Yellow' }
-    Say "Still stuck? Post $reportFile in an issue: https://github.com/pictoe/vice-living/issues"
+    Say "仍无法解决？请附上 $reportFile 提交反馈：https://github.com/pictoe/vice-living/issues"
     Wait-Close
     exit 2
 }
-Say 'Done. Start the game and open the phone (D-pad up or the Up arrow). The apps are on its last home page: press Down past the last row (with an older VISE, behind the Next Page tile).' 'Green'
+Say '安装完成！启动游戏后打开手机（手柄十字键上或键盘上方向键）。应用位于手机主屏幕最后一页：在最后一行继续按「下」键即可看到（旧版 VISE 请打开「下一页」图标）。' 'Green'
 if ($note) { Say $note 'Green' }
-foreach ($t in $notes) { Say "Good to know: $t" 'Yellow' }
-Say "Something wrong in game? Post $reportFile in an issue: https://github.com/pictoe/vice-living/issues"
+foreach ($t in $notes) { Say "提示：$t" 'Yellow' }
+Say "游戏内如遇问题，请附上 $reportFile 提交反馈：https://github.com/pictoe/vice-living/issues"
 Wait-Close

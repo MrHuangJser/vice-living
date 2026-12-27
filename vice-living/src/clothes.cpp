@@ -80,27 +80,27 @@ const std::vector<uint32_t>& mine() {
     return g_mine;
 }
 bool isMine(uint32_t id) { const auto& v = mine(); return std::binary_search(v.begin(), v.end(), id); }
-const char* leadName(char who) { return who == 'M' ? "Jason" : "Lucia"; }
+const char* leadName(char who) { return who == 'M' ? "杰森" : "露西娅"; }
 
 void buy(uint32_t id) {
-    jobs::post("buy clothes", [id] {
+    jobs::post("购买服装", [id] {
         const Item* it = find(id);
-        if (!it) return util::notify("That piece isn't in the shop");
+        if (!it) return util::notify("该服装不在商店中");
         const Item item = *it;
         const char now = playing();
-        if (now != item.who) return util::notify("%s is for %s: play as %s to buy it", item.label.c_str(), leadName(item.who), leadName(item.who));
+        if (now != item.who) return util::notify("%s 仅供%s穿戴，请切换至%s后再购买", item.label.c_str(), leadName(item.who), leadName(item.who));
         if (item.own) {  // from a clothes pack: the game's wardrobe can't keep it, we do
-            if (own::owns(item.id)) return util::notify("%s is yours already", item.label.c_str());
+            if (own::owns(item.id)) return util::notify("你已拥有 %s", item.label.c_str());
             std::string how;
             if (!homes::payFor(item.price, &how)) return util::notify("%s", how.c_str());
             own::gain(item.id);
             fitting::bought(item.id);
             util::log("clothes: bought %08X %s for %d (a pack's piece)", item.id, item.label.c_str(), item.price);
-            util::notify("%s is yours (%s, %s). Put it on from its page in the Boutique", item.label.c_str(), homes::moneyText(item.price).c_str(), how.c_str());
+            util::notify("已购得 %s（%s，%s）。可在精品店商品页直接穿戴", item.label.c_str(), homes::moneyText(item.price).c_str(), how.c_str());
             return;
         }
         const Ped ped = game::basePed();
-        if (wallet::ownsIt(ped, item.id) == 1) return util::notify("%s is in %s's wardrobe already", item.label.c_str(), leadName(item.who));
+        if (wallet::ownsIt(ped, item.id) == 1) return util::notify("%s 已在%s的衣橱中", item.label.c_str(), leadName(item.who));
         std::string how;
         if (!homes::payFor(item.price, &how)) return util::notify("%s", how.c_str());
         std::string why;
@@ -114,7 +114,7 @@ void buy(uint32_t id) {
         if (!there) {
             homes::refundTo(item.price);
             util::log("clothes: %08X %s not filed (%d): %s", item.id, item.label.c_str(), r, why.c_str());
-            return util::notify("%s couldn't be added (%s): your %s is back in BuckMe", item.label.c_str(), why.empty() ? "the game said no" : why.c_str(),
+            return util::notify("%s 添加失败（%s）：已退回 %s 至 BuckMe", item.label.c_str(), why.empty() ? "游戏拒绝了该操作" : why.c_str(),
                                 homes::moneyText(item.price).c_str());
         }
         util::log("clothes: bought %08X %s for %d", item.id, item.label.c_str(), item.price);
@@ -122,9 +122,9 @@ void buy(uint32_t id) {
         g_mineAt = 0;
         if (fitting::on()) {
             fitting::bought(item.id);
-            return util::notify("%s is in %s's wardrobe (%s, %s)", item.label.c_str(), leadName(item.who), homes::moneyText(item.price).c_str(), how.c_str());
+            return util::notify("%s 已放入%s的衣橱（%s，%s）", item.label.c_str(), leadName(item.who), homes::moneyText(item.price).c_str(), how.c_str());
         }
-        util::notify("%s is in %s's wardrobe (%s, %s). Put it on from its page in the Boutique, or at a wardrobe", item.label.c_str(), leadName(item.who),
+        util::notify("%s 已放入%s的衣橱（%s，%s）。可在精品店商品页或家中衣橱穿戴", item.label.c_str(), leadName(item.who),
                      homes::moneyText(item.price).c_str(), how.c_str());
     });
 }
@@ -158,30 +158,30 @@ std::string phoneAct(const std::string& act, const std::string& id) {
     if (!g_loaded) load();
     const uint32_t item = uint32_t(strtoul(id.c_str(), nullptr, 16));
     const Item* it = find(item);
-    if (!it) return "No such piece";
+    if (!it) return "未找到该服装";
     if (act == "buy") {
         const std::string no = homes::cantAfford(it->price);
         if (!no.empty()) return no;
         buy(item);
-        return "Buying " + it->label;
+        return "正在购买 " + it->label;
     }
     if (act == "try") {  // the fitting room (fitting.cpp)
-        if (playing() != it->who) return it->label + " is " + leadName(it->who) + "'s: play as " + leadName(it->who);
+        if (playing() != it->who) return it->label + " 仅供" + leadName(it->who) + "穿戴，请切换至" + leadName(it->who);
         return fitting::ask(item);
     }
     if (act == "wear" && !it->own) {  // one of the game's own that's in the wardrobe
-        if (playing() != it->who) return it->label + " is " + leadName(it->who) + "'s: play as " + leadName(it->who);
-        if (!isMine(item)) return it->label + " isn't yours yet";
+        if (playing() != it->who) return it->label + " 仅供" + leadName(it->who) + "穿戴，请切换至" + leadName(it->who);
+        if (!isMine(item)) return "你尚未拥有 " + it->label;
         wardrobe::wearItem(game::me(), item);
-        return "Putting on " + it->label;
+        return "正在穿上 " + it->label;
     }
     if ((act == "wear" || act == "takeoff") && it->own) {
-        if (playing() != it->who) return it->label + " is " + leadName(it->who) + "'s: play as " + leadName(it->who);
-        if (!own::owns(item)) return it->label + " isn't yours yet";
+        if (playing() != it->who) return it->label + " 仅供" + leadName(it->who) + "穿戴，请切换至" + leadName(it->who);
+        if (!own::owns(item)) return "你尚未拥有 " + it->label;
         act == "wear" ? own::wear(item) : own::takeOff(item);
-        return (act == "wear" ? "Putting on " : "Taking off ") + it->label;
+        return (act == "wear" ? "正在穿上 " : "正在脱下 ") + it->label;
     }
-    return "Unknown request";
+    return "未知请求";
 }
 // Dev commands (ViceLiving\command.txt "clothes ..."): buy ITEM, owns ITEM, count
 std::string lab(const std::string& sub, const std::string& arg) {

@@ -176,7 +176,7 @@ Reply waitFor(int id, double secs) {
     }
     g_replies.erase(id);
     Reply r;
-    r.error = "the bank didn't answer";
+    r.error = "银行未响应";
     return r;
 }
 }  // namespace
@@ -196,7 +196,7 @@ void tell(const std::string& from, const std::string& plain, const std::string& 
     }
     util::log("phone note from %s: %s", from.c_str(), body.c_str());
     Note note{"{\"from\":\"" + esc(from) + "\",\"body\":\"" + esc(body) + "\",\"plain\":\"" + esc(plain) + "\",\"sms\":" + (text.empty() ? "false" : "true") + ",\"app\":\"" +
-                                (from == "Vice Living" ? "" : from.rfind("Tenants, ", 0) == 0 || from.rfind("Front desk, ", 0) == 0 ? "realestate" : "biz") + "\"}", plain};  // (app: whose tile gets a dot)
+                                (from == "Vice Living" ? "" : from.rfind("Tenants, ", 0) == 0 || from.rfind("Front desk, ", 0) == 0 || from.rfind("租客", 0) == 0 || from.rfind("租户", 0) == 0 || from.rfind("前台", 0) == 0 ? "realestate" : "biz") + "\"}", plain};  // (app: whose tile gets a dot)
     if (first) g_notes.push_front(std::move(note));
     else g_notes.push_back(std::move(note));
 }
@@ -291,12 +291,12 @@ void tick(double now) {
 // Worker fiber. The amount taken from the account: `amount`, or 0 when the bank refused or didn't answer.
 int64_t take(int64_t amount, const std::string& note, std::string* why) {
     if (amount <= 0) return 0;
-    if (!g_linked) { if (why) *why = "no bank"; return 0; }
+    if (!g_linked) { if (why) *why = "未连接银行"; return 0; }
     const int id = request("take", amount, note);
-    if (!id) { if (why) *why = "the bank couldn't be reached"; return 0; }
+    if (!id) { if (why) *why = "无法连接银行"; return 0; }
     const Reply r = waitFor(id, 4.0);
     if (r.balance >= 0) g_balance = r.balance;
-    if (!r.ok) { if (why) *why = r.error.empty() ? "the bank refused" : r.error; return 0; }
+    if (!r.ok) { if (why) *why = r.error.empty() ? "银行拒绝了交易" : r.error; return 0; }
     util::log("bank: took %lld for \"%s\", the account holds %lld", (long long)r.amount, note.c_str(), (long long)r.balance);
     return r.amount == amount ? amount : 0;
 }

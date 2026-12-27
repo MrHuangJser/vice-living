@@ -169,13 +169,22 @@ std::string newName(const Kind& k) {
     return util::fmt("%s %zu", list[0], g_pets.size() + 1);
 }
 
-// A name typed or spelled in the app: letters, digits, space, - and ', at most 16; "" if nothing's left.
+// A name typed or spelled in the app: letters, digits, UTF-8 chars, space, - and ', at most 16 chars; "" if nothing's left.
 std::string cleanName(const std::string& in) {
     std::string o;
-    for (char c : in) {
-        const unsigned char u = (unsigned char)c;
-        if (isalnum(u) || c == ' ' || c == '-' || c == '\'') { if (!(c == ' ' && (o.empty() || o.back() == ' '))) o += c; }
-        if (o.size() >= 16) break;
+    int chars = 0;
+    for (size_t i = 0; i < in.size() && chars < 16;) {
+        const unsigned char u = (unsigned char)in[i];
+        if (u >= 0x80) {
+            const size_t len = (u & 0xE0) == 0xC0 ? 2 : (u & 0xF0) == 0xE0 ? 3 : (u & 0xF8) == 0xF0 ? 4 : 1;
+            if (len > 1 && i + len <= in.size()) { o.append(in, i, len); ++chars; i += len; continue; }
+            ++i;
+            continue;
+        }
+        if (isalnum(u) || in[i] == ' ' || in[i] == '-' || in[i] == '\'') {
+            if (!(in[i] == ' ' && (o.empty() || o.back() == ' '))) { o += in[i]; ++chars; }
+        }
+        ++i;
     }
     while (!o.empty() && o.back() == ' ') o.pop_back();
     return o;
@@ -386,16 +395,16 @@ void use(int i, bool hold, double now) {
     if (!alive(p.e)) return;
     if (hold) {
         if (p.along) {
-            if (p.home.empty() || !homes::ownsHome(p.home)) return util::notify("%s has no home to go to: buy a home, and %s lives there", p.name.c_str(), p.name.c_str());
+            if (p.home.empty() || !homes::ownsHome(p.home)) return util::notify("%s 还没有家可回：先买套房子，%s 就能住进去", p.name.c_str(), p.name.c_str());
             p.along = false;
             despawn(p);
             save();
-            return util::notify("%s went home to %s", p.name.c_str(), homes::homeLabel(p.home).c_str());
+            return util::notify("%s 已回到 %s", p.name.c_str(), homes::homeLabel(p.home).c_str());
         }
-        if (alongCount() >= kMaxAlong) return util::notify("Three pets are with you already: send one home first");
+        if (alongCount() >= kMaxAlong) return util::notify("身边已经带着 3 只宠物了：请先送一只回家");
         p.along = true, p.task = 0;
         save();
-        return util::notify("%s comes with you", p.name.c_str());
+        return util::notify("%s 跟着你一起走了", p.name.c_str());
     }
     // Pet it. A dog: RDR2's patting interaction (TASK_ANIMAL_INTERACTION with "Interaction_Dog_Patting", as the open
     // RDR2 dog companion mod by Shtivi uses it) when this game has that native; else you both turn to each other and a
@@ -411,14 +420,14 @@ void use(int i, bool hold, double now) {
         if (isDog(p)) TASK::TASK_BARK(p.e, me, FALSE);
     }
     p.trickUntil = now + 2.5, p.task = 4;
-    util::notify("You pet %s", p.name.c_str());
+    util::notify("你抚摸了 %s", p.name.c_str());
     needs::fun(10);
 }
 
 void buy(int k, const std::string& named, int coat) {
     jobs::post("buy pet", [k, named, coat] {
         const Kind kind = g_kinds[size_t(k)];
-        if (int(g_pets.size()) >= kMaxPets) return util::notify("You have %d pets: that's the most", kMaxPets);
+        if (int(g_pets.size()) >= kMaxPets) return util::notify("你已经拥有 %d 只宠物，达到上限了", kMaxPets);
         std::string how;
         if (!homes::payFor(kind.price, &how)) return util::notify("%s", how.c_str());
         Pet p;
@@ -430,15 +439,15 @@ void buy(int k, const std::string& named, int coat) {
         g_pets.push_back(p);
         save();
         util::log("pets: bought %s (%s) for %d, home %s", p.name.c_str(), kind.model.c_str(), kind.price, p.home.c_str());
-        if (p.along) util::notify("%s the %s is yours (%s, %s): here they come", p.name.c_str(), kind.label.c_str(), homes::moneyText(kind.price).c_str(), how.c_str());
-        else util::notify("%s the %s is yours (%s, %s): waiting at %s", p.name.c_str(), kind.label.c_str(), homes::moneyText(kind.price).c_str(), how.c_str(),
+        if (p.along) util::notify("你买下了 %s（%s，%s，%s）：它正朝你跑来", p.name.c_str(), kind.label.c_str(), homes::moneyText(kind.price).c_str(), how.c_str());
+        else util::notify("你买下了 %s（%s，%s，%s）：它正在 %s 等你", p.name.c_str(), kind.label.c_str(), homes::moneyText(kind.price).c_str(), how.c_str(),
                           homes::homeLabel(p.home).c_str());
     });
 }
 void remove(int i) {
     Pet& p = g_pets[size_t(i)];
     despawn(p);
-    util::notify("%s went to a new family", p.name.c_str());
+    util::notify("%s 已经送往新家庭了", p.name.c_str());
     g_pets.erase(g_pets.begin() + i);
     save();
 }
@@ -502,8 +511,8 @@ std::vector<PetSpot> spots() {
         const Pet& p = g_pets[size_t(i)];
         if (!alive(p.e) || p.task == 5) continue;
         PetSpot s;
-        s.at = game::coords(p.e), s.e = p.e, s.index = i, s.label = p.name, s.tap = "Pet " + p.name;
-        s.hold = p.along ? (p.home.empty() ? "" : "Send " + p.name + " home") : "Take " + p.name + " with you";
+        s.at = game::coords(p.e), s.e = p.e, s.index = i, s.label = p.name, s.tap = "抚摸 " + p.name;
+        s.hold = p.along ? (p.home.empty() ? "" : "送 " + p.name + " 回家") : "带 " + p.name + " 同行";
         v.push_back(s);
     }
     return v;
@@ -529,44 +538,44 @@ std::string phoneAct(const std::string& act, const std::string& id) {
         const size_t c2 = c == std::string::npos ? c : id.find(':', c + 1);
         const std::string named = c == std::string::npos ? "" : cleanName(id.substr(c + 1, c2 == std::string::npos ? c2 : c2 - c - 1));
         const int coat = c2 == std::string::npos || c2 + 1 >= id.size() ? -1 : atoi(id.c_str() + c2 + 1);
-        if (k < 0) return "That animal isn't in the shop";
-        if (int(g_pets.size()) >= kMaxPets) return util::fmt("You have %d pets: that's the most", kMaxPets);
+        if (k < 0) return "商店里没有这种动物";
+        if (int(g_pets.size()) >= kMaxPets) return util::fmt("你已经拥有 %d 只宠物，达到上限了", kMaxPets);
         const std::string no = homes::cantAfford(g_kinds[size_t(k)].price);
         if (!no.empty()) return no;
         buy(k, named, coat);
-        return "Buying a " + g_kinds[size_t(k)].label + (named.empty() ? "" : " called " + named);
+        return "正在购买 " + g_kinds[size_t(k)].label + (named.empty() ? "" : "（名字：" + named + "）");
     }
     const int i = atoi(id.c_str());
-    if (i < 0 || i >= int(g_pets.size())) return "That pet isn't yours";
+    if (i < 0 || i >= int(g_pets.size())) return "这只宠物不属于你";
     Pet& p = g_pets[size_t(i)];
     if (act == "along") {
-        if (p.along) return p.name + " is with you";
-        if (alongCount() >= kMaxAlong) return "Three pets are with you already: send one home first";
+        if (p.along) return p.name + " 已经和你在一起了";
+        if (alongCount() >= kMaxAlong) return "身边已经带着 3 只宠物了：请先送一只回家";
         p.along = true, p.task = 0;
         despawn(p);  // comes to you, wherever it was
         save();
-        return p.name + " is on the way to you";
+        return p.name + " 正朝你赶来";
     }
     if (act == "home") {
-        if (!p.along) return p.name + " is at home";
-        if (p.home.empty() || !homes::ownsHome(p.home)) return p.name + " has no home to go to: buy a home first";
+        if (!p.along) return p.name + " 已经在家里了";
+        if (p.home.empty() || !homes::ownsHome(p.home)) return p.name + " 还没有家可回：请先买套房子";
         p.along = false;
         despawn(p);
         save();
-        return p.name + " went home to " + homes::homeLabel(p.home);
+        return p.name + " 已回到 " + homes::homeLabel(p.home);
     }
     if (act == "rename") {  // id: N:NAME, or N for a name picked for you
         const size_t c = id.find(':');
         const std::string named = c == std::string::npos ? "" : cleanName(id.substr(c + 1));
         p.name = named.empty() ? newName(kindFor(p)) : named;
         save();
-        return "Now called " + p.name;
+        return "已改名为 " + p.name;
     }
     if (act == "coat") {  // id: N:COAT, at the groomer's (v1.21)
         const size_t c = id.find(':');
         const int coat = c == std::string::npos ? -1 : atoi(id.c_str() + c + 1);
-        if (coat < 0 || coat >= kindFor(p).coats) return "No such coat";
-        if (coat == p.coat) return p.name + " has that coat";
+        if (coat < 0 || coat >= kindFor(p).coats) return "没有这个毛色款式";
+        if (coat == p.coat) return p.name + " 已经是这个毛色了";
         const std::string no = homes::cantAfford(kGroom);
         if (!no.empty()) return no;
         const bool posted = jobs::post("groomer", [nr = p.nr, coat] {
@@ -583,28 +592,28 @@ std::string phoneAct(const std::string& act, const std::string& id) {
             phone::touch();
             if (alive(e)) putCoat(e, coat);
             util::log("pets: %s has coat %d", name.c_str(), coat);
-            util::notify("%s is back from the groomer (%s, %s)", name.c_str(), homes::moneyText(kGroom).c_str(), how.c_str());
+            util::notify("%s 从美容店回来了（%s，%s）", name.c_str(), homes::moneyText(kGroom).c_str(), how.c_str());
         });
-        return posted ? "Taking " + p.name + " to the groomer" : "The groomer is busy: try again in a moment";
+        return posted ? "正带 " + p.name + " 去美容店" : "美容店正忙，请稍后再试";
     }
     if (act == "moveto") {  // id: N:HOME ID, from anywhere (v1.21)
         const size_t c = id.find(':');
         const std::string to = c == std::string::npos ? "" : id.substr(c + 1);
-        if (to.empty() || !homes::ownsHome(to)) return "That home isn't yours";
+        if (to.empty() || !homes::ownsHome(to)) return "那套房子不属于你";
         p.home = to;
         if (!p.along) despawn(p);  // it's at the new place now
         save();
-        return p.name + " lives at " + homes::homeLabel(to) + " now";
+        return p.name + " 现在住在 " + homes::homeLabel(to) + " 了";
     }
     if (act == "movehere") {
         const std::string here = homes::homeHereId();
-        if (here.empty()) return "Go inside one of your homes first";
+        if (here.empty()) return "请先进入你的一处住宅";
         p.home = here;
         save();
-        return p.name + " lives at " + homes::homeLabel(here) + " now";
+        return p.name + " 现在住在 " + homes::homeLabel(here) + " 了";
     }
-    if (act == "rehome") { const std::string n = p.name; remove(i); return n + " went to a new family"; }
-    return "Unknown request";
+    if (act == "rehome") { const std::string n = p.name; remove(i); return n + " 已经送往新家庭了"; }
+    return "未知请求";
 }
 
 // The photo studio's list (phone.cpp)

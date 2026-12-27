@@ -107,11 +107,11 @@ fn args() -> Result<Args, String> {
         }
     }
     if !a.runner.is_dir() {
-        return Err(format!("--runner {} is not a folder", a.runner.display()));
+        return Err(format!("--runner {} 不是有效目录", a.runner.display()));
     }
     if !a.data.join("phone").join("app").join("index.html").is_file() {
         return Err(format!(
-            "{} has no phone\\app\\index.html: Vice Living's phone pages are missing (copy the whole ViceLiving folder from the release)",
+            "{} 中缺少 phone\\app\\index.html：Vice Living 手机页面文件缺失（请从发布包重新复制完整的 ViceLiving 文件夹）",
             a.data.display()
         ));
     }
@@ -309,7 +309,7 @@ fn create_window() -> Result<HWND, String> {
         let hwnd = CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
             w!("ViceLivingPhoneHost"),
-            w!("Vice Living phone"),
+            w!("Vice Living 手机"),
             WS_POPUP,
             -20000,
             -20000,
@@ -491,7 +491,7 @@ fn create_view() -> Result<View, String> {
             Ok(())
         }),
     )
-    .map_err(|e| format!("{e:?} (is the Microsoft Edge WebView2 Runtime installed?)"))?;
+    .map_err(|e| format!("{e:?}（请确认已安装 Microsoft Edge WebView2 运行时）"))?;
     let env = rx.recv().map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
 
     let (tx, rx) = mpsc::channel();
