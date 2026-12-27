@@ -11,79 +11,11 @@ let catText = '';       // its text as last read: a change of any kind redraws (
 let busy = false;
 let lastErr = '';
 
-// Display-only Chinese mappings for external data file keys (internal routing, hashes and lookups keep original keys).
-const REGION_ZH = {
-  'Vice City': '罪恶都市', 'Vice Beach': '罪恶海滩', Towns: '城镇',
-  'Keys & Islands': '群岛与礁岛', 'Counties & Wilderness': '县郡与荒野',
-};
-const HOME_KIND_ZH = {
-  House: '独栋住宅', Mansion: '豪宅', Trailer: '拖车房', Houseboat: '船屋',
-  Motel: '汽车旅馆', Apartment: '公寓', Penthouse: '顶层公寓', Condo: '产权公寓', Cabin: '木屋',
-};
-const CAR_CAT_ZH = {
-  Boats: '船只', 'Coupes & Sedans': '轿跑与轿车', 'Emergency & Military': '应急与军用',
-  Helicopters: '直升机', 'Industrial & Utility': '工业与工程', 'Motorcycles & Bicycles': '摩托与自行车',
-  Muscle: '肌肉车', 'Off-Road': '越野车', Planes: '飞机', 'Police & Service': '警用与勤务',
-  'SUVs & Pickups': 'SUV 与皮卡', 'Special Versions': '特别涂装版', Sports: '跑车',
-  'Sports Classics': '经典跑车', Super: '超级跑车', 'Trailers & Trains': '拖车与列车', 'Vans & Buses': '厢式车与巴士',
-};
-const BIZ_CAT_ZH = {
-  'Gas Stations': '加油站', 'Food & Drink': '餐饮酒吧', 'Restaurants & Bars': '餐厅与酒吧',
-  Shops: '商铺', 'Hotels & Motels': '酒店与旅馆', 'Entertainment & Leisure': '俱乐部与娱乐场所',
-  'Clubs & Venues': '俱乐部与场馆', Services: '服务业',
-};
-const FURN_CAT_ZH = {
-  Appliances: '家用电器', 'Bar & Pantry': '吧台与储藏室', Bathroom: '卫浴', Bedroom: '卧室',
-  Chairs: '座椅', Decor: '装饰摆件', Electronics: '电子数码', 'Garage & Shop': '车库与工坊',
-  Garden: '庭院花园', 'Gym & Games': '健身与娱乐', Kitchen: '厨房', Lighting: '灯具照明',
-  'Music Room': '音乐室', 'Pets & Plants': '宠物与绿植', 'Rugs & Curtains': '地毯与窗帘',
-  Sofas: '沙发', Storage: '收纳储物', Tables: '桌台', 'Wall Art': '墙面艺术',
-};
-const FURN_KIND_ZH = {
-  'Arcade & Sports': '街机与运动', Armchairs: '扶手椅', 'Art Studio': '画室用品', 'Bathroom Things': '卫浴用品',
-  Beds: '床具', Benches: '长凳', 'Board Games': '桌游', 'Books & Magazines': '书籍与杂志',
-  Bottles: '酒瓶与饮料', 'Boxes & Baskets': '收纳盒与篮筐', 'Boxes & Jars': '瓶罐与盒装', Cabinets: '橱柜',
-  'Ceiling Lights': '吸顶灯与吊灯', Chairs: '椅子', Clocks: '钟表', 'Coffee Tables': '茶几',
-  'Computers & Phones': '电脑与电话', 'Consoles & Sideboards': '玄关柜与餐边柜',
-  'Corner & Modular Sofas': '转角与组合沙发', Counters: '吧台与操作台', 'Curtains & Blinds': '窗帘与百叶窗',
-  Desks: '书桌与办公桌', 'Dining Tables': '餐桌', 'Door & Bath Mats': '门垫与浴垫', Dressers: '五斗柜',
-  'Dressing Tables': '梳妆台', 'Fans & Heating': '风扇与取暖器', 'Floor Lamps': '落地灯', 'For Pets': '宠物用品',
-  Fountains: '喷泉', 'Framed Pictures': '装裱画作', 'Fridges & Freezers': '冰箱与冷柜', 'Game Tables': '游戏桌',
-  'Garden Ornaments': '庭院装饰', 'Grills & Fire': '烧烤架与火炉', Instruments: '乐器',
-  'Kitchen Units & Sinks': '橱柜与水槽', 'Lanterns & Candles': '灯笼与蜡烛', 'Laundry & Cleaning': '洗衣与清洁',
-  'Lockers & Filing': '储物柜与文件柜', 'Mattresses & Pillows': '床垫与枕头', Mirrors: '镜子',
-  'More Tables': '其他桌台', 'Music & Speakers': '音响与扬声器', 'Neon Signs': '霓虹招牌',
-  'Office Chairs': '办公椅', Ornaments: '精致摆件', Paintings: '油画与画作', Party: '派对用品',
-  'Patio Chairs': '露台椅', 'Patio Tables': '露台桌', 'Photo Frames': '相框', 'Plates & Glasses': '餐具与杯具',
-  Posters: '海报', 'Pots & Pans': '锅具', 'Racks & Stands': '货架与支架', Rugs: '地毯',
-  'Salon & Special Seats': '理发椅与特色座椅', Sculptures: '雕塑', Shelves: '搁板与书架',
-  'Side Tables': '边桌与床头柜', Signs: '标牌', Sinks: '洗手池', 'Small Appliances': '小家电',
-  Sofas: '沙发', Stools: '凳子与吧台凳', 'Stoves & Hoods': '炉灶与油烟机', 'Sun Loungers': '沙滩躺椅',
-  'TVs & Projectors': '电视与投影仪', 'Table Lamps': '台灯', Toilets: '马桶', 'Tool Chests': '工具箱',
-  Towels: '毛巾', Toys: '玩具', 'Trash Cans': '垃圾桶', 'Trophies & Hunting': '奖杯与狩猎装饰',
-  'Tubs & Showers': '浴缸与淋浴', 'Umbrellas & Gazebos': '遮阳伞与凉亭', 'Vases & Plants': '花瓶与绿植',
-  'Wall Lamps': '壁灯', Wardrobes: '衣柜', 'Weights & Machines': '哑铃与健身器械', Workbenches: '工作台',
-};
-const CLOTHES_CAT_ZH = {
-  'T-Shirts & Tops': 'T恤与上衣', Shirts: '衬衫', Dresses: '连衣裙', 'Jackets & Coats': '夹克与外套',
-  Hoodies: '连帽卫衣', Sweatshirts: '套头卫衣', 'Vests & Gilets': '背心与马甲', 'Sports Tops': '运动上衣',
-  Pants: '长裤', Shorts: '短裤', Skirts: '半身裙', Leggings: '紧身裤', Shoes: '鞋靴', Socks: '袜子',
-  Swimsuits: '泳装', 'Bras & Bikini Tops': '文胸与比基尼上装', 'Bikini Bottoms & Leggings': '比基尼下装与打底裤',
-  'Leggings & Briefs': '打底裤与内裤', 'Unitards & Suits': '连体服与套装', 'Hats & Caps': '帽子',
-  Glasses: '眼镜', Watches: '手表', 'Necklaces & Chains': '项链与挂链', 'Earrings & Piercings': '耳饰与穿孔饰品',
-  Bracelets: '手链与手镯', Rings: '戒指', Grills: '牙饰', Gloves: '手套',
-  'Headphones & Earbuds': '耳机与耳塞', Masks: '面具与口罩', Helmets: '头盔', 'Body Armor': '防弹衣',
-};
-const PET_CAT_ZH = {
-  Dogs: '犬类', Cats: '猫类', Birds: '鸟类', 'Small Pets': '小型宠物', Reptiles: '爬行动物', Farm: '农场动物',
-};
-const tr = (map, s) => (map && map[s]) || s;
-
 // Files (v1.16): Vice Living's own phone host reads and appends to the files in Vice Living's phone folder itself
 // (catalog, results, furniture, clothes, pets, modshop; requests to append to). No phone-kit, no copies, no other way round.
 async function readData(name) {
   const t = await phone.call('file.read', name);
-  if (t == null) throw new Error(name + '.json 尚未生成');
+  if (t == null) throw new Error(name + '.json is not there yet');
   return t;
 }
 async function sendRequest(line) {
@@ -94,6 +26,9 @@ async function load() {
   try {
     catText = await readData('catalog');
     C = JSON.parse(catText);
+    langSet(C.lang);
+    LANG.own = new Set([...(C.designs || []).map((x) => x.n), ...(C.pets || []).map((x) => x.n), ...(C.cars || []).filter((x) => x.name !== x.model).map((x) => x.name)]
+      .filter((n) => n && !PET_IDEAS.includes(n) && !CAR_IDEAS.includes(n) && !DESIGN_IDEAS.includes(n) && n !== 'How it was before'));  // names you typed stay as you typed them
     lastErr = '';
   } catch (e) {
     C = null;
@@ -105,7 +40,7 @@ async function load() {
 
 // Asks, and goes back a page; while the last request is still under way it stays here and says so (it went back as if it had been done).
 function askBack(what, act, id, label) {
-  if (busy) return toast('请稍候：上一项操作仍在处理中');
+  if (busy) return toast('One moment: the last thing is still being done');
   ask(what, act, id, label);
   history.back();
 }
@@ -125,16 +60,11 @@ async function ask(what, act, id, label) {
       await new Promise((r) => setTimeout(r, 200));
       try {
         const r = JSON.parse(await readData('results'));
-        if (r.seq === seq) {
-          toast(r.text, 5000);
-          away = /^(Put the phone away|请先收起手机|请收起手机|收起手机)/.test(r.text);
-          gone = act === 'sell' && /^(Selling|正在出售)/.test(r.text);
-          break;
-        }
+        if (r.seq === seq) { toast(r.text, 5000); away = /^Put the phone away/.test(r.text); gone = act === 'sell' && /^Selling/.test(r.text); break; }
       } catch (e) {}
     }
   } catch (e) {
-    toast('Vice Living 未响应：请确认 ViceLiving.asi 正在运行（参见 README 故障排查）');
+    toast('Vice Living didn\'t answer: is ViceLiving.asi running? (README: If the apps don\'t work)');
   }
   busy = false;
   // Look Inside / Go There wait until the phone is put away (a teleport with it in your hand leaves it stuck on screen,
@@ -181,18 +111,32 @@ const FRONTS = {
   Lighting: 'prop_am_light_floor_arc_01a', 'Wall Art': 'mint_painting_low_02a', Decor: 'prop_am_statue_lion_01a', Electronics: 'prop_am_tv_03b',
   'Gym & Games': 'prop_am_desktop_arcade_01a', 'Pets & Plants': 'prop_am_dog_bed_01a', 'Garage & Shop': 'prop_am_tool_drawer_01e',
   Appliances: 'prop_am_vacuum_01a', Chairs: 'prop_am_chair_wicker_09a',
+  Treasures: 'prop_am_excon_gold_funeralmask_01a', 'From the Sea': 'prop_am_excon_spyglass_01a', Curiosities: 'prop_am_excon_mask_wrestling_01a',
+  Holidays: 'prop_am_excon_snowman_01a', 'Roadside Giants': 'prop_am_excon_giant_peachsign_01a',
 };
 const WALL_OF = new Set(['Framed Pictures', 'Paintings', 'Photo Frames', 'Posters', 'Books & Magazines', 'Neon Signs', 'Rugs', 'Door & Bath Mats']);
 async function seeInRoom(id) {
-  await ask('homes', 'seefurn', id, '请稍候');
+  await ask('homes', 'seefurn', id, 'One moment');
   phone.close();
 }
 async function tryOn(id) {  // the fitting room: on you, before you pay
-  await ask('clothes', 'try', id, '请稍候');
+  await ask('clothes', 'try', id, 'One moment');
   phone.close();
 }
+async function tryLook(ids) {
+  for (let k = 0; busy && k < 40; k++) await new Promise((r) => setTimeout(r, 150));  // (the first look round is still under way)
+  await ask('clothes', 'trylook', ids, 'One moment');
+  phone.close();
+}
+const designPhoto = (x) => APP.photos + enc(x.f.slice(1)) + '.jpg';  // (a ready-made one's file starts with *)
+const design = (f) => (C.designs || []).find((x) => x.f === f);  // by its file: the list changes when one is saved or renamed
+function useDesign(el, f) {  // (v1.23)
+  const x = design(f);
+  if (x) confirm2(el, () => ask('homes', 'design', 'use:' + x.f, 'Furnishing it'), x.cost ? 'Press again to buy · ' + money(x.cost) : 'Press again: furnish it like this');
+}
+function renameDesign(f) { const k = enc(f); PET_DRAFT['design:' + k] = ''; go('#designname/' + k); }
 async function startRearrange() {
-  await ask('homes', 'rearrange', 'x', '正在启动');
+  await ask('homes', 'rearrange', 'x', 'Starting');
   phone.close();
 }
 
@@ -214,6 +158,7 @@ window.addEventListener('phone-back', (e) => {
 
 // ---- views: the hash is the place in the app, so B (history back) goes back a page ----
 function go(h) { location.hash = h; }
+const enc = (s) => encodeURIComponent(s).replace(/'/g, '%27');
 window.addEventListener('hashchange', render);
 
 function card(o) {
@@ -223,18 +168,27 @@ function card(o) {
     <div class="tx"><div class="t">${esc(o.title)}</div>${o.price ? `<div class="p">${esc(o.price)}</div>` : ''}<div class="l">${esc(o.line || '')}</div></div>
     ${o.badge ? `<span class="bd">${esc(o.badge)}</span>` : ''}</a>`;
 }
+// A color by its name, behind a picture that isn't there (v1.22): some pieces have none, and ten tiles with the same letter say nothing.
+// Neon Pink isn't here: the game gives that name to pieces of any color.
+const DYES = { black: '#17171a', white: '#f2f2f0', gray: '#8b8b8e', 'light gray': '#c4c4c6', 'ash gray': '#a3a4a2', 'deep gray': '#3f4043', 'dark gray': '#3f4043', silver: '#c0c2c6', 'dark slate': '#36434b',
+  cream: '#efe6cf', 'light beige': '#e0d3b8', sandstone: '#c9ae86', tan: '#c39b6b', camel: '#b98a50', brown: '#6b4629', taupe: '#8a7a6a', 'warm taupe': '#9b8570', 'dark taupe': '#574b41', gold: '#c9a13c',
+  mustard: '#c99a1f', yellow: '#f0cd35', 'golden yellow': '#f2b92c', apricot: '#f4b184', orange: '#ee7f27', 'neon orange': '#ff6a1a', coral: '#f3715f', red: '#cc2b2b', 'blood red': '#a11219', 'dark red': '#7d1219',
+  burgundy: '#611428', pink: '#f09ab8', 'hot pink': '#ec3d8f', lilac: '#bba0d8', purple: '#6c3f9c', navy: '#1b2547', 'dark blue': '#1f3568', blue: '#2f62c0', 'dusty blue': '#6985a8', 'light blue': '#a3c7e8', 'pale blue': '#b7d3e6',
+  aqua: '#3fc3c9', teal: '#1f7f82', 'bright teal': '#14a9a6', 'dark teal': '#114e52', mint: '#a7e0c4', 'light green': '#9fd08a', green: '#3c8f45', 'emerald green': '#12805a', 'forest green': '#22532f', 'deep green': '#173f2a',
+  'dark green': '#173f2a', olive: '#6c6d35', 'dark olive': '#444726', 'gray olive': '#7c7d64', 'light sage': '#bcc9ac', 'sage gray': '#94a08a' };
+const dye = (name) => DYES[String(name || '').replace(/^.*\(|\)$/g, '').replace(/ #\d+$/, '').toLowerCase()] || '';
 // A tile (v1.21): the picture first, then a name and a line. Two across, or three for things you know by their picture.
 function tile(o) {
-  return `<a class="tile${o.on ? ' on' : ''}" href="${o.href}"${o.act ? ` onclick="${o.act}"` : ''}><div class="ph">${o.photo ? `<img loading="lazy" src="${esc(o.photo)}" onerror="this.remove()">` : ''}<span>${esc(o.mark || (o.title || '?')[0])}</span></div>` +
+  return `<a class="tile${o.on ? ' on' : ''}" href="${o.href}"${o.act ? ` onclick="${o.act}"` : ''}><div class="ph"${o.dye ? ` style="background:${o.dye}"` : ''}>${o.photo ? `<img loading="lazy" src="${esc(o.photo)}" onerror="this.remove()">` : ''}<span>${o.dye ? '' : esc(o.mark || (o.title || '?')[0])}</span></div>` +
     (o.title && !o.bare ? `<div class="t">${esc(o.title)}</div>` : '') + (o.line ? `<div class="l">${o.price ? `<b>${esc(o.price)}</b> ` : ''}${esc(o.line)}</div>` : o.price ? `<div class="l"><b>${esc(o.price)}</b></div>` : '') + '</a>';
 }
 // A piece's colours, on its page: choosing one shows that piece in this page's place (Back still goes to the list). The one on
 // show is marked, and keeps the highlight after a choice; opened from a list, the page starts on its main button.
 let picked = '';
-const swatches = (list, on, id, label) => tiles(list.map((y) => tile({ href: '#' + id(y), act: `event.preventDefault(); picked = '#${id(y)}'; location.replace(picked)`, photo: APP.photos + (y.i || y.id) + '.jpg', title: label(y), bare: true, on: y === on })), 'swatches');
+const swatches = (list, on, id, label) => tiles(list.map((y, k) => tile({ dye: dye(label(y)), mark: k + 1, href: '#' + id(y), act: `event.preventDefault(); picked = '#${id(y)}'; location.replace(picked)`, photo: y.i ? pic1(y) : APP.photos + y.id + '.jpg', title: label(y), bare: true, on: y === on })), 'swatches');
 const tiles = (list, cls = '') => `<div class="tiles ${cls}">${list.join('')}</div>`;
 // A list of yours with nothing in it: what comes here, and the way to it
-const none = (text, go) => `<div class="empty">${text}</div>` + btn(go || '查看在售列表', 'history.back()');
+const none = (text, go) => `<div class="empty">${text}</div>` + btn(go || 'See What\'s for Sale', 'history.back()');
 function row(href, title, right) {
   return `<a class="row" href="${href}"><span class="grow">${esc(title)}</span><span class="r">${esc(right ?? '')}</span><span class="chev">›</span></a>`;
 }
@@ -281,110 +235,116 @@ function page(title, body, sub) {
 }
 function bank() {
   if (!C || !(C.bank >= 0)) return '';
-  return (C.cash >= 0 ? '现金 ' + money(C.cash) + ' \u00b7 ' : '') + 'BuckMe ' + money(C.bank) + (C.leonida >= 0 ? ' \u00b7 银行 ' + money(C.leonida) : '') +  // Leonida Account, when it's in
-    (C.savings > 0 ? ' \u00b7 储蓄 ' + money(C.savings) : '');
+  return (C.cash >= 0 ? 'Cash ' + money(C.cash) + ' \u00b7 ' : '') + 'BuckMe ' + money(C.bank) + (C.leonida >= 0 ? ' \u00b7 Bank ' + money(C.leonida) : '') +  // Leonida Account, when it's in
+    (C.savings > 0 ? ' \u00b7 Savings ' + money(C.savings) : '');
 }
 function groups(list, key) {
   const m = new Map();
-  for (const x of list) { const k = x[key] || '其他'; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }
+  for (const x of list) { const k = x[key] || 'Other'; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }
   return m;
 }
 // ---- the economy (v1.19): what an area's prices do, loans, the books ----
 const eco = () => C.eco || { mode: 0, loans: [], books: [], market: {}, overdue: 0 };
 const signed = (n) => (n < 0 ? '-' : '+') + money(Math.abs(n));
-const days = (n) => `${n} 天`;
+const days = (n) => `${n} day${n === 1 ? '' : 's'}`;
 function market(area) {  // "Prices here: 8% above usual, up 2% this week"
   const m = (eco().market || {})[area];
   if (!m) return '';
   const off = m[0] - 100, wk = m[1];
-  return `<div class="line">${esc(area)}行情：${off === 0 ? '价格正常' : `比平时${off > 0 ? '高' : '低'} ${Math.abs(off)}%`}` +
-    `${wk ? `，近一周${wk > 0 ? '上涨' : '下跌'} ${Math.abs(wk)}%` : ''}</div>`;
+  return `<div class="line">Prices in ${esc(area)}: ${off === 0 ? 'as usual' : `${Math.abs(off)}% ${off > 0 ? 'above' : 'below'} usual`}` +
+    `${wk ? `, ${wk > 0 ? 'up' : 'down'} ${Math.abs(wk)}% in a week` : ''}</div>`;
 }
 function loanBtn(kind, act, x, id) {  // a fifth now, the rest a day at a time
   if (!x.down || (eco().loans || []).length >= 3) return '';
-  return btn(`贷款购买 · 首付 ${money(x.down)} · 每日 ${money(x.daily)}`, `confirm2(this, () => ask('${kind}','${act}',${id},'正在办理贷款'), '再次点击确认贷款')`, 'sv-outline');
+  return btn(`Buy with a loan · ${money(x.down)} now · ${money(x.daily)} a day`, `confirm2(this, () => ask('${kind}','${act}',${id},'Buying with a loan'), 'Press again to borrow')`, 'sv-outline');
 }
 function owesLine(kind, x) {
   const l = (eco().loans || []).find((y) => y.kind === kind && y.id === x.id);
-  return l ? `<a class="line" href="#books/loans">贷款：剩余 ${money(l.left)} · 每日 ${money(l.daily)} ›</a>` : '';
+  return l ? `<a class="line" href="#books/loans">Loan: ${money(l.left)} left · ${money(l.daily)} a day ›</a>` : '';
 }
 function booksRow() {
   const e = eco(), last = (e.books || [])[e.books.length - 1];
-  return row('#books', '账本与贷款', e.overdue > 0 ? '逾期 ' + money(e.overdue) : last ? '昨夜 ' + signed(net(last)) : '');
+  return row('#books', 'Books and Loans', e.overdue > 0 ? money(e.overdue) + ' overdue' : last ? signed(net(last)) + ' last night' : '');
 }
 const net = (b) => b[1] - b[2] + b[3] - b[4] - b[5] - b[6];  // [day, takings, costs, rent, bills, loans, fees]
 // Books and Loans: a short menu, one page for each part (one long page was mostly text with its buttons at the end).
 function booksView(h) {
   const e = eco(), books = [...(e.books || [])].reverse(), loans = e.loans || [];
   const areas = Object.entries(e.market || {}).sort((x, y) => y[1][1] - x[1][1] || y[1][0] - x[1][0]);
-  const MODES = [['休闲', '固定价格，无账单、无运营成本。'], ['标准', '价格随市场波动，房产有账单，商业有运营成本。'],
-    ['困难', '收入更低，成本与账单更高。']];
+  const MODES = [['Relaxed', 'Fixed prices, no bills and no running costs.'], ['Normal', 'Prices move, homes have bills, businesses cost money to run.'],
+    ['Hard', 'Less income, higher costs and bills.']];
   const pct = (v) => `${v[0]}%${v[1] ? ` ${v[1] > 0 ? '▲' : '▼'} ${Math.abs(v[1])}%` : ''}`;
   let b = '';
   if (h[1] === 'nights') {
-    if (!books.length) return page('昨夜收支', '<div class="empty">暂无记录。拥有房产或商业后，账本会在每晚午夜结算。</div>');
-    const t = books[0], part = [['商业营收', t[1]], ['运营成本', -t[2]], ['租客租金', t[3]], ['房产账单', -t[4]], ['贷款还款', -t[5]], ['维修与意外开销', -t[6]]];
+    if (!books.length) return page('Last Night', '<div class="empty">Nothing yet. The books close at midnight, once you own a home or a business.</div>');
+    const t = books[0], part = [['Business takings', t[1]], ['Running costs', -t[2]], ['Rent from tenants', t[3]], ['Bills on your homes', -t[4]], ['Loan payments', -t[5]], ['Repairs and trouble', -t[6]]];
     b += `<div class="price${net(t) < 0 ? ' owed' : ''}">${signed(net(t))}</div>` + part.filter((p) => p[1]).map((p) => `<div class="line sum"><span>${p[0]}</span><b>${signed(p[1])}</b></div>`).join('');
     const week = books.slice(0, 7);  // how the last nights add up
-    if (week.length > 1) b += `<div class="line sum"><span>近 ${days(week.length)} 合计</span><b>${signed(week.reduce((n, d) => n + net(d), 0))}</b></div>`;
-    if (books.length > 1) b += '<div class="sec">历史账单</div>' + books.slice(1, 8).map((d, i) => `<div class="line sum"><span>${i ? days(i + 1) + '前' : '前天夜间'}</span><b>${signed(net(d))}</b></div>`).join('');
-    return page('昨夜收支', b);
+    if (week.length > 1) b += `<div class="line sum"><span>Last ${days(week.length)} together</span><b>${signed(week.reduce((n, d) => n + net(d), 0))}</b></div>`;
+    if (books.length > 1) b += '<div class="sec">Days Before</div>' + books.slice(1, 8).map((d, i) => `<div class="line sum"><span>${i ? days(i + 1) + ' before' : 'The night before'}</span><b>${signed(net(d))}</b></div>`).join('');
+    return page('Last Night', b);
   }
-  if (h[1] === 'savings') return page('储蓄', `<div class="price">${money(C.savings || 0)}</div>` +
-    `<div class="note">BuckMe 存不下的资金会暂存于此，购买房产和商业时也可直接使用。</div>` +
-    (C.savings > 0 ? btn('转入账户', `ask('eco','withdraw','','正在转账')`) : ''), bank());
+  if (h[1] === 'savings') return page('Savings', `<div class="price">${money(C.savings || 0)}</div>` +
+    `<div class="note">What BuckMe can't hold waits here. Homes and businesses can be paid from it too.</div>` +
+    (C.savings > 0 ? btn('Move to your account', `ask('eco','withdraw','','Moving it')`) : ''), bank());
   if (h[1] === 'loans') {
     const arg = (l, more) => JSON.stringify(l.kind + '/' + l.id + (more ? '/' + more : '')).replace(/"/g, '&quot;');
     // Paying extra keeps the days and lowers each day's payment.
     const extra = (l) => [10000, 50000, 250000].filter((n) => n < l.left).slice(-2).map((n) =>
-      btn('提前还款 \u00b7 ' + money(n), `confirm2(this, () => ask('eco','payextra',${arg(l, n)},'正在还款'), '再次点击确认还款')`, 'sv-outline')).join('');
-    b += loans.map((l) => `<div class="sec">${esc(l.name)}</div><div class="line">剩余 ${money(l.left)} · 每日 ${money(l.daily)} · 还剩 ${days(l.days)}</div>` +
-      btn('一次还清 · ' + money(l.left), `confirm2(this, () => ask('eco','payoff',${arg(l)},'正在还清'), '再次点击确认还款')`, 'sv-outline') + extra(l)).join('');
-    b += `<div class="note">${!e.canLoan ? '新贷款已在 economy.ini 中关闭。' : loans.length >= 3 ? '最多同时持有 3 笔贷款。' :
-      '购买房产和商业可支付 20% 首付贷款：在对应详情页选择“贷款购买”。最多同时持有 3 笔贷款。'}</div>`;
-    return page('贷款', b, bank());
+      btn('Pay extra \u00b7 ' + money(n), `confirm2(this, () => ask('eco','payextra',${arg(l, n)},'Paying extra'), 'Press again to pay')`, 'sv-outline')).join('');
+    b += loans.map((l) => `<div class="sec">${esc(l.name)}</div><div class="line">${money(l.left)} left · ${money(l.daily)} a day · ${days(l.days)}</div>` +
+      btn('Pay it off · ' + money(l.left), `confirm2(this, () => ask('eco','payoff',${arg(l)},'Paying it off'), 'Press again to pay')`, 'sv-outline') + extra(l)).join('');
+    b += `<div class="note">${!e.canLoan ? 'New loans are switched off in economy.ini.' : loans.length >= 3 ? 'Three loans is the most you can have.' :
+      'Homes and businesses can be bought with a fifth down: "Buy with a loan" is on their page. Three loans at most.'}</div>`;
+    return page('Loans', b, bank());
   }
   const re = APP.id === 'realestate', forSale = ((re ? C.homes : C.biz) || []).filter((x) => !x.owned);
   if (h[1] === 'prices') {  // only the areas with something to buy, with how many
     const n = {};
     for (const x of forSale) n[x.area] = (n[x.area] || 0) + 1;
-    return page('各区行情', '<div class="note">100% 为常规价格，箭头表示近一周涨跌幅。</div>' +
+    return page('Prices by Area', '<div class="note">100% is the usual price. The arrow is the change in a week.</div>' +
       areas.filter(([k]) => n[k]).map(([k, v]) => row('#books/area/' + encodeURIComponent(k), `${k} (${n[k]})`, pct(v))).join(''));
   }
   if (h[1] === 'area') {
     const area = h.slice(2).join('/'), list = forSale.filter((x) => x.area === area);
-    return page(area, market(area) + (list.map(re ? homeCard : bizCard).join('') || `<div class="empty">该区域暂无在售${re ? '房产' : '商业'}。</div>`));
+    return page(area, market(area) + (list.map(re ? homeCard : bizCard).join('') || `<div class="empty">No ${re ? 'homes' : 'businesses'} for sale here.</div>`));
   }
-  if (h[1] === 'mode') return page('经济模式', `<div class="price">${MODES[e.mode][0]}</div><div class="line">${MODES[e.mode][1]}</div><div class="sec">切换模式</div>` +
+  if (h[1] === 'mode') return page('Economy', `<div class="price">${MODES[e.mode][0]}</div><div class="line">${MODES[e.mode][1]}</div><div class="sec">Change it</div>` +
     [0, 1, 2].filter((k) => k !== e.mode).map((k) => `<div class="note">${MODES[k][1]}</div>` +
-      btn('切换为' + MODES[k][0] + '模式', `confirm2(this, () => ask('eco','mode${k}','','正在切换经济模式'), '再次点击确认切换')`, 'sv-outline')).join(''));
+      btn('Switch to ' + MODES[k][0], `confirm2(this, () => ask('eco','mode${k}','','Changing the economy'), 'Press again to switch')`, 'sv-outline')).join('') +
+    '<div class="sec">Fresh Start</div>' + (e.fresh
+      ? `<div class="note">You're living on what you earn. ${e.aside > 0 ? money(e.aside) + ' is put aside for you' : 'You had nothing to put aside'}${C.savings > 0 ? ', and your savings wait too' : ''}. Ending it brings all of it back; the economy and needs stay as they are.</div>` +
+        btn(e.aside > 0 ? 'Take My Money Back' : 'End the Fresh Start', `confirm2(this, () => ask('eco','freshend','','Getting it'), 'Press again to end it')`, 'sv-outline')
+      : `<div class="note">Start over with $500, a hard economy and needs on. The rest of your cash and BuckMe is put aside, and you can take it back any time. Until then your savings${C.leonida >= 0 ? ' and your bank account' : ''} can't be spent in these apps. What you own stays yours.</div>` +
+        btn('Start Fresh', `confirm2(this, () => ask('eco','fresh','','Putting your money aside'), 'Press again to start')`, 'sv-outline')));
   // What homes cost and sell for (v1.21): ten at a time, or back to the usual.
   if (h[1] === 'homeprices') {
     const set = (name, v, usual, lo, hi, k, text) => `<div class="sec">${name}</div><div class="price">${v}%</div><div class="line">${text}</div>` +
-      (v < hi ? btn('提高 10%', `ask('eco','${k}up','','正在设置')`, 'sv-outline') : '') + (v > lo ? btn('降低 10%', `ask('eco','${k}down','','正在设置')`, 'sv-outline') : '') +
-      (v !== usual ? btn(`恢复默认 ${usual}%`, `ask('eco','${k}usual','','正在设置')`, 'sv-outline') : '');
-    return page('房价设置', set('购房价格', e.homePrices, 100, 10, 500, 'hp', '相对于常规价格的比例，仅影响今后购买的房产，已拥有房产保持原购入价。') +
-      set('出售回收比例', e.homeSale, 80, 0, 100, 'sv', '出售房产时按当前市场价返还的比例。'));
+      (v < hi ? btn('10% more', `ask('eco','${k}up','','Setting it')`, 'sv-outline') : '') + (v > lo ? btn('10% less', `ask('eco','${k}down','','Setting it')`, 'sv-outline') : '') +
+      (v !== usual ? btn(`Back to the usual ${usual}%`, `ask('eco','${k}usual','','Setting it')`, 'sv-outline') : '');
+    return page('House Prices', set('Homes cost', e.homePrices, 100, 10, 500, 'hp', 'Of the usual price, for homes you buy from now on. Homes you own keep the price they were bought at.') +
+      set('You sell for', e.homeSale, 80, 0, 100, 'sv', 'Of a home\'s price today, back in your pocket.'));
   }
-  if (e.overdue > 0) b += `<div class="price owed">逾期 ${money(e.overdue)}</div><div class="note">一周内每日增长 5%，并会自动从次日收入中扣除。</div>` +
-    btn('立即缴纳 · ' + money(e.overdue), `confirm2(this, () => ask('eco','paybills','','正在缴纳'), '再次点击确认付款')`);
-  b += row('#books/nights', '昨夜收支', books.length ? signed(net(books[0])) : '暂无记录') +
-    row('#books/loans', '贷款', loans.length ? '剩余 ' + money(loans.reduce((n, l) => n + l.left, 0)) : '无');
-  if (C.savings > 0) b += row('#books/savings', '储蓄', money(C.savings));
-  if (areas.length) b += row('#books/prices', '各区行情', '');
-  if (APP.id === 'realestate' && e.homePrices) b += row('#books/homeprices', '房价设置', e.homePrices + '%');
-  b += row('#books/mode', '经济模式', MODES[e.mode][0]);
-  return page('账本与贷款', b, bank());
+  if (e.overdue > 0) b += `<div class="price owed">${money(e.overdue)} overdue</div><div class="note">It grows 5% a day for a week. It comes off your next day's income by itself.</div>` +
+    btn('Pay ' + money(e.overdue) + ' now', `confirm2(this, () => ask('eco','paybills','','Paying'), 'Press again to pay')`);
+  b += row('#books/nights', 'Last Night', books.length ? signed(net(books[0])) : 'Nothing yet') +
+    row('#books/loans', 'Loans', loans.length ? money(loans.reduce((n, l) => n + l.left, 0)) + ' left' : 'None');
+  if (C.savings > 0) b += row('#books/savings', 'Savings', money(C.savings));
+  if (areas.length) b += row('#books/prices', 'Prices by Area', '');
+  if (APP.id === 'realestate' && e.homePrices) b += row('#books/homeprices', 'House Prices', e.homePrices + '%');
+  b += row('#books/mode', 'Economy', MODES[e.mode][0]);
+  return page('Books and Loans', b, bank());
 }
-function hero(photo, title, plain) {
+function hero(photo, title, plain, cls = '') {
   const other = plain && plain !== photo ? `if (!this.dataset.p) { this.dataset.p = 1; this.src = '${esc(plain)}'; } else this.remove()` : 'this.remove()';
-  return `<div class="hero">${photo ? `<img src="${esc(photo)}" onerror="${other}">` : ''}<span>${esc((title || '?')[0])}</span></div>`;
+  const c = /\)$/.test(title || '') ? dye(title) : '';
+  return `<div class="hero ${cls}"${c ? ` style="background:${c}"` : ''}>${photo ? `<img src="${esc(photo)}" onerror="${other}">` : ''}<span>${c ? '' : esc((title || '?')[0])}</span></div>`;
 }
 
 function render() {
   if (!C) {
-    page(APP.title, '<div class="empty">正在等待 Vice Living 响应…<br><br>游戏启动数秒后，Vice Living 会自动生成此应用的数据列表。' +
-      '<br><br>如果一直停留在此界面，说明 ViceLiving.asi 未正常运行，请查看 Vice Living 的 README 故障排查说明。<br><br><small>' + esc(lastErr) + '</small></div>');
+    page(APP.title, '<div class="empty">Waiting for Vice Living…<br><br>Vice Living writes this app\'s list a few seconds after the game starts.' +
+      '<br><br>If this stays, ViceLiving.asi isn\'t running: see "If the apps don\'t work" in Vice Living\'s README.<br><br><small>' + esc(lastErr) + '</small></div>');
     return;
   }
   const h = decodeURIComponent(location.hash.slice(1)).split('/');
@@ -397,7 +357,7 @@ function render() {
 let SHOP = null, shopSeq = 0, tryTimer = 0;
 let shopAt = '';  // the part row highlighted on a kind's page: kept through any redraw (a bank refresh, a purchase)
 let shopNoTry = '';  // after Take It Off the highlight lands on the first part: that landing doesn't put it on
-const KIND_WORDS = ['', '船只', '直升机', '飞机'];
+const KIND_WORDS = ['', 'boat', 'helicopter', 'plane'];
 function shopSay(act, id) {  // no answer waited for
   shopSeq = Math.max(Date.now(), shopSeq + 1);
   sendRequest(`${shopSeq}|shop|${act}|${id ?? 'x'}`).catch(() => {});
@@ -415,14 +375,14 @@ async function waitAnswer(seq) {
 async function openShop(id) {
   if (busy) return;
   busy = true;
-  toast('正在打开改装店…');
+  toast('Opening the Mod Shop…');
   const seq = shopSeq = Math.max(Date.now(), shopSeq + 1);
   let text = '';
   try { await sendRequest(`${seq}|shop|open|${id}`); text = await waitAnswer(seq); } catch (e) {}
   busy = false;
-  if (!/^(Mod Shop|改装店)/.test(text)) { toast(text || 'Vice Living 未响应：请确认 ViceLiving.asi 已正确安装并运行'); return; }
+  if (!/^Mod Shop/.test(text)) { toast(text || 'Vice Living didn\'t answer: is ViceLiving.asi in the mods folder?'); return; }
   await loadShop();
-  if (!SHOP || SHOP.car !== id) { toast('未获取到改装店零件列表，请重试'); return; }
+  if (!SHOP || SHOP.car !== id) { toast('The Mod Shop\'s list didn\'t come: try again'); return; }
   go('#shop');
 }
 // Bought or taken off: the list again once Vice Living has written it (its seq goes up), the highlight where it was.
@@ -448,11 +408,11 @@ function shopBuy(el, id) {
   const k = SHOP && SHOP.kinds[Number(el.dataset.kind)];
   if (!k) return;
   const p = k.parts.find((x) => x[0] === id);
-  if (p && p[2]) { toast('当前已安装此部件'); return; }
-  confirm2(el, () => { const was = SHOP.seq; ask('shop', 'buy', id, '正在购买').then(() => shopRefresh(was, id)); }, '再次点击确认购买 · ' + money(k.price));
+  if (p && p[2]) { toast('On it now'); return; }
+  confirm2(el, () => { const was = SHOP.seq; ask('shop', 'buy', id, 'Buying').then(() => shopRefresh(was, id)); }, 'Press again to buy · ' + money(k.price));
 }
 function shopOff(el, i) {
-  confirm2(el, () => { const was = SHOP.seq; ask('shop', 'off', String(i), '正在拆卸').then(() => { shopNoTry = (SHOP.kinds[i].parts[0] || [])[0] || ''; shopAt = shopNoTry; shopRefresh(was, shopNoTry); }); }, '再次点击确认拆卸');
+  confirm2(el, () => { const was = SHOP.seq; ask('shop', 'off', String(i), 'Taking it off').then(() => { shopNoTry = (SHOP.kinds[i].parts[0] || [])[0] || ''; shopAt = shopNoTry; shopRefresh(was, shopNoTry); }); }, 'Press again to take it off');
 }
 // A part highlighted a moment goes on the vehicle (not on every row scrolled past).
 phone.on('focus', (el) => {
@@ -464,15 +424,15 @@ phone.on('focus', (el) => {
   if (id && SHOP) tryTimer = setTimeout(() => shopSay('try', id), 180);
 });
 function shopView(h) {
-  if (!SHOP) return page('改装店', '<div class="empty">请先在“我的车库”中打开车辆详情页，再进入改装店。</div>');
+  if (!SHOP) return page('Mod Shop', '<div class="empty">Open it from your vehicle\'s page in My Garage.</div>');
   const kinds = SHOP.kinds || [];
   if (h[0] === 'shopk') {
     const i = Number(h[1]), k = kinds[i];
-    if (!k) return page('已失效', '<div class="empty">该车辆不支持此改装项。</div>');
-    let b = `<div class="line">${esc(k.g)} · 每件 ${money(k.price)}</div>`;
-    if (k.on && k.off) b += btn('拆卸此部件 · 免费', `shopOff(this, ${i})`, 'sv-outline');
-    b += k.parts.map((p) => `<button class="row part" data-part="${p[0]}" data-kind="${i}"${p[0] === shopAt ? ' autofocus' : ''} onclick="shopBuy(this, '${p[0]}')"><span class="grow">${esc(p[1])}</span><span class="r">${p[2] ? '已装' : ''}</span></button>`).join('');
-    b += '<div class="note">选中任意部件即可实时预览效果，连续按两次即可购买；返回上一页将自动卸下未购买的预览部件。</div>';
+    if (!k) return page('Gone', '<div class="empty">Not on this vehicle.</div>');
+    let b = `<div class="line">${esc(k.g)} · ${money(k.price)} each</div>`;
+    if (k.on && k.off) b += btn('Take It Off · free', `shopOff(this, ${i})`, 'sv-outline');
+    b += k.parts.map((p) => `<button class="row part" data-part="${p[0]}" data-kind="${i}"${p[0] === shopAt ? ' autofocus' : ''} onclick="shopBuy(this, '${p[0]}')"><span class="grow">${esc(p[1])}</span><span class="r">${p[2] ? 'On' : ''}</span></button>`).join('');
+    b += '<div class="note">Highlight one to see it on the vehicle. Press twice to buy it. Back takes off what you didn\'t buy.</div>';
     return page(k.k, b, SHOP.name + ' · ' + bank());
   }
   if (h[0] === 'shopg') {
@@ -480,8 +440,8 @@ function shopView(h) {
     return page(h[1], list.map(([k, i]) => row('#shopk/' + i, k.k, k.on || '')).join(''), SHOP.name);
   }
   const grp = groups(kinds, 'g');
-  page('改装店', [...grp].map(([g, v]) => row('#shopg/' + encodeURIComponent(g), g, v.length)).join('') +
-    '<div class="note">站在车辆旁几步处可清晰查看改装效果（坐在车内则从驾驶视角查看）。价格按车价计算，购买后的部件会永久保留。</div>', SHOP.name + ' · ' + bank());
+  page('Mod Shop', [...grp].map(([g, v]) => row('#shopg/' + encodeURIComponent(g), g, v.length)).join('') +
+    '<div class="note">Stand a few steps from it to see the changes (in it, you see them from your seat). Prices go by what the vehicle is worth; what you buy stays on it.</div>', SHOP.name + ' · ' + bank());
 }
 // Into a kind's page: the vehicle as bought. Out of it: what wasn't bought comes off. Out of the
 // shop: it closes.
@@ -500,78 +460,98 @@ window.addEventListener('hashchange', () => {
 // ---- Real Estate ----
 const attrId = (id) => JSON.stringify(id).replace(/"/g, '&quot;');
 // Homes you can go to at once: yours, not rented out, not the one you're in (v1.21, Go Home on the first page)
+// Staff (v1.23): the people at one of your places, and who's looking for work there today. A press on one hires them or lets them go.
+function staffView(x) {
+  if (!x || !x.owned) return page('Gone', '');
+  const dots = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+  const one = (w, act, label, sure) => {
+    const arg = JSON.stringify(x.id + ':' + w[0]).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    return `<div class="line"><b>${esc(w[0])}</b> · ${esc(w[1])} · <span aria-label="skill ${w[2]} of 5">${dots(w[2])}</span></div><div class="note">${esc(w[4][0].toUpperCase() + w[4].slice(1))}</div>` +
+      btn(`${label} · ${money(w[3])} a day`, `confirm2(this, () => ask('biz','${act}',${arg},'${label}'), '${sure}')`, act === 'employ' ? '' : 'sv-outline');
+  };
+  const free = x.spots - x.staff.length;
+  let b = `<div class="note">Makes about ${money(x.income)} a day after wages. People get better at the job every six days, and leave after three days without pay.</div>`;
+  b += `<div class="sec">Works Here</div>` + (x.staff.map((w) => one(w, 'dismiss', 'Let Go', 'Press again to let go')).join('') || `<div class="note">Nobody yet.</div>`);
+  if (x.staff.length) b += `<div class="note">Drop by: they stand by the door while it's open, security day and night.</div>`;
+  b += `<div class="sec">Looking for Work Today</div>`;
+  b += free > 0 ? x.jobs.map((w) => one(w, 'employ', 'Hire', 'Press again to hire')).join('')
+                : `<div class="note">${(x.lvl || 0) < 3 ? 'There\'s no work for more people. An upgrade makes room for one.' : 'There\'s no work for more people.'}</div>`;
+  return page('Staff', b, `${x.name} · ${x.staff.length} of ${x.spots}`);
+}
 const goHomes = (homes) => homes.filter((x) => x.owned && !x.rented && x.name !== C.inHome);
+const rvOf = (car) => car.key === C.rvKey && !car.in ? (C.homes || []).find((h) => h.rv && h.name === car.name) : null;
+const homePhoto = (x) => x.rv ? '/cars/' + x.rv + '.jpg' : APP.photos + x.id + '.jpg';  // (the motorhome: the Journey itself)
 function homeCard(x) {
-  return card({ href: '#home/' + x.id, photo: APP.photos + x.id + '.jpg', title: x.name,
-    price: x.owned ? (x.rented ? '已拥有 · 出租中，' + money(x.rent) + '/天' : '已拥有') : money(x.price), line: `${tr(HOME_KIND_ZH, x.kind)}，${x.rooms} 间房，${x.m2} m² · ${x.area}` });
+  return card({ href: '#home/' + x.id, photo: homePhoto(x), title: x.name,
+    price: x.owned ? (x.rented ? 'Yours · Rented, ' + money(x.rent) + ' a day' : 'Yours') : money(x.price), line: `${x.kind}, ${x.rooms} room${x.rooms === 1 ? '' : 's'}, ${x.m2} m² · ${x.area}` });
 }
 function bizCard(x) {
   return card({ href: '#place/' + x.id, photo: APP.photos + x.id + '.jpg', title: x.name,
-    price: x.owned ? '已拥有 · ' + money(x.income) + '/天' + (x.shift ? ' · 配送中' : x.run ? ' · 补货中' : x.boost ? ' · 已补货' : '') : money(x.price), line: `${tr(BIZ_CAT_ZH, x.cat)} · ${x.area}` });
+    price: x.owned ? 'Yours · ' + money(x.income) + ' a day' + (x.shift ? ' · On shift' : x.run ? ' · Run under way' : x.boost ? ` · Stock ${x.stock}%` : ' · Out of stock') : money(x.price), line: `${x.cat} · ${x.area}` });
 }
 function garageCard(x) {
   return card({ href: '#gar/' + x.id, photo: APP.photos + x.id + '.jpg', title: x.name,
-    price: x.owned ? `已拥有 · 已停 ${x.cars.length}/${x.spaces} 辆` : x.home ? '随房产附带' : money(x.price), line: `车库，${x.spaces} 车位 · ${x.area}` });
+    price: x.owned ? `Yours · ${x.cars.length} of ${x.spaces}` : x.home ? 'With the home' : money(x.price), line: `Garage, ${x.spaces} space${x.spaces === 1 ? '' : 's'} · ${x.area}` });
 }
 // Garages (2026-12-17): the house garages nothing in the game uses. Bought here; used at their door (E / D-pad right).
 function garagesView(h) {
   const all = C.garages || [];
   if (h[0] === 'gar') {
     const x = all.find((y) => y.id === h[1]);
-    if (!x) return page('已失效', '<div class="empty">该车库已不在列表中。</div>');
+    if (!x) return page('Gone', '<div class="empty">This garage is not in the list any more.</div>');
     const id = JSON.stringify(x.id).replace(/"/g, '&quot;');
     let b = hero(APP.photos + x.id + '.jpg', x.name) +
-      `<div class="facts"><div><b>${x.spaces}</b> 车位</div><div><b>独立车库</b></div></div>
-       <div class="line">${esc(x.area)}，${esc(tr(REGION_ZH, x.region))}</div>`;
+      `<div class="facts"><div><b>${x.spaces}</b> space${x.spaces === 1 ? '' : 's'}</div><div><b>Garage</b></div></div>
+       <div class="line">${esc(x.area)}, ${esc(x.region)}</div>`;
     if (x.owned) {
-      b += `<div class="price">已拥有 · 已用 ${x.cars.length}/${x.spaces} 车位</div>` +
-        (x.cars.length ? '<div class="sec">车库内车辆</div>' + x.cars.map((c) => `<div class="line">${esc(c)}</div>`).join('') : '') +
-        btn('前往此处', `ask('garages','go',${id},'正在前往')`) +
-        (x.home ? `<div class="note">此车库隶属于 ${esc(x.with)}：出售该房产时会一并出售，停放其中的车辆将退回你的车辆列表。</div>`
-        : x.cars.length ? '<div class="note">出售车库前请先将停放的车辆全部取出。</div>'
-          : btn('出售 · ' + money(x.sells), `confirm2(this, () => ask('garages','sell',${id},'正在出售'))`, 'sv-destructive')) +
-        '<div class="note">驾车开至车库门前按 E / 十字键右即可入库。步行在门前按 E 取出车辆，长按 E 切换下一辆。</div>';
+      b += `<div class="price">Yours · ${x.cars.length} of ${x.spaces} used</div>` +
+        (x.cars.length ? '<div class="sec">Kept Here</div>' + x.cars.map((c) => `<div class="line">${esc(c)}</div>`).join('') : '') +
+        btn('Go There', `ask('garages','go',${id},'Going there')`) +
+        (x.home ? `<div class="note">It goes with ${esc(x.with)}: it's sold with the home, and any cars in it come back to your car list.</div>`
+        : x.cars.length ? '<div class="note">Take your cars out before selling it.</div>'
+          : btn('Sell for ' + money(x.sells), `confirm2(this, () => ask('garages','sell',${id},'Selling'))`, 'sv-destructive')) +
+        '<div class="note">Drive up to its door and press E / D-pad right to park. On foot at the door, E takes a car out; hold E for the next one.</div>';
     } else if (x.home) {
-      b += `<div class="price">随 ${esc(x.with)} 附带</div>` +
-        btn('查看所属房产', `location.hash = '#home/' + ${JSON.stringify(x.home).replace(/"/g, '&quot;')}`) +
-        btn('前往此处', `ask('garages','go',${id},'正在前往')`, 'sv-outline') +
-        '<div class="note">建在该房产地块上：购入对应房产后自动归你所有。</div>';
+      b += `<div class="price">Comes with ${esc(x.with)}</div>` +
+        btn('See the Home', `location.hash = '#home/' + ${JSON.stringify(x.home).replace(/"/g, '&quot;')}`) +
+        btn('Go There', `ask('garages','go',${id},'Going there')`, 'sv-outline') +
+        '<div class="note">Built on that home\'s lot: it\'s yours when the home is.</div>';
     } else {
       b += `<div class="price">${money(x.price)}</div>` +
-        btn('购买 · ' + money(x.price), `confirm2(this, () => ask('garages','buy',${id},'正在购买'), '再次点击确认购买')`) +
-        btn('前往此处', `ask('garages','go',${id},'正在前往')`, 'sv-outline') +
-        btn(x.map ? '从地图取消标记' : '在地图上标记', `ask('garages','map',${id},'正在标记')`, 'sv-outline') +
-        '<div class="note">停入车库的车辆会完整保存涂装与改装件并收离大世界，随时可取出驾驶。</div>';
+        btn('Buy · ' + money(x.price), `confirm2(this, () => ask('garages','buy',${id},'Buying'), 'Press again to buy')`) +
+        btn('Go There', `ask('garages','go',${id},'Going there')`, 'sv-outline') +
+        btn(x.map ? 'Take Off the Map' : 'Show on the Map', `ask('garages','map',${id},'Marking')`, 'sv-outline') +
+        '<div class="note">Cars you park in it are kept with their paint and parts, out of the world, till you take them out.</div>';
     }
     return page(x.name, b, bank());
   }
-  if (h[0] === 'mygar') return page('我的车库', all.filter((x) => x.owned).map(garageCard).join('') || none('车库可安全存放你的爱车。你已购买的车库会显示在这里。'), bank());
+  if (h[0] === 'mygar') return page('My Garages', all.filter((x) => x.owned).map(garageCard).join('') || none('A garage keeps your cars safe between drives. Yours are listed here.'), bank());
   if (h[0] === 'garea') {
     const list = all.filter((x) => !x.owned && !x.home && (h[1] === '*' || x.region === h[1])).sort((a, b) => a.price - b.price);
-    return page(h[1] === '*' ? '全部车库' : tr(REGION_ZH, h[1]), list.map(garageCard).join(''), `共 ${list.length} 处在售，按价格从低到高`);
+    return page(h[1] === '*' ? 'All Garages' : h[1], list.map(garageCard).join(''), `${list.length} for sale, cheapest first`);
   }
   const mine = all.filter((x) => x.owned).length, sale = all.filter((x) => !x.owned && !x.home);
   const reg = groups(sale, 'region');
-  page('车库', row('#mygar', '我的车库', mine) + row('#garea/*', '全部车库', sale.length) +
-    '<div class="sec">按地区浏览</div>' + [...reg].map(([k, v]) => row('#garea/' + encodeURIComponent(k), tr(REGION_ZH, k), v.length)).join(''), bank());
+  page('Garages', row('#mygar', 'My Garages', mine) + row('#garea/*', 'All Garages', sale.length) +
+    '<div class="sec">By Area</div>' + [...reg].map(([k, v]) => row('#garea/' + encodeURIComponent(k), k, v.length)).join(''), bank());
 }
 // Motels (v1.21): rooms by the night or the week. Checked in at the room's own door; here to find one, stay on or leave early.
 function motelCard(x) {
-  return card({ href: '#motel/' + x.id, photo: APP.photos + x.id + '.jpg', title: x.name, price: x.till ? '已入住 · ' + x.till : money(x.night) + ' / 晚', line: `汽车旅馆客房，${x.m2} m² · ${x.area}` });
+  return card({ href: '#motel/' + x.id, photo: APP.photos + x.id + '.jpg', title: x.name, price: x.till ? 'Yours ' + x.till : money(x.night) + ' a night', line: `Motel room, ${x.m2} m² · ${x.area}` });
 }
 function motelsView(h) {
   const all = [...(C.motels || [])].sort((a, b) => !!b.till - !!a.till || a.night - b.night);
-  if (h[0] !== 'motel') return page('汽车旅馆', all.map(motelCard).join('') || '<div class="empty">暂无汽车旅馆客房。</div>', bank());
+  if (h[0] !== 'motel') return page('Motels', all.map(motelCard).join('') || '<div class="empty">No motel rooms.</div>', bank());
   const x = all.find((y) => y.id === h[1]);
-  if (!x) return page('已失效', '<div class="empty">该客房已不在列表中。</div>');
+  if (!x) return page('Gone', '<div class="empty">This room is not in the list any more.</div>');
   const id = JSON.stringify(x.id).replace(/"/g, '&quot;');
-  let b = hero(APP.photos + x.id + '.jpg', x.name) + `<div class="line">${esc(x.area)}，${esc(tr(REGION_ZH, x.region))}</div>`;
-  if (x.till) b += `<div class="price">已入住 · ${esc(x.till)}</div>` + btn('前往此处', `ask('homes','go',${id},'正在前往')`) +
-    btn('续住一晚 · ' + money(x.night), `confirm2(this, () => ask('homes','more',${id},'正在向前台付款'), '再次点击确认付款')`, 'sv-outline') +
-    btn('提前退房', `confirm2(this, () => ask('homes','checkout',${id},'正在退房'), '再次点击确认：退房不退款')`, 'sv-destructive');
-  else b += `<div class="price">${money(x.night)} / 晚</div><div class="line">${money(x.week)} / 周</div>` +
-    '<div class="note">请前往客房门前办理入住，退房时间为 11:00。</div>' + btn('前往此处', `ask('homes','go',${id},'正在前往')`);
-  return page(x.name, b + btn(x.map ? '从地图取消标记' : '在地图上标记', `ask('homes','map',${id},'正在标记')`, 'sv-outline'), bank());
+  let b = hero(APP.photos + x.id + '.jpg', x.name) + `<div class="line">${esc(x.area)}, ${esc(x.region)}</div>`;
+  if (x.till) b += `<div class="price">Yours ${esc(x.till)}</div>` + btn('Go There', `ask('homes','go',${id},'Going there')`) +
+    btn('One more night · ' + money(x.night), `confirm2(this, () => ask('homes','more',${id},'Paying the front desk'), 'Press again to pay')`, 'sv-outline') +
+    btn('Check out', `confirm2(this, () => ask('homes','checkout',${id},'Checking out'), 'Press again: no money back')`, 'sv-destructive');
+  else b += `<div class="price">${money(x.night)} a night</div><div class="line">${money(x.week)} a week</div>` +
+    '<div class="note">Check in at the room\'s door. Checkout is at 11:00.</div>' + btn('Go There', `ask('homes','go',${id},'Going there')`);
+  return page(x.name, b + btn(x.map ? 'Take Off the Map' : 'Show on the Map', `ask('homes','map',${id},'Marking')`, 'sv-outline'), bank());
 }
 const VIEWS = {
   realestate(h) {
@@ -581,69 +561,72 @@ const VIEWS = {
     if (h[0] === 'books') return booksView(h);
     if (h[0] === 'home') {
       const x = homes.find((y) => y.id === h[1]);
-      if (!x) return page('已失效', '<div class="empty">该房产已不在列表中。</div>');
-      const id = JSON.stringify(x.id).replace(/"/g, '&quot;');
-      let b = hero(APP.photos + x.id + '.jpg', x.name) +
-        `<div class="facts"><div><b>${x.rooms}</b> 间房</div><div><b>${x.m2}</b> m²</div><div><b>${esc(tr(HOME_KIND_ZH, x.kind))}</b></div></div>
-         <div class="line">${esc(x.area)}，${esc(tr(REGION_ZH, x.region))}</div>`;
+      if (!x) return page('Gone', '<div class="empty">This home is not in the list any more.</div>');
+      const id = JSON.stringify(x.id).replace(/"/g, '&quot;'), n = esc(x.name).replace(/'/g, '');
+      let b = hero(homePhoto(x), x.name) +
+        `<div class="facts"><div><b>${x.rooms}</b> room${x.rooms === 1 ? '' : 's'}</div><div><b>${x.m2}</b> m²</div><div><b>${esc(x.kind)}</b></div></div>
+         <div class="line">${esc(x.area)}${x.rv ? '' : ', ' + esc(x.region)}</div>`;
       const gar = (C.garages || []).filter((g) => g.home === x.id);
-      if (gar.length) b += gar.map((g) => `<a class="line" href="#gar/${encodeURIComponent(g.id)}">附带 ${g.spaces} 车位车库${g.owned && g.cars.length ? ` · 已停 ${g.cars.length} 辆` : ''} ›</a>`).join('');
+      if (gar.length) b += gar.map((g) => `<a class="line" href="#gar/${encodeURIComponent(g.id)}">With a ${g.spaces}-car garage${g.owned && g.cars.length ? ` · ${g.cars.length} parked` : ''} ›</a>`).join('');
       if (x.owned) {
-        b += `<div class="price">已拥有${x.repair < 100 ? ` · 修复进度 ${x.repair}%` : ''}${x.rented ? ' · 出租中' : ''}</div>` + market(x.area) + owesLine('home', x) +
-          (eco().mode && !x.story && x.repair >= 100 ? `<div class="line">${x.extra ? `已添置家具：每日租金额外 +${money(x.extra)}` : '添置家具可提高每日租金'}</div>` : '');
-        if (x.gas) b += '<div class="note"><b>室内充满毒气：</b>这里是游戏剧情中的熏蒸毒气屋，误开放了购买。出售后将全额退还购房价款。</div>';
+        b += `<div class="price">Yours${x.repair < 100 ? ` · ${x.repair}% repaired` : ''}${x.rented ? ' · Rented out' : ''}</div>` + (x.rv ? '<div class="note">Park it, get out and go in at its side door. What you put in it comes along.</div>' : market(x.area)) + owesLine('home', x) +
+          (eco().mode && !x.story && !x.rv && x.repair >= 100 ? `<div class="line">${x.extra ? `Furnished: ${money(x.extra)} a day more rent` : 'Furniture you put in it raises the rent'}</div>` : '');
+        if (x.gas) b += '<div class="note"><b>Full of poison gas:</b> this is the game\'s Fumigation House, and it was a mistake to sell it. Sell it and you get back all you paid.</div>';
         if (x.rented) {  // renting out (v1.13): tenants live there, so no going in
-          b += (x.empty ? `<div class="note">空置中：已 ${days(x.empty)} 无人承租，调低租金可更快找到租客。</div>`
-                        : `<div class="note">租客每个游戏日午夜支付 ${money(x.rent)} 租金。</div>`) +
-            btn('前往门外', `ask('homes','go',${id},'正在前往门外')`) +
-            (x.asks ? [0, 1, 2].filter((k) => k !== x.ask).map((k) => btn(`设为${['低', '标准', '高'][k]}租金 · 每日 ${money(x.asks[k])}${[' · 租客租期最长', '', ' · 租客退租更快'][k]}`, `ask('homes','ask${k}',${id},'正在调整租金')`, 'sv-outline')).join('') : '') +
-            btn('停止出租', `confirm2(this, () => ask('homes','unrent',${id},'正在请租客搬离'), '再次点击确认：租客将搬出')`, 'sv-outline');
+          b += (x.empty ? `<div class="note">Empty: no tenants for ${days(x.empty)} yet. A lower rent finds them sooner.</div>`
+                        : `<div class="note">Tenants pay ${money(x.rent)} every in-game day, at midnight.</div>`) +
+            btn('Go Outside', `ask('homes','go',${id},'Going outside')`) +
+            (x.asks ? [0, 1, 2].filter((k) => k !== x.ask).map((k) => btn(`Ask ${['low', 'normal', 'high'][k]} rent · ${money(x.asks[k])} a day${[' · they stay longest', '', ' · they leave sooner'][k]}`, `ask('homes','ask${k}',${id},'Setting the rent')`, 'sv-outline')).join('') : '') +
+            btn('Stop renting it out', `confirm2(this, () => ask('homes','unrent',${id},'Asking the tenants to leave'), 'Press again: the tenants move out')`, 'sv-outline');
         } else {
-          if (x.bills) b += `<div class="line">每日账单：${money(x.bills)}</div>`;
-          b += (C.inHome === x.name ? '' : btn('回家', `ask('homes','enter',${id},'正在回家')`)) + btn('前往门外', `ask('homes','go',${id},'正在前往门外')`, C.inHome === x.name ? '' : 'sv-outline');
-          if (!x.story && x.repair >= 100) b += C.partyAt === x.id ? btn('送客散场', `ask('homes','partyend',${id},'正在结束派对')`, 'sv-outline')
-            : C.partyEnding === x.id ? '<div class="note">大家正在陆续离开</div>'
-            : btn('举办派对 · $250', `confirm2(this, () => ask('homes','party',${id},'正在邀请好友'), '再次点击确认付款')`, 'sv-outline');
+          if (x.bills) b += `<div class="line">Bills: ${money(x.bills)} a day</div>`;
+          b += (C.inHome === x.name ? '' : btn('Go Home', `ask('homes','enter',${id},'Going home')`)) + btn(x.rv && C.inHome !== x.name ? 'Go to It' : 'Go Outside', `ask('homes','go',${id},'Going outside')`, C.inHome === x.name ? '' : 'sv-outline');
+          if (!x.story && !x.rv && x.repair >= 100) b += C.partyAt === x.id ? btn('Send everyone home', `ask('homes','partyend',${id},'Calling it a night')`, 'sv-outline')
+            : C.partyEnding === x.id ? '<div class="note">Everyone\'s on their way out</div>'
+            : btn('Throw a party · $250', `confirm2(this, () => ask('homes','party',${id},'Calling your friends'), 'Press again to pay')`, 'sv-outline');
           if (!x.story && x.repair >= 100) b += C.liveAt === x.id
-            ? `<div class="line">${esc(C.liveName)}住在这里${C.liveNow ? ` · ${esc(C.liveNow)}` : ''}</div>` +
-              btn('在家碰面', `ask('homes','meetup',${id},'正在联系对方')`, 'sv-outline') +
-              btn(`请${esc(C.liveName)}搬出`, `confirm2(this, () => ask('homes','liveout',${id},'正在收拾行李'), '再次点击确认：对方将搬出')`, 'sv-outline')
-            : btn(`邀请${esc(C.liveName || '搭档')}同住`, `ask('homes','livein',${id},'正在发出邀请')`, 'sv-outline');
-          if (!x.story) b += btn('对外出租 · 每日 ' + money(x.rent), `confirm2(this, () => ask('homes','rent',${id},'正在寻找租客'), '再次点击确认：出租期间无法入内')`, 'sv-outline');
+            ? `<div class="line">${esc(C.liveName)} lives here${C.liveNow ? ` · ${esc(C.liveNow)}` : ''}</div>` +
+              btn('Meet Up at Home', `ask('homes','meetup',${id},'Texting ${esc(C.liveName)}')`, 'sv-outline') +
+              btn(`Ask ${esc(C.liveName)} to move out`, `confirm2(this, () => ask('homes','liveout',${id},'Packing up'), 'Press again: they move out')`, 'sv-outline')
+            : btn(`Ask ${esc(C.liveName || 'your partner')} to move in`, `ask('homes','livein',${id},'Asking them')`, 'sv-outline');
+          if (!x.story && !x.rv) b += btn('Rent it out · ' + money(x.rent) + ' a day', `confirm2(this, () => ask('homes','rent',${id},'Finding tenants'), 'Press again: no going in while rented')`, 'sv-outline');
         }
-        b += btn('出售 · ' + money(x.sells || 0), `confirm2(this, () => ask('homes','sell',${id},'正在出售'))`, 'sv-destructive');
+        b += x.rv ? '<div class="note">It\'s yours as long as you have it: sell it in Cars, under My Garage. Your things wait for the next one.</div>' : btn('Sell for ' + money(x.sells || 0), `confirm2(this, () => ask('homes','sell',${id},'Selling'))`, 'sv-destructive');
       } else {
-        b += `<div class="price">${money(x.price)}</div>` + market(x.area) + (x.bills ? `<div class="line">每日账单：${money(x.bills)} · 参考日租 ${money(x.rent)}</div>` : '') +
-          btn('购买 · ' + money(x.price), `confirm2(this, () => ask('homes','buy',${id},'正在购买'), '再次点击确认购买')`) +
+        b += `<div class="price">${money(x.price)}</div>` + market(x.area) + (x.bare ? '<div class="note">Unfurnished: a building site inside, with no bed, seat or kitchen. Bring your own from Furniture.</div>' : '') + (x.bills ? `<div class="line">Bills: ${money(x.bills)} a day · Rents for ${money(x.rent)}</div>` : '') +
+          btn('Buy · ' + money(x.price), `confirm2(this, () => ask('homes','buy',${id},'Buying'), 'Press again to buy')`) +
           loanBtn('homes', 'loan', x, id) +
-          (x.fixer ? btn('按毛坯房购买 · ' + money(x.fixer), `confirm2(this, () => ask('homes','fixer',${id},'正在购买'), '再次点击确认购买')`, 'sv-outline') : '') +
-          btn('进屋看房', `ask('homes','look',${id},'正在进屋看房')`, 'sv-outline') +
-          btn('前往此处', `ask('homes','go',${id},'正在前往')`, 'sv-outline') +
-          btn(x.map ? '从地图取消标记' : '在地图上标记', `ask('homes','map',${id},'正在标记')`, 'sv-outline');
+          (x.fixer ? btn('Buy as a fixer-upper · ' + money(x.fixer), `confirm2(this, () => ask('homes','fixer',${id},'Buying'), 'Press again to buy')`, 'sv-outline') : '') +
+          btn('Look Inside', `ask('homes','look',${id},'Going inside')`, 'sv-outline') +
+          btn('Go There', `ask('homes','go',${id},'Going there')`, 'sv-outline') +
+          btn(x.map ? 'Take Off the Map' : 'Show on the Map', `ask('homes','map',${id},'Marking')`, 'sv-outline');
       }
       return page(x.name, b, bank());
     }
-    if (h[0] === 'warp') return page('快捷回家', goHomes(homes).map((x) => btn(x.name, `ask('homes','enter',${attrId(x.id)},'正在回家')`, 'sv-outline')).join('') +
-      '<div class="note">收起手机后即可立刻传送回家。</div>', '');
-    if (h[0] === 'mine') return page('我的房产', homes.filter((x) => x.owned).map(homeCard).join('') || none('购买的房产会显示在这里：可进入、翻修、添置家具、出租或出售。'), bank());
+    if (h[0] === 'warp') return page('Go Home', goHomes(homes).map((x) => btn(x.name, `ask('homes','enter',${attrId(x.id)},'Going home')`, 'sv-outline')).join('') +
+      '<div class="note">Put the phone away, and you\'re there.</div>', '');
+    if (h[0] === 'mine') return page('My Homes', homes.filter((x) => x.owned).map(homeCard).join('') || none('Homes you buy are listed here: go in, repair, furnish, rent out or sell.'), bank());
     if (h[0] === 'area') {
       const list = homes.filter((x) => !x.owned && (h[1] === '*' || x.region === h[1])).sort((a, b) => a.price - b.price);
-      return page(h[1] === '*' ? '全部房源' : tr(REGION_ZH, h[1]), list.map(homeCard).join(''), `共 ${list.length} 套在售，按价格从低到高`);
+      return page(h[1] === '*' ? 'All Listings' : h[1], list.map(homeCard).join(''), `${list.length} for sale, cheapest first`);
     }
     const mine = homes.filter((x) => x.owned).length;
     const reg = groups(homes.filter((x) => !x.owned), 'region');
     const go = goHomes(homes);
-    let b = row('#mine', '我的房产', mine) + (go.length > 1 ? row('#warp', '快捷回家', go.length) : go.length ? btn('快捷回家', `ask('homes','enter',${attrId(go[0].id)},'正在回家')`, 'sv-outline') : '') +
-      row('#area/*', '全部房源', homes.length - mine) +
-      row('#garages', '车库', (C.garages || []).filter((g) => !g.owned && !g.home).length) +
-      ((C.motels || []).length ? row('#motels', '汽车旅馆', C.motels.some((x) => x.till) ? '入住中' : C.motels.length) : '') + booksRow() +
-      '<div class="note">车辆、家具、商业、室内布置、精品店和宠物均有独立应用。主屏幕没看到？在最后一行继续按“下”键，或打开“下一页”。</div>';
-    b += '<div class="sec">按地区浏览</div>' + [...reg].map(([k, v]) => row('#area/' + encodeURIComponent(k), tr(REGION_ZH, k), v.length)).join('');
-    b += btn(C.saleMap ? '取消地图在售房源标记' : '在地图上标记全部在售房源', `ask('homes','salemap','','正在标记')`, 'sv-outline') +
-      btn(C.fixers ? '关闭毛坯房房源' : '同时提供毛坯房房源', `ask('homes','fixers','','正在更新房源列表')`, 'sv-outline') +
-      btn(C.needs ? '关闭生活需求系统' : '开启生活需求系统', `ask('homes','needs','','正在切换')`, 'sv-outline') +
-      (C.needs ? `<div class="note">饱食、睡眠、卫生与娱乐会随时间下降。回家可恢复各项状态，状态极佳时打工班次收入额外 +10%。${C.feel ? ' ' + esc(C.feel) + '。' : ''}</div>` : '');
-    page('房产', b, bank());
+    let b = row('#mine', 'My Homes', mine) + (go.length > 1 ? row('#warp', 'Go Home', go.length) : go.length ? btn('Go Home', `ask('homes','enter',${attrId(go[0].id)},'Going home')`, 'sv-outline') : '') +
+      row('#area/*', 'All Listings', homes.length - mine) +
+      row('#garages', 'Garages', (C.garages || []).filter((g) => !g.owned && !g.home).length) +
+      ((C.motels || []).length ? row('#motels', 'Motels', C.motels.some((x) => x.till) ? 'Staying' : C.motels.length) : '') + booksRow() +
+      '<div class="note">Cars, Furniture, Businesses, Rearrange House, Boutique and Pets have their own apps. Not on the home screen? Press Down past its last row, or open Next Page.</div>';
+    b += '<div class="sec">By Area</div>' + [...reg].map(([k, v]) => row('#area/' + encodeURIComponent(k), k, v.length)).join('');
+    b += btn(C.saleMap ? 'Take Homes For Sale Off the Map' : 'Show All Homes For Sale on the Map', `ask('homes','salemap','','Marking')`, 'sv-outline') +
+      btn(C.fixers ? 'No Fixer-Uppers, Please' : 'Offer Fixer-Uppers Too', `ask('homes','fixers','','Changing the listings')`, 'sv-outline') +
+      (mine || (C.motels || []).some((x) => x.till) ? btn(`Alarm Clock: ${String(C.wake || 7).padStart(2, '0')}:00`, `ask('homes','alarm','','Setting the alarm')`, 'sv-outline') +
+        btn('Sleep In: ' + (C.sleepIn || 'What You Have On'), `ask('homes','sleepwear','','Choosing what to sleep in')`, 'sv-outline') : '') +
+      btn(C.needs ? 'Turn Needs Off' : 'Turn Needs On', `ask('homes','needs','','Changing')`, 'sv-outline') +
+      btn('Language: ' + (C.langRow || 'English'), `ask('homes','lang','','Changing')`, 'sv-outline') +
+      (C.needs ? `<div class="note">Food, sleep, hygiene and fun run down with the clock. Your homes fill them up, and shifts pay 10% more while you feel great.${C.feel ? ' ' + esc(C.feel) + '.' : ''}</div>` : '');
+    page('Real Estate', b, bank());
   },
 
   // ---- Cars ----
@@ -653,59 +636,88 @@ const VIEWS = {
     if (h[0] === 'shop' || h[0] === 'shopg' || h[0] === 'shopk') return shopView(h);
     if (h[0] === 'car') {
       const x = dealer.find((y) => y.id === h[1]);
-      if (!x) return page('已下架', '<div class="empty">该车型已停止销售。</div>');
-      const deliverNote = {
-        Boats: '将配送至附近开阔水域（若附近无水域则停放于码头），并保留全部涂装与改装件。',
-        船只: '将配送至附近开阔水域（若附近无水域则停放于码头），并保留全部涂装与改装件。',
-        Helicopters: '将配送至附近开阔空地（若附近无合适空地则停放于机场停机坪）。',
-        直升机: '将配送至附近开阔空地（若附近无合适空地则停放于机场停机坪）。',
-        Planes: '将配送至附近可滑行起飞的平坦空地（若附近无合适场地则停放于机场）。',
-        飞机: '将配送至附近可滑行起飞的平坦空地（若附近无合适场地则停放于机场）。',
-      }[x.cat] || '将直接配送到你身旁并收录至车库，永久保留涂装与改装件。';
-      return page(x.name, hero(photo(x.id), x.name) + `<div class="line">${esc(tr(CAR_CAT_ZH, x.cat))}</div><div class="price">${money(x.price)}</div>` +
-        btn('购买 · ' + money(x.price), `confirm2(this, () => ask('garage','buy','${x.id}','正在购买'), '再次点击确认购买')`) +
-        `<div class="note">${deliverNote}</div>`, bank());
+      if (!x) return page('Gone', '<div class="empty">Not sold any more.</div>');
+      return page(x.name, hero(photo(x.id), x.name) + `<div class="line">${esc(x.cat)}</div><div class="price">${money(x.price)}</div>` +
+        (x.id === C.rvKey ? '<div class="note"><b>A home too:</b> a bed, two benches and room for your own things. Park it anywhere and go in at its side door.</div>' : '') +
+        btn('Buy · ' + money(x.price), `confirm2(this, () => ask('garage','buy','${x.id}','Buying'), 'Press again to buy')`) +
+        `<div class="note">${{ Boats: 'Delivered onto open water near you (or, with none near, to a marina) and kept with its paint and parts.',
+          Helicopters: 'Delivered to open ground under open sky near you (or, with none near, to an airfield\'s helipad).',
+          Planes: 'Delivered where it can taxi out: open level ground near you, or, with none near, an airfield.' }[x.cat] ||
+          'Delivered beside you and kept in your garage, with its paint and parts.'}</div>`, bank());
+    }
+    const broken = (list) => list.map((f) => `<div class="line"><b>${esc(f[1])}</b> · ${money(f[2])}</div><div class="note">${esc(f[3])}</div>`).join('');
+    if (h[0] === 'projects')  // project cars (v1.23): three worn ones a day, to fix up and sell on
+      return page('Project Cars', `<div class="note">Worn cars, sold cheap. Fix everything that's broken and one sells for more than it cost you. Do the work yourself beside the car and you only pay for parts. Three new ones every day.</div>` +
+        ((C.projects || []).map((x) => card({ href: '#project/' + x.id, photo: photo(x.id), title: x.name, price: money(x.ask), line: 'Broken: ' + x.broken.map((f) => f[1].toLowerCase()).join(', ') })).join('') ||
+          '<div class="empty">All sold today. New ones come in at midnight.</div>'), bank());
+    if (h[0] === 'project') {
+      const x = (C.projects || []).find((y) => y.id === h[1]);
+      if (!x) return page('Gone', '<div class="empty">Somebody else bought that one. New ones come in at midnight.</div>');
+      const work = x.broken.reduce((s, f) => s + f[2], 0);
+      return page(x.name, hero(photo(x.id), x.name) + `<div class="line">${esc(x.cat)} · a project car</div><div class="price">${money(x.ask)}</div>` +
+        `<div class="sec">Broken · ${money(work)} to fix</div>` + broken(x.broken) +
+        `<div class="line">Fixed up it sells for about <b>${money(x.flip)}</b>: ${money(x.flip - x.ask - work)} for you</div>` +
+        btn('Buy · ' + money(x.ask), `confirm2(this, () => ask('garage','project','${x.id}','Buying'), 'Press again to buy')`) +
+        `<div class="note">Delivered near you as it is. Have it fixed on its page in My Garage, beside the car or with it in a garage of yours.</div>`, bank());
+    }
+    if (h[0] === 'fix') {
+      const x = mine[Number(h[1])];
+      if (!x || !x.broken) return page('Gone', '<div class="empty">This car was removed.</div>');
+      const ok = x.near || x.in, left = x.broken.reduce((s, f) => s + f[2], 0);
+      return page('Repairs', `<div class="price">${esc(x.name)}</div>` + (x.broken.length ? '' : `<div class="line">As good as new. It sells for ${money(x.flip)}.</div>`) +
+        x.broken.map((f) => `<div class="sec">${esc(f[1])}</div><div class="line">${esc(f[3])}</div>` +
+          (ok ? btn(`Fix · ${money(f[2])}`, `confirm2(this, () => ask('garage','mend','${x.i}:${x.key}:${f[0]}','Working on it'), 'Press again to pay')`, 'sv-outline') : `<div class="line">${money(f[2])}</div>`)).join('') +
+        (x.broken.length ? `<div class="note">Or do it yourself for the parts, 60% of these prices: stand at the hood, a wheel or a door and press E (D-pad right).</div><div class="note">${ok ? '' : 'To have work done, stand beside the car or keep it in a garage of yours. '}${money(left)} for all of it. Then it sells for ${money(x.flip)}.</div>` : ''), bank());
     }
     if (h[0] === 'tune') {  // the workshop (v1.21): engine, brakes, tires, body
       const x = mine[Number(h[1])];
-      if (!x || !x.tune) return page('已失效', '<div class="empty">该车辆已被移除。</div>');
+      if (!x || !x.tune) return page('Gone', '<div class="empty">This car was removed.</div>');
       const ok = x.near || x.in;
-      return page('性能工坊', `<div class="price">${esc(x.name)}</div>` + (C.tunes || []).map((t, k) => {
+      return page('Workshop', `<div class="price">${esc(x.name)}</div>` + (C.tunes || []).map((t, k) => {
         const now = x.tune[k], next = t.steps[now];
-        return `<div class="sec">${esc(t.name)}${t.steps.length > 1 ? ` · ${now} / ${t.steps.length}` : now ? ' · 已安装' : ''}</div>` + (now ? `<div class="line">${esc(t.steps[now - 1][1])}</div>` : '') +
-          (next && ok ? btn(`${esc(next[1])} · ${money(next[0])}`, `confirm2(this, () => ask('garage','tune','${x.i}:${x.key}:${t.id}','正在施工'), '再次点击确认付款')`, 'sv-outline') : next ? `<div class="line">下一级：${esc(next[1])}，${money(next[0])}</div>` : '');
-      }).join('') + (ok ? '' : '<div class="note">站在车旁或将车辆停入你的车库后，即可在此进行性能改装。</div>'), bank());
+        return `<div class="sec">${esc(t.name)}${t.steps.length > 1 ? ` · ${now} of ${t.steps.length}` : now ? ' · Fitted' : ''}</div>` + (now ? `<div class="line">${esc(t.steps[now - 1][1])}</div>` : '') +
+          (next && ok ? btn(`${esc(next[1])} · ${money(next[0])}`, `confirm2(this, () => ask('garage','tune','${x.i}:${x.key}:${t.id}','Working on it'), 'Press again to pay')`, 'sv-outline') : next ? `<div class="line">Next: ${esc(next[1])}, ${money(next[0])}</div>` : '');
+      }).join('') + (ok ? '' : '<div class="note">To have work done, stand beside the car or keep it in a garage of yours.</div>'), bank());
+    }
+    if (h[0] === 'name') {  // name/<place:model> (v1.22)
+      const id = h[1], key = 'car:' + id, x = mine.find((y) => `${y.i}:${y.key}` === id);
+      if (!x) return page('Gone', '<div class="empty">This car was removed.</div>');
+      if (PET_DRAFT[key] === undefined) PET_DRAFT[key] = x.name === x.model ? '' : petClean(x.name);
+      return namePage(key, CAR_IDEAS, 'Leave it empty for the name of its model.');
     }
     if (h[0] === 'mycar') {
       const x = mine[Number(h[1])];
-      if (!x) return page('已失效', '<div class="empty">该车辆已被移除。</div>');
+      if (!x) return page('Gone', '<div class="empty">This car was removed.</div>');
       if (x.wrecked)  // insurance (v1.9): a wreck comes back only through a claim
-        return page(x.name, hero(photo(x.key), x.name) + `<div class="line">${esc(x.model)}</div><div class="price">已损毁</div>` +
-          btn('申请保险理赔 · ' + money(x.claim), `confirm2(this, () => ask('garage','claim','${x.i}:${x.key}','正在理赔'), '再次点击确认理赔')`) +
-          '<div class="note">车辆将修好后直接送至你身旁，完整保留涂装与改装件。理赔费为车价的 5%，最低 $500。</div>', bank());
+        return page(x.name, hero(photo(x.key), x.name) + `<div class="line">${esc(x.model)}</div><div class="price">Wrecked</div>` +
+          btn('Claim Insurance · ' + money(x.claim), `confirm2(this, () => ask('garage','claim','${x.i}:${x.key}','Claiming'), 'Press again to claim')`) +
+          '<div class="note">Delivered beside you, repaired, with its paint and parts. The claim is 5% of its price, $500 at least.</div>', bank());
       const kept = x.in ? (C.garages || []).find((g) => g.id === x.in) : null;
       const car = `${x.i}:${x.key}`;
       return page(x.name, hero(photo(x.key), x.name) + (x.model === x.name ? '' : `<div class="line">${esc(x.model)}</div>`) + `<div class="price">${esc(x.where)}</div>` +
-        (x.near ? btn('改装店', `openShop('${car}')`) : '') +
-        (x.tune && (x.near || x.in) ? row('#tune/' + x.i, '性能工坊', x.tune.some((v) => v) ? '已调校' : '引擎、刹车、轮胎、车身') : '') +
-        (kept ? btn('前往 ' + kept.name, `ask('garages','go',${JSON.stringify(kept.id).replace(/"/g, '&quot;')},'正在前往')`) : '') +
-        (x.far ? btn('前往车辆位置', `ask('garage','go','${car}','正在前往')`, x.near || kept ? 'sv-outline' : '') : '') +
-        btn('召唤到身旁', `ask('garage','bring','${car}','正在召唤')`, kept || x.near || x.far ? 'sv-outline' : '') +
-        (!x.papers && x.papersFee > 0 ? btn('补办合法手续 · ' + money(x.papersFee), `confirm2(this, () => ask('garage','papers','${car}','正在办理手续'), '再次点击确认付款')`, 'sv-outline') : '') +
-        btn('出售 · ' + money(x.sells), `confirm2(this, () => ask('garage','sell','${x.i}:${x.key}','正在出售'), '再次点击确认出售')`, 'sv-outline') +
-        `<div class="note">${x.near ? '' : '上车或站到车旁即可打开改装店。'}${x.kind === 1 ? '“召唤到身旁”会将船只投放至附近开阔水域。' : ''}` +
-        `${x.papers ? '按购入价的 60% 回收（低价入手时可能略高）。' : '街头抢来的无证车辆视为赃车，仅按原价 10% 回收（上限 $100,000）。' + (x.papersFee > 0 ? '补办手续后即可转为合法名下车辆。' : '')}</div>`, bank());
+        (x.flip ? row('#fix/' + x.i, 'Repairs', x.broken.length ? `${x.broken.length} to do` : 'All done') : '') +
+        (rvOf(x) ? btn('Go Inside', `ask('homes','enter',${JSON.stringify(rvOf(x).id).replace(/"/g, '&quot;')},'Going inside')`) : '') +
+        (x.near ? btn('Mod Shop', `openShop('${car}')`, rvOf(x) ? 'sv-outline' : '') : '') +
+        (x.tune && (x.near || x.in) ? row('#tune/' + x.i, 'Workshop', x.tune.some((v) => v) ? 'Tuned' : 'Engine, brakes, tires, body') : '') +
+        (kept ? btn('Go to ' + kept.name, `ask('garages','go',${JSON.stringify(kept.id).replace(/"/g, '&quot;')},'Going there')`) : '') +
+        (x.far ? btn('Go There', `ask('garage','go','${car}','Going there')`, x.near || kept ? 'sv-outline' : '') : '') +
+        btn('Bring It Here', `ask('garage','bring','${car}','Bringing it')`, kept || x.near || x.far ? 'sv-outline' : '') +
+        btn('Name It', `PET_DRAFT['car:${car}']=undefined;location.hash='#name/' + encodeURIComponent('${car}')`, 'sv-outline') +
+        (!x.papers && x.papersFee > 0 ? btn('Get Papers · ' + money(x.papersFee), `confirm2(this, () => ask('garage','papers','${car}','Getting papers'), 'Press again to pay')`, 'sv-outline') : '') +
+        btn('Sell · ' + money(x.sells), `confirm2(this, () => ask('garage','sell','${x.i}:${x.key}','Selling'), 'Press again to sell')`, 'sv-outline') +
+        `<div class="note">${x.near ? '' : 'Get in it or stand beside it for its Mod Shop. '}${x.kind === 1 ? 'Bring It Here puts it on open water near you. ' : ''}` +
+        `${x.flip ? (x.broken.length ? `A project car: fix what's broken and it sells for ${money(x.flip)}.` : 'All fixed up, and worth its money.') : x.papers === 2 ? 'Registered with the state, so it has papers. It sells for 10% of its price, $100,000 at most.' : x.papers ? 'Sells for 60% of what you paid, or a little more if you got it cheap.' : 'Taken off the street, no papers: it counts as stolen, and sells for 10% of its price, $100,000 at most.' + (x.papersFee > 0 ? ' Papers make it legally yours.' : '')}</div>`, bank());
     }
     if (h[0] === 'cat') {
       const list = dealer.filter((x) => x.cat === h[1]).sort((a, b) => a.price - b.price);
-      return page(tr(CAR_CAT_ZH, h[1]), list.map((x) => card({ href: '#car/' + x.id, photo: photo(x.id), title: x.name, price: money(x.price), line: tr(CAR_CAT_ZH, x.cat) })).join(''), `共 ${list.length} 款车型`);
+      return page(h[1], list.map((x) => card({ href: '#car/' + x.id, photo: photo(x.id), title: x.name, price: money(x.price), line: x.cat })).join(''), `${list.length} models`);
     }
     if (h[0] === 'garage')
-      return page('我的车库', mine.map((x) => card({ href: '#mycar/' + x.i, photo: photo(x.key), title: x.name, price: x.where, line: x.model === x.name ? '' : x.model })).join('') ||
-        none('购买的车辆无论停在哪里都会显示在此处，一键即可召唤到身旁。', '浏览车行'), bank());
+      return page('My Garage', mine.map((x) => card({ href: '#mycar/' + x.i, photo: photo(x.key), title: x.name, price: x.where, line: x.model === x.name ? '' : x.model })).join('') ||
+        none('Cars you buy are listed here, wherever you left them. One press brings one to you.', 'See the Dealer'), bank());
     const cats = groups(dealer, 'cat');
-    page('车辆', row('#garage', '我的车库', mine.length) + '<div class="sec">车行</div>' +
-      [...cats].map(([k, v]) => row('#cat/' + encodeURIComponent(k), tr(CAR_CAT_ZH, k), v.length)).join(''), bank());
+    page('Cars', row('#garage', 'My Garage', mine.length) + (C.projects ? row('#projects', 'Project Cars', C.projects.length ? `${C.projects.length} today` : 'Sold out') : '') + '<div class="sec">Dealer</div>' +
+      [...cats].map(([k, v]) => row('#cat/' + encodeURIComponent(k), k, v.length)).join(''), bank());
   },
 
   // ---- Furniture ----
@@ -713,17 +725,17 @@ const VIEWS = {
     // What a piece is for once it's placed (the mod's own rules: homes.cpp isBedModel, seatWord, wardrobeWord)
     const furnUse = (x) => {
       const m = (x.id + ' ' + x.name).toLowerCase();
-      if (x.id.includes('_bed_') && !x.id.includes('dog_bed') && !x.id.includes('crib')) return '床具：可在此睡至天亮，或白天小憩（按 E / 十字键右）。';
+      if (x.id.includes('_bed_') && !x.id.includes('dog_bed') && !x.id.includes('crib')) return 'A bed: sleep in it till morning, or take a nap by day (E / D-pad right).';
       if (!/wardrobe|drawers_unit|cabinet_drawers|dresser|closet|armoire|drawer_/.test(x.id) || /tool_drawer|rob_drawers|rub_drawers|plastic/.test(x.id)) {
         if (x.cat === 'Chairs' || x.cat === 'Sofas' || (/sofa|chair|stool|bench|couch|seat|settee|lounger/.test(m) && !/wheelchair|chairlift|highchair|massage/.test(m)))
-          return '座椅：可坐下休息（按 E / 十字键右）。';
+          return 'A seat: sit on it (E / D-pad right).';
         return '';
       }
-      return '衣柜：可更换已保存的穿搭，或长按保存当前服装（按 E / 十字键右）。';
+      return 'A wardrobe: change into your saved outfits at it, or hold to save what you wear (E / D-pad right).';
     };
-    if (!FURN) { page('家具', '<div class="empty">正在打开家具展厅…</div>'); loadFurniture(); return; }
+    if (!FURN) { page('Furniture', '<div class="empty">Opening the showroom…</div>'); loadFurniture(); return; }
     const all = FURN;
-    const where = C.inHome ? `当前选购房产：${C.inHome}` : '请先进入你的任意一处房产再选购';
+    const where = C.inHome ? `Shopping for ${C.inHome}` : 'Go inside one of your homes to buy';
     const pic = (x) => APP.photos + x.id + '.jpg';
     const enc = encodeURIComponent;
     // one tile a design: its first colour's picture, what it costs, how many colours
@@ -731,14 +743,14 @@ const VIEWS = {
     const name = (v) => v.length > 1 ? v[0].name.replace(/, [^,]*$/, '') || v[0].name : v[0].name;
     if (h[0] === 'item') {
       const x = all.find((y) => y.id === h[1]);
-      if (!x) return page('已失效', '');
+      if (!x) return page('Gone', '');
       const same = all.filter((y) => y.design === x.design && y.kind === x.kind);
-      let b = hero(pic(x), x.name) + `<div class="line">${esc(tr(FURN_KIND_ZH, x.kind))}</div><div class="price">${money(x.price)}</div>`;
+      let b = hero(pic(x), x.name) + `<div class="line">${esc(x.kind)}</div><div class="price">${money(x.price)}</div>`;
       b += C.inHome
-        ? btn('房间内预览', `seeInRoom('${x.id}')`) + btn('购买 · ' + money(x.price), `confirm2(this, () => ask('homes','furn','${x.id}','正在购买'), '再次点击确认购买')`, 'sv-outline')
-        : '<div class="note">请先进入你的任意一处房产：入内后可先在房间里预览摆放效果再购买。</div>';
-      if (same.length > 1) b += `<div class="sec">${same.length} 种款式</div>` + swatches(same, x, (y) => 'item/' + y.id, (y) => y.name);
-      if (C.inHome) b += '<div class="note">可先在房间内预览实际位置并当场购买；在此直接购买会存入仓库，随后在<b>室内布置</b>中摆放即可。</div>';
+        ? btn('See It in the Room', `seeInRoom('${x.id}')`) + btn('Buy · ' + money(x.price), `confirm2(this, () => ask('homes','furn','${x.id}','Buying'), 'Press again to buy')`, 'sv-outline')
+        : '<div class="note">Go inside one of your homes first: there you can see it in the room before you buy.</div>';
+      if (same.length > 1) b += `<div class="sec">${same.length} looks</div>` + swatches(same, x, (y) => 'item/' + y.id, (y) => y.name);
+      if (C.inHome) b += '<div class="note">See it where it would stand first, and buy it there. Bought here, it goes into storage: <b>Rearrange House</b> puts it in its place.</div>';
       const use = furnUse(x);
       if (use) b += '<div class="note">' + use + '</div>';
       page(x.name, b, where);
@@ -747,32 +759,54 @@ const VIEWS = {
     if (h[0] === 'kind') {
       const list = designs(all.filter((x) => x.cat === h[1] && x.kind === h[2]));
       const wall = WALL_OF.has(h[2]);  // pictures, posters, books: known by how they look, three across
-      return page(tr(FURN_KIND_ZH, h[2]), tiles(list.map((v) => tile({ href: '#item/' + v[0].id, photo: pic(v[0]), title: wall ? '' : name(v), price: money(v[0].price), line: v.length > 1 ? `${v.length} 种款式` : '' })), wall ? 'three' : ''),
-        `共 ${list.length} 种设计 · ${where}`);
+      return page(h[2], tiles(list.map((v) => tile({ href: '#item/' + v[0].id, photo: pic(v[0]), title: wall ? '' : name(v), price: money(v[0].price), line: v.length > 1 ? `${v.length} looks` : '' })), wall ? 'three' : ''),
+        `${list.length} design${list.length === 1 ? '' : 's'} · ${where}`);
     }
     const front = (v, k) => v.find((x) => x.id === FRONTS[k]) || v[Math.floor(v.length / 2)];
     if (h[0] === 'cat') {
       const kinds = groups(all.filter((x) => x.cat === h[1]), 'kind');
-      return page(tr(FURN_CAT_ZH, h[1]), tiles([...kinds].map(([k, v]) => tile({ href: `#kind/${enc(h[1])}/${enc(k)}`, photo: pic(front(v, k)), title: tr(FURN_KIND_ZH, k), line: `${designs(v).length} 种设计` }))), where);
+      return page(h[1], tiles([...kinds].map(([k, v]) => tile({ href: `#kind/${enc(h[1])}/${enc(k)}`, photo: pic(front(v, k)), title: k, line: `${designs(v).length} design${designs(v).length === 1 ? '' : 's'}` }))), where);
     }
     const cats = groups(all, 'cat');
-    page('家具', tiles([...cats].map(([k, v]) => tile({ href: '#cat/' + enc(k), photo: pic(front(v, k)), title: tr(FURN_CAT_ZH, k), line: `${v.length} 件` }))), `共 ${all.length.toLocaleString('en-US')} 件 · ${where}`);
+    page('Furniture', tiles([...cats].map(([k, v]) => tile({ href: '#cat/' + enc(k), photo: pic(front(v, k)), title: k, line: `${v.length} pieces` }))), `${all.length.toLocaleString('en-US')} pieces · ${where}`);
   },
 
   // ---- Rearrange House: starts the free camera (the game does the rest) ----
   rearrange(h) {
-    if (!C.inHome) return page('室内布置', '<div class="empty">请先进入你的任意一处房产。</div>');
-    const st = C.storage || [];
-    page('室内布置',
-      btn('开始布置', `startRearrange()`) +
-      `<div class="note">手机将退回主屏幕，请收起手机（按 B，键盘按 R）。随后进入自由镜头模式：可移动、旋转或收起屋内任意家具（含房屋自带家具），也可取出已购家具进行摆放。</div>` +
-      `<div class="sec">家具仓库 · ${st.length}</div>` +
-      (st.map((x) => `<div class="row"><span class="grow">${esc(x.name)}</span><span class="r">${x.house ? '房屋自带' : '已购买'}</span></div>`).join('') ||
-        '<div class="empty">仓库空空如也。购买的家具都会暂存在这里。</div>') +
-      `<div class="sec">操作说明</div><div class="note">` +
-      '移动视角：左摇杆（WASD）。上升 / 下降：RT / LT（空格 / Q）。环顾：右摇杆（鼠标）。<br>' +
-      'A（回车 / 左键）：拾取或放下。LB / RB（Z / X）：旋转家具。<br>' +
-      'X（Delete）：收入仓库。Y（Tab）：打开仓库。B（Esc）：放回原位或结束布置。</div>', C.inHome);
+    if (!C.inHome) return page('Rearrange House', '<div class="empty">Go inside one of your homes first.</div>');
+    const st = C.storage || [], ds = C.designs || [], ready = ds.filter((x) => x.r), own = ds.filter((x) => !x.r);  // r: comes with the mod
+    if (h[0] === 'designs')  // (v1.23) a home's furniture as a file: keep it, share it, use it in a home with the same floor plan
+      return page('Home Designs', btn('Save This Home\'s Design', `ask('homes','design','save','Saving')`) +
+        '<div class="note">Everything of yours in this home and where it stands, in one file. It fits any home with this floor plan, in your game and in other people\'s.</div>' +
+        (ready.length ? `<div class="sec">Ready-Made · ${ready.length}</div>` + tiles(ready.map((x) => tile({ href: '#design/' + enc(x.f), photo: designPhoto(x), title: x.n, price: x.cost ? money(x.cost) : 'Free', line: x.k + ' pieces' }))) : '') +
+        `<div class="sec">For This Floor Plan · ${own.length}</div>` +
+        (own.map((x) => row('#design/' + enc(x.f), x.n, x.cost ? money(x.cost) : x.k + ' pieces')).join('') || '<div class="empty">None yet. Save yours, or get one from somebody else.</div>') +
+        (C.designsElse ? `<div class="note">${C.designsElse} more for other floor plans: they show up in a home they fit.</div>` : '') +
+        '<div class="sec">Share It</div><div class="note">The files are in ViceLiving\\designs in the mod\'s folder. Send one to a friend, or put theirs there: it\'s on this page a moment later.</div>', C.inHome);
+    if (h[0] === 'design' || h[0] === 'designname') {
+      const x = design(h[1]);
+      if (!x) return page('Gone', '');
+      if (h[0] === 'designname') return namePage('design:' + enc(x.f), DESIGN_IDEAS, '');
+      return page(x.n, (x.r ? hero(designPhoto(x), x.n) : '') + `<div class="price">${x.cost ? money(x.cost) : 'Free'}</div>` +
+        `<div class="line">${x.k} piece${x.k === 1 ? '' : 's'}${x.have ? ` · ${x.have} you have` : ''}${x.buy ? ` · ${x.buy} to buy` : ''}</div>` +
+        (x.m ? `<div class="line">${x.m} of the house's own things moved</div>` : '') +
+        (x.miss ? `<div class="note">${x.miss === 1 ? 'One isn\'t in the shop: it\'s left out.' : `${x.miss} aren't in the shop: they're left out.`}</div>` : '') +
+        btn('Furnish It Like This', `useDesign(this,${attrId(x.f)})`) +
+        '<div class="note">Your own furniture goes to storage first, and how it looks now is kept as "How it was before".</div>' +
+        (x.r ? '' : btn('Rename', `renameDesign(${attrId(x.f)})`, 'sv-outline')) +
+        (x.list.length ? '<div class="sec">What\'s in It</div>' + x.list.map((l) => `<div class="row"><span class="grow">${esc(l[0])}</span><span class="r">${l[1] > 1 ? '× ' + l[1] : ''}</span></div>`).join('') : ''), C.inHome);
+    }
+    page('Rearrange House',
+      btn('Start Rearranging', `startRearrange()`) +
+      `<div class="note">The phone goes back to its home screen: put it away (B, or R on a keyboard). You get a free camera over the house: move, turn and put away anything in it, the house's own furniture too, and place what you bought.</div>` +
+      row('#designs', 'Home Designs', ds.length || '') +
+      `<div class="sec">In Storage · ${st.length}</div>` +
+      (st.map((x) => `<div class="row"><span class="grow">${esc(x.name)}</span><span class="r">${x.house ? "The house's" : 'Bought'}</span></div>`).join('') ||
+        '<div class="empty">Nothing in storage. Furniture you buy waits here.</div>') +
+      `<div class="sec">Controls</div><div class="note">` +
+      'Fly: left stick (WASD). Up / down: RT / LT (Space / Q). Look: right stick (mouse).<br>' +
+      'A (Enter, click): pick up, then put down. LB / RB (Z / X): turn it.<br>' +
+      'X (Delete): put it in storage. Y (Tab): storage. B (Esc): put it back, or finish.</div>', C.inHome);
   },
 
   // ---- Businesses ----
@@ -781,45 +815,49 @@ const VIEWS = {
     if (h[0] === 'books') return booksView(h);
     if (h[0] === 'place') {
       const x = all.find((y) => y.id === h[1]);
-      if (!x) return page('已失效', '');
+      if (!x) return page('Gone', '');
       const id = JSON.stringify(x.id).replace(/"/g, '&quot;');
-      let b = hero(APP.photos + x.id + '.jpg', x.name) + `<div class="line">${esc(tr(BIZ_CAT_ZH, x.cat))} · ${esc(x.area)}</div>` +
-        `<div class="price">${x.owned ? '已拥有' : money(x.price)}</div><div class="note">每个游戏日午夜约可向 BuckMe 结算 ${money(x.income)} 收益${eco().mode ? '（已扣除运营成本，受周末与行情波动影响）' : ''}。</div>` + market(x.area);
+      let b = hero(APP.photos + x.id + '.jpg', x.name) + `<div class="line">${esc(x.cat)} · ${esc(x.area)}</div>` +
+        `<div class="price">${x.owned ? 'Yours' : money(x.price)}</div><div class="note">Makes about ${money(x.income)} an in-game day, at midnight, into BuckMe${eco().mode ? ', after its running costs. Weekends and luck move it' : ''}.</div>` + market(x.area);
       if (x.owned) {
-        if (x.costs) b += `<div class="line">日营收 ${money(x.takes)} · 日成本 ${money(x.costs)}</div>`;
+        if (x.trouble) b += `<div class="price owed">Trouble!</div><div class="note">Somebody is making trouble here. Get there before the time is up and tell them to leave (E or D-pad right beside them).</div>`;
+        if (x.costs) b += `<div class="line">Takes ${money(x.takes)} · costs ${money(x.costs)} a day</div>`;
         b += owesLine('biz', x);
         // more to do (v1.13): upgrades, restock runs
-        b += `<div class="line">等级 ${x.lvl || 0} / 3${x.boost ? ` · 已补货，剩余 ${x.boost} 天` : ''}</div>`;
+        b += `<div class="line">Level ${x.lvl || 0} of 3</div>`;
+        b += `<div class="stock${x.stock < 25 ? ' low' : ''}"><div class="line sum"><span>Stock</span><span>${x.boost ? `${x.stock}% · ${x.boost === 1 ? 'Till midnight' : x.boost + ' days left'}` : 'Empty: full shelves sell 50% more'}</span></div><i><b style="width:${x.stock || 0}%"></b></i></div>`;  // v1.23
         // v1.17: rating and delivery shifts (worked at the business's door, not here)
         const rep = x.rep == null ? 30 : x.rep, pct = rep - 30;
-        b += `<div class="line">评分 ${'★'.repeat(Math.floor(rep / 10))}${rep % 10 >= 5 ? '½' : ''} ${(rep / 10).toFixed(1)} / 5 · 收入 ${pct >= 0 ? '+' : ''}${pct}%</div>`;
+        b += `<div class="line">Rating ${'★'.repeat(Math.floor(rep / 10))}${rep % 10 >= 5 ? '½' : ''} ${(rep / 10).toFixed(1)} of 5 · income ${pct >= 0 ? '+' : ''}${pct}%</div>`;
         const pr = x.prices == null ? 1 : x.prices;
-        b += `<div class="line">定价：${['低价', '标准', '高价'][pr]}${pr === 0 ? ' · 收入 -15%，顾客好评（每日 +0.1 星）' : pr === 2 ? ' · 收入 +20%，顾客不满（每日 -0.1 星）' : ''}</div>`;
-        if (x.shift) b += `<div class="note">配送班次：${esc(x.shift)}。请跟随地图标记。</div>`;
-        else b += `<div class="note">打工配送：在店铺门前长按 E（手柄十字键右）开启配送班次。准时送达订单可提升评分并增加收入。</div>`;
-        if (x.run) b += `<div class="note">补货任务：${esc(x.run)}。请跟随地图上的粉色厢式货车。</div>`;
-        b += btn('前往此处', `ask('biz','go',${id},'正在前往')`);
-        if (x.run) b += btn('取消补货', `confirm2(this, () => ask('biz','cancelrun',${id},'正在取消'), '再次点击确认取消')`, 'sv-outline');
-        else if (!x.boost && !x.mgr) b += btn('补货任务 · 3 天内收入 +50%', `ask('biz','restock',${id},'正在启动')`, 'sv-outline');
-        b += [0, 1, 2].filter((k) => k !== pr).map((k) => btn(`设为${['低价', '标准价', '高价'][k]}`, `ask('biz','price${k}',${id},'正在调整定价')`, 'sv-outline')).join('');
-        b += x.mgr ? `<div class="line">经理：自动保持满货，${x.wage ? `每日薪资 ${money(x.wage)}` : '抽取 25% 收入'}</div>` + btn('解雇经理', `confirm2(this, () => ask('biz','fire',${id},'正在解雇'), '再次点击确认解雇')`, 'sv-outline')
-                   : btn('聘请经理 · 自动补货 · ' + (x.wage ? '每日 ' + money(x.wage) : '抽成 25%'), `confirm2(this, () => ask('biz','hire',${id},'正在聘请'), '再次点击确认聘请')`, 'sv-outline');
-        if (x.up) b += btn('升级 · ' + money(x.up) + ' · 收入 +20%', `confirm2(this, () => ask('biz','upgrade',${id},'正在升级'), '再次点击确认升级')`, 'sv-outline');
-        b += btn('出售 · ' + money(x.sells || 0), `confirm2(this, () => ask('biz','sell',${id},'正在出售'))`, 'sv-destructive');
+        b += `<div class="line">Prices: ${['Low', 'Normal', 'High'][pr]}${pr === 0 ? ' · 15% less, customers like it (+0.1 star a day)' : pr === 2 ? ' · 20% more, customers grumble (-0.1 star a day)' : ''}</div>`;
+        if (x.shift) b += `<div class="note">Delivery shift: ${esc(x.shift)}. Follow the marker on the map.</div>`;
+        else b += `<div class="note">Work a delivery shift: hold E (D-pad right on a pad) at one of its doors. Orders on time raise its rating, and its income with it.</div>`;
+        if (x.run) b += `<div class="note">Restock run: ${esc(x.run)}. Follow the pink van on the map.</div>`;
+        b += btn('Go There', `ask('biz','go',${id},'Going there')`);
+        if (x.run) b += btn('Cancel the run', `confirm2(this, () => ask('biz','cancelrun',${id},'Cancelling'), 'Press again to cancel')`, 'sv-outline');
+        else if (!x.boost && !x.mgr) b += btn(`Restock run · +50% for ${x.rdays || 3} days`, `ask('biz','restock',${id},'Starting')`, 'sv-outline');
+        b += [0, 1, 2].filter((k) => k !== pr).map((k) => btn(`Set prices ${['low', 'normal', 'high'][k]}`, `ask('biz','price${k}',${id},'Setting prices')`, 'sv-outline')).join('');
+        b += x.mgr ? `<div class="line">Manager: keeps it stocked, ${x.wage ? `paid ${money(x.wage)} a day` : 'takes 25% of its income'}</div>` + btn('Let the manager go', `confirm2(this, () => ask('biz','fire',${id},'Letting go'), 'Press again to let go')`, 'sv-outline')
+                   : btn('Hire a manager · keeps it stocked · ' + (x.wage ? money(x.wage) + ' a day' : '25%'), `confirm2(this, () => ask('biz','hire',${id},'Hiring'), 'Press again to hire')`, 'sv-outline');
+        if (x.spots) b += row('#staff/' + encodeURIComponent(x.id), 'Staff', `${x.staff.length} of ${x.spots}`);  // v1.23
+        if (x.up) b += btn('Upgrade · ' + money(x.up) + ' · +20%', `confirm2(this, () => ask('biz','upgrade',${id},'Upgrading'), 'Press again to upgrade')`, 'sv-outline');
+        b += btn('Sell for ' + money(x.sells || 0), `confirm2(this, () => ask('biz','sell',${id},'Selling'))`, 'sv-destructive');
       } else {
-        b += btn('购买 · ' + money(x.price), `confirm2(this, () => ask('biz','buy',${id},'正在购买'), '再次点击确认购买')`) + loanBtn('biz', 'loan', x, id) + btn('前往此处', `ask('biz','go',${id},'正在前往')`, 'sv-outline') +
-          btn(x.map ? '从地图取消标记' : '在地图上标记', `ask('biz','map',${id},'正在标记')`, 'sv-outline');
+        b += btn('Buy · ' + money(x.price), `confirm2(this, () => ask('biz','buy',${id},'Buying'), 'Press again to buy')`) + loanBtn('biz', 'loan', x, id) + btn('Go There', `ask('biz','go',${id},'Going there')`, 'sv-outline') +
+          btn(x.map ? 'Take Off the Map' : 'Show on the Map', `ask('biz','map',${id},'Marking')`, 'sv-outline');
       }
       return page(x.name, b, bank());
     }
-    if (h[0] === 'mine') return page('我的商业', all.filter((x) => x.owned).map(bizCard).join('') || none('已购产业将显示在这里：可调整定价、升级店铺、聘请经理或接取配送任务。'), `每日 ${money(C.bizIncome || 0)}`);
+    if (h[0] === 'staff') return staffView(all.find((y) => y.id === h[1]));
+    if (h[0] === 'mine') return page('My Businesses', all.filter((x) => x.owned).map(bizCard).join('') || none('Places you buy are listed here: prices, upgrades, a manager, deliveries.'), `${money(C.bizIncome || 0)} a day`);
     if (h[0] === 'cat') {
       const list = all.filter((x) => !x.owned && x.cat === h[1]).sort((a, b) => a.price - b.price);
-      return page(tr(BIZ_CAT_ZH, h[1]), list.map(bizCard).join(''), `共 ${list.length} 处在售`);
+      return page(h[1], list.map(bizCard).join(''), `${list.length} for sale`);
     }
     const cats = groups(all.filter((x) => !x.owned), 'cat');
-    page('商业', row('#mine', '我的商业', all.filter((x) => x.owned).length) + booksRow() + `<div class="sec">在售产业</div>` +
-      [...cats].map(([k, v]) => row('#cat/' + encodeURIComponent(k), tr(BIZ_CAT_ZH, k), v.length)).join(''), `日收入 ${money(C.bizIncome || 0)} · ${bank()}`);
+    page('Businesses', row('#mine', 'My Businesses', all.filter((x) => x.owned).length) + booksRow() + `<div class="sec">For Sale</div>` +
+      [...cats].map(([k, v]) => row('#cat/' + encodeURIComponent(k), k, v.length)).join(''), `Income ${money(C.bizIncome || 0)} a day · ${bank()}`);
   },
 };
 
@@ -828,58 +866,114 @@ let CL = null;  // clothes.json, read once: [{i item, n name, c category, w 'M' 
 async function loadClothes() {
   try { CL = JSON.parse(await readData('clothes')); } catch (e) { CL = []; phone.log('clothes: ' + e); }
   // "Bucket Hat (Black Woven)": the piece, and its colour (v1.21: one tile a piece, its colours on its page)
-  for (const x of CL) { const m = /^(.*\S)\s*\(([^()]*)\)$/.exec(x.n); x.b = m ? m[1] : x.n; x.col = m ? m[2] : ''; }
+  const his = new Set(CL.filter((x) => x.o === 3 && x.w === 'M').map((x) => x.i));
+  for (const x of CL) { const m = /^(.*\S)\s*\(([^()]*)\)$/.exec(x.n); x.b = m ? m[1] : x.n; x.col = m ? m[2] : ''; if (x.w === 'F' && x.o === 3 && his.has(x.i)) x.f = 1; if (x.w === 'F' && x.c === 'Brow & Beard Color') x.c = 'Brow Color'; }
   render();
 }
-const LEAD = { M: '杰森', F: '露西娅' };
+// A piece's picture. Hair colors and the like are for both under one id: Lucia's have her own, ID-f.jpg
+const pic1 = (x) => APP.photos + (x.f ? x.i + '-f' : x.i) + '.jpg';
+const LEAD = { M: 'Jason', F: 'Lucia' };
 const RACKS = ['T-Shirts & Tops', 'Shirts', 'Dresses', 'Jackets & Coats', 'Hoodies', 'Sweatshirts', 'Vests & Gilets', 'Sports Tops', 'Pants', 'Shorts', 'Skirts', 'Leggings', 'Shoes', 'Socks', 'Swimsuits', 'Bras & Bikini Tops',
-  'Bikini Bottoms & Leggings', 'Leggings & Briefs', 'Unitards & Suits', 'Hats & Caps', 'Glasses', 'Watches', 'Necklaces & Chains', 'Earrings & Piercings', 'Bracelets', 'Rings', 'Grills', 'Gloves', 'Headphones & Earbuds', 'Masks', 'Helmets', 'Body Armor'];
+  'Bikini Bottoms & Leggings', 'Leggings & Briefs', 'Unitards & Suits', 'Hats & Caps', 'Glasses', 'Watches', 'Necklaces & Chains', 'Earrings & Piercings', 'Bracelets', 'Rings', 'Grills', 'Gloves', 'Headphones & Earbuds', 'Masks', 'Helmets', 'Body Armor',
+  'Hairstyles', 'Hair Color', 'Facial Hair', 'Brow & Beard Color', 'Brow Color', 'Makeup', 'Brow Gel', 'Nails', 'Tattoos', 'Chest Hair'];
+// A whole look: its pieces, on you at once or bought at once
+let lookedAt = 0;
+const LOOK_FRONT = ['Dresses', 'Jackets & Coats', 'Hoodies', 'Sweatshirts', 'Shirts', 'T-Shirts & Tops', 'Vests & Gilets', 'Unitards & Suits', 'Swimsuits'];
+function lookPage(ids, line, same = '', title = 'Their Look', photo = '') {
+  const who = C.clothesWho || '', it = ids.map((id) => CL.find((y) => y.i === id && y.w === who)).filter(Boolean);
+  const got = (x) => (C.clothesMine || []).includes(x.i), rest = it.filter((x) => !got(x)), sum = rest.reduce((s, x) => s + x.p, 0), all = it.map((x) => x.i).join(',');
+  return page(title, (photo ? hero(photo, title, '', 'whole') : '') + `<div class="line">${esc(line)}</div><div class="price">${rest.length ? money(sum) : 'All of it is yours'}</div>` +
+    (it.length ? btn('Try It All On', `tryLook('${all}')`) + (rest.length ? btn(`Buy ${rest.length === it.length ? 'It All' : `the Other ${rest.length}`} \u00b7 ${money(sum)}`, `confirm2(this, () => ask('clothes','buylook','${all}','Buying'), 'Press again to buy')`, 'sv-outline')
+      : btn('Put It All On', `ask('clothes','wearlook','${all}','Changing')`)) : '') +
+    tiles(it.map((x) => tile({ href: '#piece/' + x.i, photo: pic1(x), title: x.b, price: got(x) ? 'Yours' : money(x.p), line: same ? ({ 2: 'The same one', 1: 'Much like it' }[same[ids.indexOf(x.i)]] || 'In another color') : x.col }))), bank());
+}
 VIEWS.boutique = function (h) {
-  if (!CL) { page('精品店', '<div class="empty">正在打开衣架…</div>'); loadClothes(); return; }
+  if (!CL) { page('Boutique', '<div class="empty">Opening the racks…</div>'); loadClothes(); return; }
   const who = C.clothesWho || '';
-  const playing = who ? `当前购物角色：${LEAD[who]}` : '请切换为杰森或露西娅后再购买';
+  const playing = who ? `Shopping as ${LEAD[who]}` : 'Play as Jason or Lucia to buy';
   if (h[0] === 'piece') {
-    const x = CL.find((y) => y.i === h[1]);
-    if (!x) return page('已失效', '');
+    const x = CL.find((y) => y.i === h[1] && y.w === who) || CL.find((y) => y.i === h[1]);  // (a haircut can be for both: two lines)
+    if (!x) return page('Gone', '');
     const mine = x.w === who;
-    if (x.o) {  // from a clothes pack: Vice Living keeps it, so it's put on and taken off here
+    const salon = x.o === 3;  // hair, make-up, nails, tattoos (v1.22)
+    const street = x.o === 2;  // the game's own, worn only by its people (v1.22): Vice Living keeps it like a pack's piece
+    if (x.o === 1) {  // from a clothes pack: Vice Living keeps it, so it's put on and taken off here
       const got = (C.clothesMine || []).includes(x.i), on = (C.clothesOn || []).includes(x.i);
-      return page(x.n, hero(APP.photos + x.i + '.jpg', x.n) + `<div class="line">${esc(tr(CLOTHES_CAT_ZH, x.c))} · ${LEAD[x.w]}专属</div>` +
-        (got ? `<div class="price">${on ? '穿着中' : '已拥有'}</div>` : `<div class="price">${money(x.p)}</div>`) + (x.d ? `<div class="line">${esc(x.d)}</div>` : '') +
-        (!mine ? `<div class="note">这是${LEAD[x.w]}的服装。请切换为${LEAD[x.w]}后再${got ? '穿戴' : '购买'}。</div>`
-          : !got ? btn('试穿', `tryOn('${x.i}')`) + btn('购买 · ' + money(x.p), `confirm2(this, () => ask('clothes','buy','${x.i}','正在购买'), '再次点击确认购买')`, 'sv-outline')
-          : on ? btn('脱下', `ask('clothes','takeoff','${x.i}','正在换装')`, 'sv-outline') : btn('穿上', `ask('clothes','wear','${x.i}','正在换装')`)) +
-        '<div class="note">原创限定款式：商店无售，且未替换任何原版服装，读档或切换角色后仍会保留。</div>', bank());
+      return page(x.n, hero(APP.photos + x.i + '.jpg', x.n) + `<div class="line">${esc(x.c)} · for ${LEAD[x.w]}</div>` +
+        (got ? `<div class="price">${on ? 'Wearing it' : 'Yours'}</div>` : `<div class="price">${money(x.p)}</div>`) + (x.d ? `<div class="line">${esc(x.d)}</div>` : '') +
+        (!mine ? `<div class="note">This is ${LEAD[x.w]}'s. Play as ${LEAD[x.w]} to ${got ? 'wear' : 'buy'} it.</div>`
+          : !got ? btn('Try It On', `tryOn('${x.i}')`) + btn('Buy · ' + money(x.p), `confirm2(this, () => ask('clothes','buy','${x.i}','Buying'), 'Press again to buy')`, 'sv-outline')
+          : on ? btn('Take Off', `ask('clothes','takeoff','${x.i}','Changing')`, 'sv-outline') : btn('Put On', `ask('clothes','wear','${x.i}','Changing')`)) +
+        '<div class="note">An original: no store has it, and nothing in the game was changed for it. It stays on when you load or switch.</div>', bank());
     }
-    const same = CL.filter((y) => !y.o && y.w === x.w && y.c === x.c && y.b === x.b);
+    const same = CL.filter((y) => y.o === x.o && y.w === x.w && y.c === x.c && y.b === x.b);
     const got = (C.clothesMine || []).includes(x.i), worn = same.filter((y) => (C.clothesMine || []).includes(y.i));
-    page(x.b, hero(APP.photos + x.i + '.jpg', x.n) + `<div class="line">${x.col ? `<b>${esc(x.col)}</b> \u00b7 ` : ''}${esc(tr(CLOTHES_CAT_ZH, x.c))} \u00b7 ${LEAD[x.w]}专属</div><div class="price">${got ? '已拥有' : money(x.p)}</div>` +
-      (!mine ? `<div class="note">这是${LEAD[x.w]}的服装。请切换为${LEAD[x.w]}后再购买。</div>`
-        : got ? btn('穿上', `ask('clothes','wear','${x.i}','正在换装')`)
-        : btn('试穿', `tryOn('${x.i}')`) + btn('购买 \u00b7 ' + money(x.p), `confirm2(this, () => ask('clothes','buy','${x.i}','正在购买'), '再次点击确认购买')`, 'sv-outline')) +
-      (same.length > 1 ? `<div class="sec">${same.length} 种配色${worn.length && mine ? ` \u00b7 已拥有 ${worn.length} 种` : ''}</div>` + swatches(same, x, (y) => 'piece/' + y.i, (y) => y.col || y.n) : '') +
-      '<div class="note">“试穿”可先上身预览效果，离开试衣间后会自动换回原服装。购买后自动存入衣柜，可在此处、家中衣柜或服装店随时换穿。</div>', bank());
+    page(x.b, hero(pic1(x), x.n) + `<div class="line">${x.col ? `<b>${esc(x.col)}</b> \u00b7 ` : ''}${esc(x.c)} \u00b7 for ${LEAD[x.w]}</div><div class="price">${mine && (C.clothesOn || []).includes(x.i) ? 'Wearing it' : got ? 'Yours' : money(x.p)}</div>` +
+      (!mine ? `<div class="note">This is ${LEAD[x.w]}'s. Play as ${LEAD[x.w]} to buy it.</div>`
+        : got && (street || (salon && ['Tattoos', 'Nails', 'Brow Gel', 'Chest Hair'].includes(x.c))) && (C.clothesOn || []).includes(x.i) ? btn('Take Off', `ask('clothes','takeoff','${x.i}','Changing')`, 'sv-outline')
+        : got ? btn(salon ? 'Have It Done Again' : 'Put On', `ask('clothes','wear','${x.i}','Changing')`)
+        : btn('Try It On', `tryOn('${x.i}')`) + btn((salon ? 'Have It Done \u00b7 ' : 'Buy \u00b7 ') + money(x.p), `confirm2(this, () => ask('clothes','buy','${x.i}','Buying'), 'Press again to buy')`, 'sv-outline')) +
+      (same.length > 1 ? `<div class="sec">${same.length} colors${worn.length && mine ? ` \u00b7 ${worn.length} yours` : ''}</div>` + swatches(same, x, (y) => 'piece/' + y.i, (y) => y.col || y.n) : '') +
+      (x.h ? '<div class="note">No picture of this one: it\'s small, or it sits where clothes or an arm cover it.</div>' : '') +
+      (salon ? `<div class="note">Try It On shows it on you before you pay. Paid once, it's yours: ${x.c === 'Tattoos' ? 'it stays on when you load or switch, and you can take it off and have it back for free' : 'it stays on when you load or switch. Have another one done over it, and come back to this one for free'}.</div>` :
+      street ? '<div class="note">Seen on the people of Leonida: no store has it. Try It On puts it on you before you pay. Bought, it stays yours: put it on and take it off here.</div>' :
+      '<div class="note">Try It On puts it on you before you pay; your own clothes go back on when you leave. Bought, it goes into the wardrobe: put it on here, at a wardrobe at home or in a clothes store.</div>'), bank());
     return;
   }
-  if (h[0] === 'cat') {
-    const list = [...groups(CL.filter((x) => x.w === h[1] && x.c === h[2] && !x.o), 'b')].sort((a, b) => a[0].localeCompare(b[0]));
-    return page(tr(CLOTHES_CAT_ZH, h[2]), tiles(list.map(([b, v]) => tile({ href: '#piece/' + v[0].i, photo: APP.photos + v[0].i + '.jpg', title: b, price: money(v[0].p), line: v.length > 1 ? `${v.length} 种配色` : '' }))),
-      `${LEAD[h[1]]} · 共 ${list.length} 款 · ${bank()}`);
+  // Get the Look (v1.22): what the people around you wear
+  if (h[0] === 'near') {
+    const L = C.looks || {}, near = who && L.who === who ? L.near || [] : [];
+    if (h[1] === undefined) {
+      if (!lookedAt || Date.now() - lookedAt > 45000) { lookedAt = Date.now(); setTimeout(() => ask('clothes', 'looks', 'x', 'Looking round'), 50); }
+      return page('Get the Look', (near.length ? tiles(near.map((p, i) => {
+        const it = p.p.map((id) => CL.find((y) => y.i === id && y.w === who)).filter(Boolean), top = it.find((x) => LOOK_FRONT.includes(x.c)) || it[0];
+        return top ? tile({ href: '#near/' + i, photo: APP.photos + top.i + '.jpg', title: p.f ? `${p.n}, in front of you` : `${p.n}, ${p.d} m away`, price: money(it.reduce((s, x) => s + x.p, 0)), line: `${it.length} piece${it.length === 1 ? '' : 's'}` }) : '';
+      })) : `<div class="empty">${who ? 'Nobody near you wears anything the Boutique has. Go where people are and look again.' : 'Play as Jason or Lucia first.'}</div>`) +
+        btn('Look Again', `ask('clothes','looks','x','Looking round')`, near.length ? 'sv-outline' : '') +
+        '<div class="note">Stand near somebody whose clothes you like. The Boutique finds what they have on, or the nearest it has to it.</div>', playing);
+    }
+    const p = near[+h[1]];
+    if (!p) return page('Gone', '<div class="empty">They\'ve walked off. Look again from the last page.</div>');
+    return lookPage(p.p, `${p.n}${p.t > p.p.length ? ` \u00b7 ${p.p.length} of the ${p.t} things they have on` : ''}`, p.s);
+  }
+  // Outfits (v1.22): whole looks, ready to try on
+  const outfits = (w) => CL.filter((x) => x.o === 4 && x.w === w), costs = (x) => x.l.reduce((s, id) => s + ((C.clothesMine || []).includes(id) && x.w === who ? 0 : (CL.find((y) => y.i === id && y.w === x.w) || { p: 0 }).p), 0);
+  if (h[0] === 'looks') {
+    const tilesOf = (v) => tiles(v.map((x) => { const p = costs(x); return tile({ href: '#look/' + x.i, photo: APP.photos + x.i + '.jpg', title: x.n, price: p ? money(p) : 'Yours', line: `${x.l.length} pieces` }); }), 'tall');
+    return page(LEAD[h[1]] + "'s Outfits", [...groups(outfits(h[1]), 'c')].map(([k, v]) => `<div class="sec">${esc(k)}</div>` + tilesOf(v)).join('') + '<div class="note">Whole outfits the people of Leonida wear. Try one on, then buy all of it or only the pieces you like.</div>', playing);
+  }
+  if (h[0] === 'look') {
+    const x = CL.find((y) => y.o === 4 && y.i === h[1]);
+    if (!x) return page('Gone', '');
+    if (x.w !== who) return page(x.n, hero(APP.photos + x.i + '.jpg', x.n, '', 'whole') + `<div class="line">${esc(x.c)} \u00b7 for ${LEAD[x.w]}</div><div class="price">${money(costs(x))}</div><div class="note">This is ${LEAD[x.w]}'s. Play as ${LEAD[x.w]} to buy it.</div>`, bank());
+    return lookPage(x.l, `${x.c} \u00b7 ${x.l.length} pieces`, '', x.n, APP.photos + x.i + '.jpg');
+  }
+  if (h[0] === 'cat' || h[0] === 'scat' || h[0] === 'salcat') {
+    const list = [...groups(CL.filter((x) => x.w === h[1] && x.c === h[2] && (h[0] === 'salcat' ? x.o === 3 : h[0] === 'scat' ? x.o === 2 : !x.o)), 'b')].sort((a, b) => a[0].localeCompare(b[0]));
+    return page(h[2], tiles(list.map(([b, v]) => { const one = v.find((y) => !y.h) || v[0]; return tile({ href: '#piece/' + one.i, photo: pic1(one), title: b, price: money(one.p), line: v.length > 1 ? `${v.length} colors` : '' }); })),
+      `${LEAD[h[1]]} · ${list.length} piece${list.length === 1 ? '' : 's'} · ${bank()}`);
   }
   if (h[0] === 'own') {
-    const tag = (x) => (C.clothesOn || []).includes(x.i) ? '穿着中' : (C.clothesMine || []).includes(x.i) ? '已拥有' : money(x.p);
-    const list = CL.filter((x) => x.o && x.w === h[1]);
-    return page('原创限定', tiles(list.map((x) => tile({ href: '#piece/' + x.i, photo: APP.photos + x.i + '.jpg', title: x.n, price: tag(x) }))), `${LEAD[h[1]]} · ${bank()}`);
+    const tag = (x) => (C.clothesOn || []).includes(x.i) ? 'Wearing it' : (C.clothesMine || []).includes(x.i) ? 'Yours' : money(x.p);
+    const list = CL.filter((x) => x.o === 1 && x.w === h[1]);
+    return page('Originals', tiles(list.map((x) => tile({ href: '#piece/' + x.i, photo: APP.photos + x.i + '.jpg', title: x.n, price: tag(x) }))), `${LEAD[h[1]]} · ${bank()}`);
   }
-  if (h[0] === 'who') {
-    const cats = groups(CL.filter((x) => x.w === h[1] && !x.o), 'c'), at = (k) => (RACKS.indexOf(k) + 1) || 99;
-    return page(LEAD[h[1]] + '的服装', tiles([...cats].sort((a, b) => at(a[0]) - at(b[0]) || a[0].localeCompare(b[0])).map(([k, v]) =>
-      tile({ href: '#cat/' + h[1] + '/' + encodeURIComponent(k), photo: APP.photos + v[Math.floor(v.length / 2)].i + '.jpg', title: tr(CLOTHES_CAT_ZH, k), line: `${v.length} 件` }))), playing);
+  if (h[0] === 'who' || h[0] === 'street' || h[0] === 'salon') {
+    const street = h[0] === 'street', salon = h[0] === 'salon';
+    const cats = groups(CL.filter((x) => x.w === h[1] && (salon ? x.o === 3 : street ? x.o === 2 : !x.o)), 'c'), at = (k) => (RACKS.indexOf(k) + 1) || 99;
+    return page(LEAD[h[1]] + (salon ? "'s Salon" : street ? "'s Street Style" : "'s Clothes"), tiles([...cats].sort((a, b) => at(a[0]) - at(b[0]) || a[0].localeCompare(b[0])).map(([k, v]) =>
+      tile({ href: (salon ? '#salcat/' : street ? '#scat/' : '#cat/') + h[1] + '/' + encodeURIComponent(k), photo: pic1(v.slice(Math.floor(v.length / 2)).find((y) => !y.h) || v[0]), title: k, line: v.length === 1 ? '1 piece' : `${v.length} pieces` }))), playing);
   }
   const order = who === 'F' ? ['F', 'M'] : ['M', 'F'];
-  const own = order.map((w) => [w, CL.filter((x) => x.o && x.w === w).length]).filter(([, n]) => n);
-  page('精品店', (own.length ? '<div class="sec">原创限定</div>' + own.map(([w, n]) => row('#own/' + w, LEAD[w] + '的原创限定', n)).join('') + '<div class="sec">全套衣橱</div>' : '') + order.map((w) => row('#who/' + w, LEAD[w] + '的服装', CL.filter((x) => x.w === w).length)).join('') +
-    '<div class="note">收录游戏全部服装目录，包含商店未售款式。购买后将直接存入当前操作主角的衣柜。</div>', playing + ' · ' + bank());
+  const own = order.map((w) => [w, CL.filter((x) => x.o === 1 && x.w === w).length]).filter(([, n]) => n);
+  const seen = order.map((w) => [w, CL.filter((x) => x.o === 2 && x.w === w).length]).filter(([, n]) => n);
+  const done = order.map((w) => [w, CL.filter((x) => x.o === 3 && x.w === w).length]).filter(([, n]) => n);
+  page('Boutique', (who ? row('#near', 'Get the Look', 'People near you') : '') + (own.length ? '<div class="sec">Originals</div>' + own.map(([w, n]) => row('#own/' + w, LEAD[w] + "'s Originals", n)).join('') : '') + (outfits('M').length + outfits('F').length ? '<div class="sec">Outfits</div>' + order.map((w) => row('#looks/' + w, LEAD[w] + "'s Outfits", outfits(w).length)).join('') : '') +
+    (own.length || seen.length ? '<div class="sec">The Whole Wardrobe</div>' : '') +
+    order.map((w) => row('#who/' + w, LEAD[w] + "'s Clothes", CL.filter((x) => !x.o && x.w === w).length)).join('') +
+    (done.length ? '<div class="sec">Salon &amp; Tattoos</div>' + done.map(([w, n]) => row('#salon/' + w, LEAD[w] + "'s Salon", n)).join('') : '') +
+    (seen.length ? '<div class="sec">Street Style</div>' + seen.map(([w, n]) => row('#street/' + w, LEAD[w] + "'s Street Style", n)).join('') : '') +
+    '<div class="note">Every piece of the game\'s wardrobe, the ones no store sells too. Bought pieces go straight into the wardrobe of the lead you play.</div>', playing + ' · ' + bank());
 };
 
 // ---- Pets (2026-12-20): animals for your homes, shared by Jason and Lucia ----
@@ -904,86 +998,97 @@ function petKey(key, ch) {
 }
 function petDone(key) {
   const name = (PET_DRAFT[key] || '').trim();
-  if (key.startsWith('pet:')) return askBack('pets', 'rename', key.slice(4) + ':' + name, name ? '正在命名为 ' + name : '正在随机取名');
+  if (key.startsWith('car:')) return askBack('garage', 'rename', key.slice(4) + ':' + name, name ? 'Naming it ' + name : 'Back to its own name');
+  if (key.startsWith('pet:')) return askBack('pets', 'rename', key.slice(4) + ':' + name, name ? 'Naming ' + name : 'Picking a name');
+  if (key.startsWith('design:')) {
+    const x = design(decodeURIComponent(key.slice(7)));
+    if (!x || !name) return history.back();
+    if (x.f.endsWith(' (before)') && !busy) { ask('homes', 'design', 'name:' + x.f + ':' + name, 'Naming it ' + name); return history.go(-2); }  // it gets a file of its own: back to the list
+    return askBack('homes', 'design', 'name:' + x.f + ':' + name, 'Naming it ' + name);
+  }
   history.back();  // to the page it was opened from: a step forward made Back come here again
 }
+// The page a name is made on, for a pet or a car (v1.22)
+function namePage(key, ideas, note) {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  return page('Name', `<div class="hero-name" id="pet-name" style="font-size:28px;font-weight:700;text-align:center;margin:8px 0 4px">${esc(PET_DRAFT[key] || '—')}</div>` +
+    `<input id="pet-type" maxlength="16" value="${esc(PET_DRAFT[key] || '')}" placeholder="Type a name (keyboard)" style="width:100%;font-size:18px;padding:8px;margin-bottom:8px" oninput="petSet('${key}', this.value)">` +
+    '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">' +
+    letters.map((c) => `<button class="sv-outline" style="padding:8px 0;font-size:18px" onclick="petKey('${key}','${c}')">${c}</button>`).join('') +
+    `<button class="sv-outline" style="padding:8px 0;font-size:14px" onclick="petKey('${key}','_')">Space</button>` +
+    `<button class="sv-outline" style="padding:8px 0;font-size:14px;grid-column:span 2" onclick="petKey('${key}','<')">⌫ Delete</button></div>` +
+    btn('Done', `petDone('${key}')`) +
+    '<div class="sec">Or pick one</div>' + ideas.map((n) => btn(n, `petSet('${key}','${n}');petDone('${key}')`, 'sv-outline')).join('') +
+    `<div class="note">${note}</div>`);
+}
+const DESIGN_IDEAS = ['Beach House', 'Party Pad', 'Cozy', 'Minimal', 'Neon', 'Family Home', 'Bachelor Pad', 'Vice Classic'];
+const CAR_IDEAS = ['Daily', 'Weekend', 'Getaway', 'Beach Car', 'Track Toy', 'Showpiece', 'Old Faithful', 'Spare', 'Road Trip', 'Sunday', 'Work', 'Night Rider'];
 VIEWS.pets = function (h) {
-  if (!PL) { page('宠物', '<div class="empty">正在打开宠物店…</div>'); loadPets(); return; }
+  if (!PL) { page('Pets', '<div class="empty">Opening the pet shop…</div>'); loadPets(); return; }
   const mine = C.pets || [];
   const photo = (m) => APP.photos + m + '.jpg';
   if (h[0] === 'name') {  // name/<buy|pet>/<model|i>
     const key = h[1] + ':' + h[2];
     if (PET_DRAFT[key] === undefined) PET_DRAFT[key] = h[1] === 'pet' ? ((mine.find((y) => String(y.i) === h[2]) || {}).n || '') : '';
-    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-    let b = `<div class="hero-name" id="pet-name" style="font-size:28px;font-weight:700;text-align:center;margin:8px 0 4px">${esc(PET_DRAFT[key] || '—')}</div>` +
-      `<input id="pet-type" maxlength="16" value="${esc(PET_DRAFT[key] || '')}" placeholder="输入英文名字（键盘）" style="width:100%;font-size:18px;padding:8px;margin-bottom:8px" oninput="petSet('${key}', this.value)">` +
-      '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">' +
-      letters.map((c) => `<button class="sv-outline" style="padding:8px 0;font-size:18px" onclick="petKey('${key}','${c}')">${c}</button>`).join('') +
-      `<button class="sv-outline" style="padding:8px 0;font-size:14px" onclick="petKey('${key}','_')">空格</button>` +
-      `<button class="sv-outline" style="padding:8px 0;font-size:14px;grid-column:span 2" onclick="petKey('${key}','<')">⌫ 删除</button></div>` +
-      btn('完成', `petDone('${key}')`) +
-      '<div class="sec">或从预设中选择</div>' + PET_IDEAS.map((n) => btn(n, `petSet('${key}','${n}');petDone('${key}')`, 'sv-outline')).join('') +
-      '<div class="note">仅支持英文字母、数字、空格与连字符；留空将自动随机取名。</div>';
-    return page('宠物取名', b);
+    return namePage(key, PET_IDEAS, 'Leave it empty and a name is picked for you.');
   }
   // Coats (v1.21): each kind's own looks, as pictures. A photo that isn't there falls back to its number.
   const coats = (m, n, on, href) => tiles([...Array(n).keys()].map((k) => tile({ href: href(k), act: `event.preventDefault(); picked = '${href(k)}'; location.replace(picked)`,
-    photo: photo(m + '.' + k), title: '毛色 ' + (k + 1), mark: String(k + 1), bare: true, on: k === on })), 'swatches');
+    photo: photo(m + '.' + k), title: 'Coat ' + (k + 1), mark: String(k + 1), bare: true, on: k === on })), 'swatches');
   if (h[0] === 'groom') {  // groom/<i>/<coat>
     const x = mine.find((y) => String(y.i) === h[1]), k = x && PL.find((y) => y.m === x.m);
-    if (!k) return page('已失效', '');
+    if (!k) return page('Gone', '');
     const on = h[2] === undefined ? Math.max(0, x.o) : Number(h[2]);
-    return page('宠物美容', hero(photo(x.m + '.' + on), x.n, photo(x.m)) + `<div class="price">毛色 ${on + 1}</div>` +
-      (on === x.o ? '<div class="note">' + esc(x.n) + ' 当前正是此毛色。</div>' : btn('更换此毛色 · $120', `confirm2(this, () => ask('pets','coat','${x.i}:${on}','正在前往美容店'), '再次点击确认付款')`)) +
-      `<div class="sec">${k.o} 种毛色</div>` + coats(x.m, k.o, on, (c) => `#groom/${x.i}/${c}`), bank());
+    return page('Groomer', hero(photo(x.m + '.' + on), x.n, photo(x.m)) + `<div class="price">Coat ${on + 1}</div>` +
+      (on === x.o ? '<div class="note">What ' + esc(x.n) + ' has now.</div>' : btn('Get this coat · $120', `confirm2(this, () => ask('pets','coat','${x.i}:${on}','Off to the groomer'), 'Press again to pay')`)) +
+      `<div class="sec">${k.o} coats</div>` + coats(x.m, k.o, on, (c) => `#groom/${x.i}/${c}`), bank());
   }
   if (h[0] === 'move') {  // move/<i>: any home of yours
     const x = mine.find((y) => String(y.i) === h[1]);
-    if (!x) return page('已失效', '');
-    return page('为 ' + x.n + ' 搬家', (C.petHomes || []).filter((y) => y[1] !== x.h).map((y) => btn(y[1], `askBack('pets','moveto','${x.i}:${esc(y[0])}','正在搬家')`, 'sv-outline')).join('') ||
-      '<div class="empty">你没有其他可供宠物居住的房产。</div>', x.h ? '当前居住：' + x.h : '');
+    if (!x) return page('Gone', '');
+    return page('Move ' + x.n, (C.petHomes || []).filter((y) => y[1] !== x.h).map((y) => btn(y[1], `askBack('pets','moveto','${x.i}:${esc(y[0])}','Moving')`, 'sv-outline')).join('') ||
+      '<div class="empty">You have no other home a pet can live in.</div>', x.h ? 'Lives at ' + x.h : '');
   }
   if (h[0] === 'pet') {
     const x = mine.find((y) => String(y.i) === h[1]);
-    if (!x) return page('已失效', '');
+    if (!x) return page('Gone', '');
     const kind = PL.find((y) => y.m === x.m) || {};
     let b = hero(photo(kind.o > 1 && x.o >= 0 ? x.m + '.' + x.o : x.m), x.n, photo(x.m)) + `<div class="line">${esc(x.k)}</div>` +
-      `<div class="price">${x.a ? '正跟随你' : '在 ' + esc(x.h)}</div>` +
-      (x.f ? '<div class="note">会协助你参与战斗，且不会受伤。</div>' : '');
-    b += x.a ? (x.h ? btn('送 ' + x.n + ' 回家', `ask('pets','home','${x.i}','正在送回家')`) : '<div class="note">还没有房产：买下房产后，' + esc(x.n) + ' 就会住在那里。</div>')
-             : btn('叫 ' + x.n + ' 过来', `ask('pets','along','${x.i}','正在呼唤')`);
-    if (C.inHome && C.inHome !== x.h) b += btn('搬到 ' + C.inHome, `ask('pets','movehere','${x.i}','正在搬家')`, 'sv-outline');
-    if (kind.o > 1) b += row('#groom/' + x.i, '毛色外观', x.o >= 0 ? `${x.o + 1} / ${kind.o}` : `${kind.o} 种可选`);
-    if ((C.petHomes || []).some((y) => y[1] !== x.h)) b += row('#move/' + x.i, '搬到其他房产', '');
-    b += btn('给 ' + x.n + ' 改名', `PET_DRAFT['pet:${x.i}']=undefined;location.hash='#name/pet/${x.i}'`, 'sv-outline');
-    b += btn('送养', `confirm2(this, () => ask('pets','rehome','${x.i}','正在送养'), '再次点击确认送养')`, 'sv-destructive');
-    b += '<div class="note">靠近宠物按 E / 十字键右可抚摸它；长按可让它回家或随你同行（最多同时带 3 只）。</div>';
+      `<div class="price">${x.a ? 'With you' : 'At ' + esc(x.h)}</div>` +
+      (x.f ? '<div class="note">Joins your fights. It can\'t get hurt.</div>' : '');
+    b += x.a ? (x.h ? btn('Send ' + x.n + ' home', `ask('pets','home','${x.i}','Sending home')`) : '<div class="note">No home yet: buy one and ' + esc(x.n) + ' lives there.</div>')
+             : btn('Bring ' + x.n + ' to me', `ask('pets','along','${x.i}','Calling')`);
+    if (C.inHome && C.inHome !== x.h) b += btn('Live in ' + C.inHome, `ask('pets','movehere','${x.i}','Moving')`, 'sv-outline');
+    if (kind.o > 1) b += row('#groom/' + x.i, 'Coat', x.o >= 0 ? `${x.o + 1} of ${kind.o}` : kind.o + ' to choose from');
+    if ((C.petHomes || []).some((y) => y[1] !== x.h)) b += row('#move/' + x.i, 'Move to Another Home', '');
+    b += btn('Rename ' + x.n, `PET_DRAFT['pet:${x.i}']=undefined;location.hash='#name/pet/${x.i}'`, 'sv-outline');
+    b += btn('Give away', `confirm2(this, () => ask('pets','rehome','${x.i}','Giving away'), 'Press again to give away')`, 'sv-destructive');
+    b += '<div class="note">Near your pet, E / D-pad right pets it. Hold to send it home, or to take it with you (three at a time).</div>';
     return page(x.n, b, bank());
   }
   if (h[0] === 'mine') {
-    return page('我的宠物', mine.map((x) => card({ href: '#pet/' + x.i, photo: photo(x.m), title: x.n, price: x.a ? '正跟随你' : '在 ' + x.h, line: x.k })).join('') ||
-      none('你的宠物都会显示在这里：可改名、送回家或带在身边。', '逛逛宠物店'), `共 ${mine.length} 只宠物`);
+    return page('My Pets', mine.map((x) => card({ href: '#pet/' + x.i, photo: photo(x.m), title: x.n, price: x.a ? 'With you' : 'At ' + x.h, line: x.k })).join('') ||
+      none('Your pets are listed here: name them, send them home or bring them along.', 'See the Pet Shop'), `${mine.length} pet${mine.length === 1 ? '' : 's'}`);
   }
   if (h[0] === 'kind') {
     const x = PL.find((y) => y.m === h[1]);
-    if (!x) return page('已失效', '');
+    if (!x) return page('Gone', '');
     const named = PET_DRAFT['buy:' + x.m] || '', coat = x.o > 1 ? Number(h[2] || 0) : '';
-    return page(x.n, hero(photo(x.o > 1 ? x.m + '.' + coat : x.m), x.n, photo(x.m)) + `<div class="line">${esc(tr(PET_CAT_ZH, x.c))}</div><div class="price">${money(x.p)}</div>` +
-      btn(named ? '名字：' + named : '取个名字', `location.hash='#name/buy/${x.m}'`, 'sv-outline') +
-      btn('购买 · ' + money(x.p), `confirm2(this, () => { ask('pets','buy','${x.m}:' + (PET_DRAFT['buy:${x.m}'] || '') + ':${coat}','正在购买'); PET_DRAFT['buy:${x.m}'] = ''; }, '再次点击确认购买')`) +
-      (x.o > 1 ? `<div class="sec">${x.o} 种毛色</div>` + coats(x.m, x.o, coat, (c) => `#kind/${x.m}/${c}`) : '') +
-      `<div class="note">${x.f ? '会在战斗中站在你这边协助作战。' : ''}它不会受伤，也不会走丢。` +
-      (C.inHome ? `它将住在 ${esc(C.inHome)}，现在就会跟随你。` : '它现在就会跟随你，并在你买下第一处房产后入住。') + '</div>', bank());
+    return page(x.n, hero(photo(x.o > 1 ? x.m + '.' + coat : x.m), x.n, photo(x.m)) + `<div class="line">${esc(x.c)}</div><div class="price">${money(x.p)}</div>` +
+      btn(named ? 'Name: ' + named : 'Choose a name', `location.hash='#name/buy/${x.m}'`, 'sv-outline') +
+      btn('Buy · ' + money(x.p), `confirm2(this, () => { ask('pets','buy','${x.m}:' + (PET_DRAFT['buy:${x.m}'] || '') + ':${coat}','Buying'); PET_DRAFT['buy:${x.m}'] = ''; }, 'Press again to buy')`) +
+      (x.o > 1 ? `<div class="sec">${x.o} coats</div>` + coats(x.m, x.o, coat, (c) => `#kind/${x.m}/${c}`) : '') +
+      `<div class="note">${x.f ? 'Joins your fights on your side. ' : ''}It can't get hurt, and it never runs off. ` +
+      (C.inHome ? `It lives at ${esc(C.inHome)}, and comes with you now.` : 'It comes with you now, and lives in your first home.') + '</div>', bank());
   }
   if (h[0] === 'cat') {
     const list = PL.filter((x) => x.c === h[1]).sort((a, b) => a.p - b.p || a.n.localeCompare(b.n));
-    return page(tr(PET_CAT_ZH, h[1]), list.map((x) => card({ href: '#kind/' + x.m, photo: photo(x.m), title: x.n, price: money(x.p), line: x.f ? '可协助战斗' : '' })).join(''), `共 ${list.length} 种在售 · ${bank()}`);
+    return page(h[1], list.map((x) => card({ href: '#kind/' + x.m, photo: photo(x.m), title: x.n, price: money(x.p), line: x.f ? 'Joins your fights' : '' })).join(''), `${list.length} for sale · ${bank()}`);
   }
   const cats = groups(PL, 'c');
-  const catOrder = [...PET_CATS.filter((k) => cats.has(k)), ...[...cats.keys()].filter((k) => !PET_CATS.includes(k))];
-  page('宠物', row('#mine', '我的宠物', mine.length) + '<div class="sec">宠物商店</div>' +
-    catOrder.map((k) => row('#cat/' + encodeURIComponent(k), tr(PET_CAT_ZH, k), cats.get(k).length)).join('') +
-    '<div class="note">宠物由杰森与露西娅共同拥有，可住在家中，也可随你同行、同乘车辆，且永不受伤。</div>', bank());
+  page('Pets', row('#mine', 'My Pets', mine.length) + '<div class="sec">Pet Shop</div>' +
+    PET_CATS.filter((k) => cats.has(k)).map((k) => row('#cat/' + encodeURIComponent(k), k, cats.get(k).length)).join('') +
+    '<div class="note">Pets belong to Jason and Lucia both. One lives in a home of yours, or follows you, rides in your car, and never gets hurt.</div>', bank());
 };
 
 // Selling: press twice.
@@ -997,8 +1102,8 @@ function confirm2(el, fn, text) {
   const was = el.textContent;
   el.dataset.armed = String(Date.now());
   // What comes after the button's first "·" (the price) stays; a button without one says only the new text.
-  const price = was.replace(/^(Sell for |出售\s*(?:·\s*)?)/, '· ').split('· ').slice(1).join('· ');
-  el.textContent = (text || '再次点击确认出售') + (price ? ' · ' + price : '');
+  const price = was.replace(/^Sell for /, '· ').split('· ').slice(1).join('· ') || (was.match(/\$[\d.,]*\d/) || [''])[0];  // ("Für $1,200 verkaufen")
+  el.textContent = (text || 'Press again to sell') + (price ? ' · ' + price : '');
   setTimeout(() => { delete el.dataset.armed; el.textContent = was; }, 6000);
 }
 

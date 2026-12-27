@@ -16,10 +16,10 @@ namespace {
 enum Need { Food, Sleep, Hygiene, Fun, kNeeds };
 struct Info { const char* key; const char* label; double hours; const char* low; };
 const Info kInfo[kNeeds] = {  // hours: how many of the game's hours from full to empty (an hour is two real minutes)
-    {"food", "饮食", 30, "肚子饿了。回家用冰箱或炉灶吃点东西吧。"},
-    {"sleep", "睡眠", 40, "有点困了。回家找张床睡一觉吧。"},
-    {"hygiene", "卫生", 48, "该洗漱一下了。回家冲个澡或泡个澡吧。"},
-    {"fun", "娱乐", 48, "有点无聊了。回家健健身、撸撸宠物或坐下来歇会儿吧。"},
+    {"food", "Food", 30, "Getting hungry. A fridge or a stove at home sorts that out."},
+    {"sleep", "Sleep", 40, "Getting tired. A night in a bed at home sorts that out."},
+    {"hygiene", "Hygiene", 48, "Time to freshen up. A shower or a bath at home sorts that out."},
+    {"fun", "Fun", 48, "Getting bored. Work out, pet your pet or put your feet up at home."},
 };
 constexpr double kLow = 20, kAgain = 50, kGreat = 70, kStart = 80;
 constexpr double kReminderGap = 600;  // real seconds between two reminders
@@ -95,16 +95,16 @@ double mean(const Lead& l) {
 }
 const char* feeling(const Lead& l) {
     const double m = mean(l);
-    return m >= kGreat ? "你感觉棒极了" : m >= 45 ? "你感觉还不错" : m >= 25 ? "你需要好好休整一下" : "你已经精疲力竭了";
+    return m >= kGreat ? "You feel great" : m >= 45 ? "You feel fine" : m >= 25 ? "You could use some looking after" : "You're worn out";
 }
 std::string all(const Lead& l) {
     std::string s;
-    for (int i = 0; i < kNeeds; ++i) s += util::fmt("%s%s %d%%", i ? "，" : "", kInfo[i].label, percent(l.v[i]));
+    for (int i = 0; i < kNeeds; ++i) s += util::fmt("%s%s %d%%", i ? ", " : "", kInfo[i].label, percent(l.v[i]));
     return s;
 }
 int needOf(const std::string& kind) {  // the need a thing at home is mostly for
     if (kind == "fridge" || kind == "stove") return Food;
-    if (kind == "bed") return Sleep;
+    if (kind == "bed" || kind == "coffee") return Sleep;
     if (kind == "sink" || kind == "shower" || kind == "bath") return Hygiene;
     if (kind == "treadmill" || kind == "benchpress" || kind == "bike" || kind == "dumbbell") return Fun;
     return -1;
@@ -127,7 +127,7 @@ std::string tag(const std::string& kind) {
 // what the mirror says
 std::string line() {
     const Lead* l = lead();
-    return l ? std::string(feeling(*l)) + "。" + all(*l) : "";
+    return l ? std::string(feeling(*l)) + ". " + all(*l) : "";
 }
 // one of the things at home was used; what to say about it, ". Food 85%", or ""
 std::string used(const std::string& kind, bool held) {
@@ -137,13 +137,14 @@ std::string used(const std::string& kind, bool held) {
     countTime(whoNow(), *l);  // what it took is behind you before it does you good
     if (kind == "fridge") change(*l, Food, held ? 35 : 15);
     else if (kind == "stove") change(*l, Food, 100), change(*l, Fun, 5);
+    else if (kind == "coffee") { if (l->v[Sleep] < 60) change(*l, Sleep, std::min(15.0, 60.0 - l->v[Sleep])); }  // (it wakes you up, it isn't a night in bed)
     else if (kind == "sink") change(*l, Hygiene, 30);
     else if (kind == "shower") change(*l, Hygiene, 100);
     else if (kind == "bath") change(*l, Hygiene, 100), change(*l, Fun, 15);
     else change(*l, Fun, 25), change(*l, Hygiene, -15), change(*l, Sleep, -5);
     save();
     util::log("needs: %s: %s", kind.c_str(), all(*l).c_str());
-    return util::fmt("。%s %d%%", kInfo[n].label, percent(l->v[n]));
+    return util::fmt(". %s %d%%", kInfo[n].label, percent(l->v[n]));
 }
 // slept through that many of the game's hours: the rest runs at half speed meanwhile
 std::string slept(int hours, bool night) {
@@ -155,7 +156,7 @@ std::string slept(int hours, bool night) {
     g_clock = -1;  // counting starts again at the next look, when the clock shows the morning
     save();
     util::log("needs: slept %d hours: %s", hours, all(*l).c_str());
-    return util::fmt("。睡眠 %d%%", percent(l->v[Sleep]));
+    return util::fmt(". Sleep %d%%", percent(l->v[Sleep]));
 }
 void fun(int by) {
     if (Lead* l = lead()) change(*l, Fun, by);
