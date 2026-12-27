@@ -2,6 +2,17 @@
 
 Each version's zips are on the [Releases](../../releases) page. Updating keeps your homes, furniture, cars and garages: they live in files the release doesn't have.
 
+## v1.22.1: buying works again beside other mods
+
+### Fixed
+
+- **"Your money can't be read", and nothing could be bought.** Vice Living checks the game's money code before it touches it. When another mod had hooked that code, the check took it for a different version of the game and refused every purchase, with a number like `02EB6CA0` in the message. It now works together with such a mod. If the code really is changed, the message shows what was found there, which helps in a bug report. (#27, #28)
+
+### Also
+
+- Tested with VISE 1.1.0.
+- The installer's note about larp-more-better 0.9 is up to date: VISE 1.0.1 can't show phone apps there, and VISE 1.1.0 says it can.
+
 ## v1.22: Street Style, Salon & Tattoos, real clothes stores and gates that open
 
 ### New: clothes, hair and tattoos

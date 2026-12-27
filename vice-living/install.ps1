@@ -179,7 +179,7 @@ $testedLmb = '0.8.1'   # larp-more-better: homes, phone apps and menus tried in 
 $runnerNames = @{ 'tequila.exe' = 'Tequila'; 'clancy.exe' = 'Clancy'; 'yotikz.exe' = 'Yotikz'; 'victory-suspect.exe' = 'Suspect'; 'darner.exe' = 'Darner'; 'victory-amd.exe' = 'VIctory-Bogdy' }
 $testedOther = @{ '14bb0a596745887d' = '0.7.1' }
 $testedList = 'Tequila 0.7.1'
-$testedVise = '0.6.0', '0.8.0', '0.9.5', '0.9.8', '0.9.9', '0.9.10', '1.0.1'
+$testedVise = '0.6.0', '0.8.0', '0.9.5', '0.9.8', '0.9.9', '0.9.10', '1.0.1', '1.1.0'
 $notes = @(); $runnerIs = ''; $viseIs = ''
 $exe = $programs | ForEach-Object { Join-Path $Runner $_ } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if ($exe) {
@@ -194,7 +194,7 @@ if ($exe) {
     elseif (-not $core -and -not $otherVer -and $lmb -notin @($testedLmb)) { $notes += "We haven't played with this runner yet ($runnerIs). It will most likely work. If it doesn't, post the report: that's how it gets on the list. Tested: VODKA $(($testedVodka.Values | Sort-Object) -join ', '), larp-more-better $(@($testedLmb) -join ', ')$(-join ($testedList | ForEach-Object { ", $_" }))." }
 }
 # larp-more-better 0.9 (26 Dec 2026) is built differently: larp.exe stands in the main folder with larp_runtime.dll beside it, and only a VISE
-# beside them is loaded, not one in bin\ (their issue 1051). VISE 1.0.1 can't put apps on the phone there (VISE's issue 535).
+# beside them is loaded, not one in bin\ (their issue 1051). VISE 1.0.1 can't put apps on the phone there (VISE's issue 535); 1.1.0 says it supports 0.9.1.
 $lmb09 = Test-Path -LiteralPath (Join-Path $Runner 'larp_runtime.dll')
 if ($lmb09) {
     $lmbIs = try { [string](Get-Content -LiteralPath (Join-Path $Runner 'release-manifest.json') -Raw -EA Stop | ConvertFrom-Json).version } catch { '' }
@@ -204,7 +204,9 @@ if ($lmb09) {
         $todo = @($todo | Where-Object { $_ -notlike 'There is no mod loader here yet*' })
         $todo += "VISE is in bin\, but $runnerIs only loads it from the folder larp.exe is in. Get VISE from its own page, drop this folder onto its Install-VISE.cmd, then run this installer again."
     }
-    $notes += "On larp-more-better 0.9 players report that VISE 1.0.1 can't show any mod's phone apps yet, so you won't see Vice Living's either. Version 0.8.1 works. When a VISE newer than 1.0.1 is out, try that."
+    $vNow = try { [version](([string](Get-Content -LiteralPath (Join-Path $Runner 'vise-bundle.json') -Raw -EA Stop | ConvertFrom-Json).version) -replace '[^0-9.].*$', '') } catch { $null }
+    if ($vNow -and $vNow -ge [version]'1.1.0') { $notes += "VISE $vNow says it supports larp-more-better 0.9.1. We haven't played on it yet. If the phone shows no apps there, version 0.8.1 works." }
+    else { $notes += "On larp-more-better 0.9, VISE 1.0.1 and older can't show any mod's phone apps, so you won't see Vice Living's either. VISE 1.1.0 says it can. We haven't tried that yet; larp-more-better 0.8.1 works." }
 }
 $cfgFile = @((Join-Path $Runner 'launcher-config.json'), $(if ($env:APPDATA) { Join-Path $env:APPDATA 'app.skuza.vodka\launcher-config.json' })) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
 if ($cfgFile -and (Test-Path -LiteralPath (Join-Path $Runner 'vodka-launcher.exe'))) {

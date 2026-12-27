@@ -209,6 +209,31 @@ bool peek(uint64_t p, void* out, size_t n) {
     return true;
 }
 
+// Does this function start with the bytes recorded for it? Another mod may have put its own jump there (a hook): the build is checked
+// exactly before this, so it's still the same function, and calling it goes through that mod as the game's own calls do (Vice Living,
+// 26 Dec 2026, issues #27 and #28: "your money can't be read").
+bool known(const Sig& s) {
+    uint8_t now[12] = {};
+    const uint64_t at = g_base + s.rva;
+    if (!peek(at, now, 12)) return false;
+    if (memcmp(now, s.b, 12) == 0) return true;
+    uint64_t to = 0;
+    int32_t rel = 0;
+    if (now[0] == 0xE9) memcpy(&rel, now + 1, 4), to = at + 5 + int64_t(rel);                                   // jmp rel32
+    else if (now[0] == 0xEB) to = at + 2 + int64_t(int8_t(now[1]));                                               // jmp rel8, to a longer one beside it
+    else if (now[0] == 0xFF && now[1] == 0x25) { memcpy(&rel, now + 2, 4); if (!peek(at + 6 + int64_t(rel), &to, 8)) to = 0; }  // jmp [address]
+    else if (now[0] == 0x48 && now[1] == 0xB8 && now[10] == 0xFF && now[11] == 0xE0) memcpy(&to, now + 2, 8);  // mov rax, address; jmp rax
+    else if (now[0] == 0x49 && (now[1] == 0xBA || now[1] == 0xBB) && now[10] == 0x41 && now[11] == 0xFF) memcpy(&to, now + 2, 8);  // the same with r10, r11
+    uint8_t there = 0;
+    if (!to || !peek(to, &there, 1)) return false;
+    static uint32_t said[32] = {};
+    for (uint32_t& r : said) {
+        if (r == s.rva) break;
+        if (!r) { r = s.rva; util::log("wallet: another mod has hooked the game's code at %08X: used through it", s.rva); break; }
+    }
+    return true;
+}
+
 // Is this the build the addresses are for, and does every function start with the bytes recorded for it?
 bool check() {
     // Not usable is looked at again every few seconds (Vice Living, 26 Dec 2026): on some runners the game's code isn't all there yet
@@ -234,9 +259,10 @@ bool check() {
         return false;
     }
     for (const Sig& s : kSigs) {
-        uint8_t now[12] = {};
-        if (!peek(g_base + s.rva, now, 12) || memcmp(now, s.b, 12) != 0) {
-            g_why = util::fmt("the game's code at %08X isn't the expected one", s.rva);
+        if (!known(s)) {
+            uint8_t b[8] = {};
+            peek(g_base + s.rva, b, 8);
+            g_why = util::fmt("another mod changed the game's money code at %08X (%02X%02X%02X%02X%02X%02X%02X%02X)", s.rva, b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]);
             return false;
         }
     }
@@ -631,8 +657,7 @@ bool creditSupported(std::string* why) {
     if (!g_payState) {
         g_payState = 1;
         for (const Sig& s : kPaySigs) {
-            uint8_t now[12] = {};
-            if (!peek(g_base + s.rva, now, 12) || memcmp(now, s.b, 12) != 0) {
+            if (!known(s)) {
                 util::log("wallet: paying a character is off: the bytes at RVA %08X don't match", s.rva);
                 g_payState = -1;
                 break;
@@ -845,8 +870,7 @@ bool ownItem(const Ped& story, uint32_t item, const uint64_t scriptGuid[2], uint
     if (g_faulted) { *why = text(Result::Faulted); return false; }
     if (!creditSupported(why)) return false;
     for (const Sig& s : kOwnSigs) {
-        uint8_t now[12] = {};
-        if (!peek(g_base + s.rva, now, 12) || memcmp(now, s.b, 12) != 0) { *why = util::fmt("the bytes at RVA %08X don't match", s.rva); return false; }
+        if (!known(s)) { *why = util::fmt("the bytes at RVA %08X don't match", s.rva); return false; }
     }
     if (!item || !slot || !(container[0] | container[1])) { *why = "no item, slot or container"; return false; }
     Purse p;
@@ -886,8 +910,7 @@ bool bankCreditSupported(std::string* why) {
     if (!s_state) {
         s_state = 1;
         for (const Sig& s : kBankPaySigs) {
-            uint8_t now[12] = {};
-            if (!peek(g_base + s.rva, now, 12) || memcmp(now, s.b, 12) != 0) {
+            if (!known(s)) {
                 util::log("wallet: paying into BuckMe is off: the bytes at RVA %08X don't match", s.rva);
                 s_state = -1;
                 break;
@@ -970,8 +993,7 @@ bool debitSupported(std::string* why) {
     if (!s_state) {
         s_state = 1;
         for (const Sig& s : kDebitSigs) {
-            uint8_t now[12] = {};
-            if (!peek(g_base + s.rva, now, 12) || memcmp(now, s.b, 12) != 0) {
+            if (!known(s)) {
                 util::log("wallet: taking money out is off: the bytes at RVA %08X don't match", s.rva);
                 s_state = -1;
                 break;

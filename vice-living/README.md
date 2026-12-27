@@ -117,12 +117,12 @@ You don't need phone-kit. If you have it for other mods, leave it: the two run s
 | VODKA (no longer made since December 24) | 0.7.7, 0.8.1 |
 | [larp-more-better](https://github.com/larp-more-better/larp-more-better) | 0.8.1 (homes, the phone apps and menus; not our whole test) |
 | Tequila | 0.7.1 (Vice Living loads and runs; on our PC it's slower and stutters more than the two above) |
-| VISE | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9, 0.9.10, 1.0.1 |
+| VISE | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9, 0.9.10, 1.0.1, 1.1.0 |
 
 Others will most likely work. The installer says so when yours isn't on the list.
 
 - **On larp-more-better 0.8,** drop its main folder onto Install.cmd. VISE belongs in its `bin` folder, beside `larp.exe`.
-- **larp-more-better 0.9 (December 26): stay on 0.8.1 for now.** Players report that VISE 1.0.1 can't show the phone apps of any mod there yet, and Vice Living is played from the phone. That's for a newer VISE to fix. Other than in 0.8, VISE goes into the main folder there, next to `larp.exe`.
+- **larp-more-better 0.9:** VISE 1.0.1 can't show the phone apps of any mod there, and Vice Living is played from the phone. VISE 1.1.0 says it supports 0.9.1. We haven't tried that yet; 0.8.1 works. Other than in 0.8, VISE goes into the main folder there, next to `larp.exe`.
 - **Coroq and VIctory-Bogdy for NVIDIA cards** load VISE from a folder of VISE's own (its Kelvaroq package), which you add in their Mods tab. Drop that folder onto Install.cmd, not the runner's. We haven't played with these two yet.
 - **Don't mix VODKA versions in one folder.** Unpack a new one into a new, empty folder. The installer warns you when `vodka.exe` and its launcher are different versions.
 - **Skip VISE 0.9.0.** Other mods have trouble with it.

@@ -40,12 +40,12 @@ Rather copy the files yourself? See [By hand](vice-living/README.md#by-hand) in 
 | | Tested |
 |---|---|
 | **A runner** that loads `.asi` mods, such as VODKA | VODKA 0.7.7 and 0.8.1; homes, apps and menus also on larp-more-better 0.8.1 |
-| **[VISE](https://github.com/letilav0/VISE)** 0.6 or newer, for the phone apps | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9, 0.9.10 and 1.0.1 |
+| **[VISE](https://github.com/letilav0/VISE)** 0.6 or newer, for the phone apps | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9, 0.9.10, 1.0.1 and 1.1.0 |
 | **ViceHook** in `mods\`, only with VISE 0.6 or 0.7 (newer ones bring their own) | 0.3.2 (Kerosene's), 0.14.2 and 0.29.2 |
 | **Microsoft Edge WebView2**, which draws the apps | built into Windows 10 and 11 |
 
 - **Don't mix VODKA versions in one folder.** Unpack a new one into a new, empty folder, then run Install.cmd on it: it offers to bring your things along.
-- **On larp-more-better, stay on 0.8.1 for now.** Players report that VISE 1.0.1 can't show any mod's phone apps on its 0.9 yet.
+- **On larp-more-better 0.9,** VISE 1.0.1 can't show any mod's phone apps. VISE 1.1.0 says it supports 0.9.1; we haven't tried that yet, and 0.8.1 works.
 - **Skip VISE 0.9.0.** Other mods have trouble with it.
 - **One ViceHook is enough.** With VISE 0.9.0 to 0.9.8, a second one in `mods\` can crash the game at the start.
 
@@ -93,6 +93,7 @@ About 40 seconds after the game starts, Vice Living checks its own setup and put
 | **The game doesn't start, or closes at the start** | Start it once without mods, to see whether the runner itself works. Then look at the notes under [What you need](#what-you-need). |
 | **No apps on the phone** | Press **Down** past the last row of the home screen. With VISE 0.6 to 0.8, use the **Next Page** tile. Not there either: run Install.cmd again, it says what's missing. |
 | **"ViceLiving.asi isn't running"** | The mod is in the folder nothing loads. Restart the game once: it moves itself to the right one. |
+| **"Your money can't be read"** | Update to v1.22.1: another mod had hooked the game's money code, and Vice Living took it for another version of the game. |
 | **An app stays dark** | WebView2 is missing, or an antivirus stopped `ViceLivingPhone.exe`. Allow it there, then press the app again. |
 | **A gamepad does nothing in the apps** | Update to v1.20 or newer, which reads PlayStation, Switch and Xbox pads itself. Still nothing? Open an issue with your pad's name and how it's connected. |
 | **My homes or cars are gone** | The last days are in `Documents\Vice Living\backup`. Copy a day's files into the `ViceLiving` folder with the game closed. |
