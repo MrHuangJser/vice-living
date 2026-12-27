@@ -255,7 +255,7 @@ function market(area) {  // "Prices here: 8% above usual, up 2% this week"
     `${wk ? `, ${wk > 0 ? 'up' : 'down'} ${Math.abs(wk)}% in a week` : ''}</div>`;
 }
 function loanBtn(kind, act, x, id) {  // a fifth now, the rest a day at a time
-  if (!x.down || (eco().loans || []).length >= 3) return '';
+  if (!x.down || (eco().loans || []).filter((l) => !resting(l.id)).length >= 3) return '';
   return btn(`Buy with a loan · ${money(x.down)} now · ${money(x.daily)} a day`, `confirm2(this, () => ask('${kind}','${act}',${id},'Buying with a loan'), 'Press again to borrow')`, 'sv-outline');
 }
 function owesLine(kind, x) {
@@ -292,9 +292,9 @@ function booksView(h) {
     // Paying extra keeps the days and lowers each day's payment.
     const extra = (l) => [10000, 50000, 250000].filter((n) => n < l.left).slice(-2).map((n) =>
       btn('Pay extra \u00b7 ' + money(n), `confirm2(this, () => ask('eco','payextra',${arg(l, n)},'Paying extra'), 'Press again to pay')`, 'sv-outline')).join('');
-    b += loans.map((l) => `<div class="sec">${esc(l.name)}</div><div class="line">${money(l.left)} left · ${money(l.daily)} a day · ${days(l.days)}</div>` +
+    b += loans.map((l) => `<div class="sec">${esc(l.name)}</div><div class="line">${money(l.left)} left · ${money(l.daily)} a day · ${days(l.days)}${resting(l.id) ? ' · rests during your career' : ''}</div>` +
       btn('Pay it off · ' + money(l.left), `confirm2(this, () => ask('eco','payoff',${arg(l)},'Paying it off'), 'Press again to pay')`, 'sv-outline') + extra(l)).join('');
-    b += `<div class="note">${!e.canLoan ? 'New loans are switched off in economy.ini.' : loans.length >= 3 ? 'Three loans is the most you can have.' :
+    b += `<div class="note">${!e.canLoan ? 'New loans are switched off in economy.ini.' : loans.filter((l) => !resting(l.id)).length >= 3 ? 'Three loans is the most you can have.' :
       'Homes and businesses can be bought with a fifth down: "Buy with a loan" is on their page. Three loans at most.'}</div>`;
     return page('Loans', b, bank());
   }
@@ -313,7 +313,7 @@ function booksView(h) {
     [0, 1, 2].filter((k) => k !== e.mode).map((k) => `<div class="note">${MODES[k][1]}</div>` +
       btn('Switch to ' + MODES[k][0], `confirm2(this, () => ask('eco','mode${k}','','Changing the economy'), 'Press again to switch')`, 'sv-outline')).join('') +
     '<div class="sec">Fresh Start</div>' + (e.fresh
-      ? `<div class="note">You're living on what you earn. ${e.aside > 0 ? money(e.aside) + ' is put aside for you' : 'You had nothing to put aside'}${C.savings > 0 ? ', and your savings wait too' : ''}. Ending it brings all of it back; the economy and needs stay as they are.</div>` +
+      ? `<div class="note">You're living on what you earn. ${e.aside > 0 ? money(e.aside) + ' is put aside for you' : 'You had nothing to put aside'}${C.waits > 0 ? ', and your savings wait too' : ''}. Ending it brings all of it back, and the economy and needs are as you had them.</div>` +
         btn(e.aside > 0 ? 'Take My Money Back' : 'End the Fresh Start', `confirm2(this, () => ask('eco','freshend','','Getting it'), 'Press again to end it')`, 'sv-outline')
       : `<div class="note">Start over with $500, a hard economy and needs on. The rest of your cash and BuckMe is put aside, and you can take it back any time. Until then your savings${C.leonida >= 0 ? ' and your bank account' : ''} can't be spent in these apps. What you own stays yours.</div>` +
         btn('Start Fresh', `confirm2(this, () => ask('eco','fresh','','Putting your money aside'), 'Press again to start')`, 'sv-outline')));
@@ -483,15 +483,15 @@ const rvOf = (car) => car.key === C.rvKey && !car.in ? (C.homes || []).find((h) 
 const homePhoto = (x) => x.rv ? '/cars/' + x.rv + '.jpg' : APP.photos + x.id + '.jpg';  // (the motorhome: the Journey itself)
 function homeCard(x) {
   return card({ href: '#home/' + x.id, photo: homePhoto(x), title: x.name,
-    price: x.owned ? (x.rented ? 'Yours · Rented, ' + money(x.rent) + ' a day' : 'Yours') : money(x.price), line: `${x.kind}, ${x.rooms} room${x.rooms === 1 ? '' : 's'}, ${x.m2} m² · ${x.area}` });
+    price: x.owned ? (resting(x.id) ? 'Yours · Rests during your career' : x.rented ? 'Yours · Rented, ' + money(x.rent) + ' a day' : 'Yours') : money(x.price), line: `${x.kind}, ${x.rooms} room${x.rooms === 1 ? '' : 's'}, ${x.m2} m² · ${x.area}` });
 }
 function bizCard(x) {
   return card({ href: '#place/' + x.id, photo: APP.photos + x.id + '.jpg', title: x.name,
-    price: x.owned ? 'Yours · ' + money(x.income) + ' a day' + (x.shift ? ' · On shift' : x.run ? ' · Run under way' : x.boost ? ` · Stock ${x.stock}%` : ' · Out of stock') : money(x.price), line: `${x.cat} · ${x.area}` });
+    price: x.rests ? 'Yours · Rests during your career' : x.owned ? 'Yours · ' + money(x.income) + ' a day' + (x.shift ? ' · On shift' : x.run ? ' · Run under way' : x.boost ? ` · Stock ${x.stock}%` : ' · Out of stock') : money(x.price) + (x.crane ? ' · Crane\'s' : ''), line: `${x.cat} · ${x.area}` });
 }
 function garageCard(x) {
   return card({ href: '#gar/' + x.id, photo: APP.photos + x.id + '.jpg', title: x.name,
-    price: x.owned ? `Yours · ${x.cars.length} of ${x.spaces}` : x.home ? 'With the home' : money(x.price), line: `Garage, ${x.spaces} space${x.spaces === 1 ? '' : 's'} · ${x.area}` });
+    price: x.owned ? (resting(x.id) ? 'Yours · Rests during your career' : `Yours · ${x.cars.length} of ${x.spaces}`) : x.home ? 'With the home' : money(x.price), line: `Garage, ${x.spaces} space${x.spaces === 1 ? '' : 's'} · ${x.area}` });
 }
 // Garages (2026-12-17): the house garages nothing in the game uses. Bought here; used at their door (E / D-pad right).
 function garagesView(h) {
@@ -508,7 +508,7 @@ function garagesView(h) {
         (x.cars.length ? '<div class="sec">Kept Here</div>' + x.cars.map((c) => `<div class="line">${esc(c)}</div>`).join('') : '') +
         btn('Go There', `ask('garages','go',${id},'Going there')`) +
         (x.home ? `<div class="note">It goes with ${esc(x.with)}: it's sold with the home, and any cars in it come back to your car list.</div>`
-        : x.cars.length ? '<div class="note">Take your cars out before selling it.</div>'
+        : resting(x.id) ? RESTS : x.cars.length ? '<div class="note">Take your cars out before selling it.</div>'
           : btn('Sell for ' + money(x.sells), `confirm2(this, () => ask('garages','sell',${id},'Selling'))`, 'sv-destructive')) +
         '<div class="note">Drive up to its door and press E / D-pad right to park. On foot at the door, E takes a car out; hold E for the next one.</div>';
     } else if (x.home) {
@@ -568,7 +568,9 @@ const VIEWS = {
          <div class="line">${esc(x.area)}${x.rv ? '' : ', ' + esc(x.region)}</div>`;
       const gar = (C.garages || []).filter((g) => g.home === x.id);
       if (gar.length) b += gar.map((g) => `<a class="line" href="#gar/${encodeURIComponent(g.id)}">With a ${g.spaces}-car garage${g.owned && g.cars.length ? ` · ${g.cars.length} parked` : ''} ›</a>`).join('');
-      if (x.owned) {
+      if (x.owned && resting(x.id)) {
+        b += '<div class="price">Yours</div>' + RESTS + (x.rented ? '' : (C.inHome === x.name ? '' : btn('Go Home', `ask('homes','enter',${id},'Going home')`)) + btn('Go Outside', `ask('homes','go',${id},'Going outside')`, C.inHome === x.name ? '' : 'sv-outline'));
+      } else if (x.owned) {
         b += `<div class="price">Yours${x.repair < 100 ? ` · ${x.repair}% repaired` : ''}${x.rented ? ' · Rented out' : ''}</div>` + (x.rv ? '<div class="note">Park it, get out and go in at its side door. What you put in it comes along.</div>' : market(x.area)) + owesLine('home', x) +
           (eco().mode && !x.story && !x.rv && x.repair >= 100 ? `<div class="line">${x.extra ? `Furnished: ${money(x.extra)} a day more rent` : 'Furniture you put in it raises the rent'}</div>` : '');
         if (x.gas) b += '<div class="note"><b>Full of poison gas:</b> this is the game\'s Fumigation House, and it was a mistake to sell it. Sell it and you get back all you paid.</div>';
@@ -704,7 +706,7 @@ const VIEWS = {
         btn('Bring It Here', `ask('garage','bring','${car}','Bringing it')`, kept || x.near || x.far ? 'sv-outline' : '') +
         btn('Name It', `PET_DRAFT['car:${car}']=undefined;location.hash='#name/' + encodeURIComponent('${car}')`, 'sv-outline') +
         (!x.papers && x.papersFee > 0 ? btn('Get Papers · ' + money(x.papersFee), `confirm2(this, () => ask('garage','papers','${car}','Getting papers'), 'Press again to pay')`, 'sv-outline') : '') +
-        btn('Sell · ' + money(x.sells), `confirm2(this, () => ask('garage','sell','${x.i}:${x.key}','Selling'), 'Press again to sell')`, 'sv-outline') +
+        (x.rests ? RESTS : btn('Sell · ' + money(x.sells), `confirm2(this, () => ask('garage','sell','${x.i}:${x.key}','Selling'), 'Press again to sell')`, 'sv-outline')) +
         `<div class="note">${x.near ? '' : 'Get in it or stand beside it for its Mod Shop. '}${x.kind === 1 ? 'Bring It Here puts it on open water near you. ' : ''}` +
         `${x.flip ? (x.broken.length ? `A project car: fix what's broken and it sells for ${money(x.flip)}.` : 'All fixed up, and worth its money.') : x.papers === 2 ? 'Registered with the state, so it has papers. It sells for 10% of its price, $100,000 at most.' : x.papers ? 'Sells for 60% of what you paid, or a little more if you got it cheap.' : 'Taken off the street, no papers: it counts as stolen, and sells for 10% of its price, $100,000 at most.' + (x.papersFee > 0 ? ' Papers make it legally yours.' : '')}</div>`, bank());
     }
@@ -819,7 +821,8 @@ const VIEWS = {
       const id = JSON.stringify(x.id).replace(/"/g, '&quot;');
       let b = hero(APP.photos + x.id + '.jpg', x.name) + `<div class="line">${esc(x.cat)} · ${esc(x.area)}</div>` +
         `<div class="price">${x.owned ? 'Yours' : money(x.price)}</div><div class="note">Makes about ${money(x.income)} an in-game day, at midnight, into BuckMe${eco().mode ? ', after its running costs. Weekends and luck move it' : ''}.</div>` + market(x.area);
-      if (x.owned) {
+      if (x.owned && x.rests) b += RESTS;
+      else if (x.owned) {
         if (x.trouble) b += `<div class="price owed">Trouble!</div><div class="note">Somebody is making trouble here. Get there before the time is up and tell them to leave (E or D-pad right beside them).</div>`;
         if (x.costs) b += `<div class="line">Takes ${money(x.takes)} · costs ${money(x.costs)} a day</div>`;
         b += owesLine('biz', x);
@@ -844,6 +847,7 @@ const VIEWS = {
         if (x.up) b += btn('Upgrade · ' + money(x.up) + ' · +20%', `confirm2(this, () => ask('biz','upgrade',${id},'Upgrading'), 'Press again to upgrade')`, 'sv-outline');
         b += btn('Sell for ' + money(x.sells || 0), `confirm2(this, () => ask('biz','sell',${id},'Selling'))`, 'sv-destructive');
       } else {
+        if (x.crane) b += `<div class="note">Crane's place: ${x.crane}% of what it's worth. Send Crane's people away from its door and it gets cheaper.</div>`;
         b += btn('Buy · ' + money(x.price), `confirm2(this, () => ask('biz','buy',${id},'Buying'), 'Press again to buy')`) + loanBtn('biz', 'loan', x, id) + btn('Go There', `ask('biz','go',${id},'Going there')`, 'sv-outline') +
           btn(x.map ? 'Take Off the Map' : 'Show on the Map', `ask('biz','map',${id},'Marking')`, 'sv-outline');
       }
@@ -974,6 +978,118 @@ VIEWS.boutique = function (h) {
     (done.length ? '<div class="sec">Salon &amp; Tattoos</div>' + done.map(([w, n]) => row('#salon/' + w, LEAD[w] + "'s Salon", n)).join('') : '') +
     (seen.length ? '<div class="sec">Street Style</div>' + seen.map(([w, n]) => row('#street/' + w, LEAD[w] + "'s Street Style", n)).join('') : '') +
     '<div class="note">Every piece of the game\'s wardrobe, the ones no store sells too. Bought pieces go straight into the wardrobe of the lead you play.</div>', playing + ' · ' + bank());
+};
+
+// ---- Career (v1.24): from $500 to the whole city, a chapter at a time ----
+// Started from nothing (v1.24): what you had before rests until the career ends
+const resting = (id) => !!C.career && (C.career.rests || []).includes(id);
+const RESTS = '<div class="note">It rests during your career: no income, no costs, and it isn\'t for sale. End the career and it\'s as it was.</div>';
+const goalNow = (g) => (g.s === 2 ? 'Skipped' : g.s === 1 ? 'Done' : g.of <= 1 ? 'To do' : g.m ? `${money(g.n)} of ${money(g.of)}` : `${g.n} of ${g.of}`);
+const steps = (at, of) => `<div class="steps" aria-label="chapter ${Math.min(at, of)} of ${of}">${[...Array(of).keys()].map((k) => `<i class="${k + 1 < at ? 'done' : k + 1 === at ? 'now' : ''}"></i>`).join('')}</div>`;
+const said = (who, text) => `<div class="said"><b>${esc(who)}</b><p>${esc(text)}</p></div>`;
+const bar = (name, right, part, cls) => `<div class="stock ${cls || ''}"><div class="line sum"><span>${name}</span><b>${right}</b></div><i><b style="width:${Math.max(0, Math.min(100, Math.round(part * 100)))}%"></b></i></div>`;
+function workView(k) {  // a shift for somebody else
+  if (k.shift) return page('Your Shift', said('Now', k.shift) + '<div class="note">It\'s marked on the map. Three orders make a shift.</div>' +
+    btn('Stop working', `confirm2(this, () => ask('career','quit','x','Stopping'), 'Press again to stop')`, 'sv-outline'));
+  return page('Find Work', '<div class="note">They need somebody for deliveries today: three orders in your own car, and a tip when you\'re quick.</div>' +
+    ((k.work || []).map((w) => `<div class="sec">${esc(w[2])}</div><div class="line"><b>${esc(w[1])}</b> · about ${money(w[3])} an order</div>` + btn('Work here', `ask('career','work',${attrId(w[0])},'Asking')`)).join('') ||
+      '<div class="empty">Nobody near you needs help today.</div>') + btn('Look around here', `ask('career','jobs','x','Looking')`, 'sv-outline'), bank());
+}
+VIEWS.career = function (h) {
+  const k = C.career || {};
+  if (!k.on) {
+    const own = (C.homes || []).some((x) => x.owned) || (C.biz || []).some((x) => x.owned);
+    return page('Career', steps(0, k.of || 8) + '<div class="price">From $500 to the whole city</div>' +
+      '<div class="line">Eight chapters: a motel room, a wreck to fix, a home, a business, and somebody who wants yours. Every chapter pays. You can stop any time and keep all of it.</div>' +
+      '<div class="sec">Start with what you have</div><div class="note">Your money, homes and businesses stay as they are, and what you own already counts.</div>' +
+      btn('Start My Career', `ask('career','start','have','Starting')`, own ? '' : 'sv-outline') +
+      '<div class="sec">Start from nothing</div><div class="note">$500 and your clothes. Your money is put aside and what you own rests: it earns nothing, costs nothing and can\'t be sold. All of it comes back when you end the career.</div>' +
+      btn('Start From Nothing', `confirm2(this, () => ask('career','start','nothing','Putting your money aside'), 'Press again to start')`, own ? 'sv-outline' : ''), bank());
+  }
+  const goals = k.goals || [], crane = k.crane || [];
+  if (h[0] === 'work') return workView(k);
+  if (h[0] === 'goal') {
+    const g = goals.find((x) => x.id === h[1]);
+    if (!g) return page('Done', '<div class="empty">That chapter is over.</div>');
+    return page(g.t, `<div class="price">${goalNow(g)}</div>` + (g.of > 1 && !g.s ? bar('So far', Math.round(100 * g.n / g.of) + '%', g.n / g.of) : '') + `<div class="line">${esc(g.h)}</div>` +
+      (g.id === 'work' && !g.s ? row('#work', 'Find Work', k.shift ? 'On a shift' : '') : '') +
+      (!g.s ? btn('Skip this goal', `confirm2(this, () => askBack('career','skip',${attrId(g.id)},'Skipping'), 'Press again: its share of the pay is gone')`, 'sv-outline') : ''), `Chapter ${k.ch}`);
+  }
+  if (h[0] === 'crane') {
+    return page('Crane', '<div class="note">Crane\'s places cost more than they\'re worth as long as Crane\'s people stand at the door. Send them away: the price drops each time, once a day per place. They\'re marked on the map, and for sale in the Businesses app.</div>' +
+      crane.map((c) => { const x = (C.biz || []).find((y) => y.id === c[0]) || {}; return `<div class="sec">${esc(x.area || '')}</div>` +
+        (c[2] ? `<div class="line"><b>${esc(x.name || '')}</b> · ${c[2] === 1 ? 'yours now' : 'gone'}</div>` : `<div class="line sum"><b>${esc(x.name || '')}</b><span>${money(x.price || 0)}</span></div><div class="note">${c[1]}% of its price · ${c[3] ? 'three of Crane\'s people at the door' : 'nobody at the door today'}</div>`); }).join(''),
+      `${crane.filter((c) => c[2]).length} of ${crane.length} taken`);
+  }
+  if (h[0] === 'story') {
+    return page('The Story So Far', (k.story || []).map((s, i) => `<div class="line sum"><span>${i + 1}. ${i + 1 > k.ch ? '…' : esc(s[0])}</span><b>${i + 1 < k.ch ? (s[2] ? 'Day ' + s[2] : 'Done') : i + 1 === k.ch ? 'Now' : ''}</b></div>`).join('') +
+      '<div class="sec">Stop the career</div><div class="note">' + (k.fresh ? 'The money you put aside comes back, and what you owned before works again. ' : '') + 'You keep everything you got.</div>' +
+      btn('End My Career', `confirm2(this, () => askBack('career','stop','x','Ending it'), 'Press again to end it')`, 'sv-destructive'));
+  }
+  const over = k.ch > k.of;
+  return page(over ? 'The Whole City' : k.title, steps(k.ch, k.of) + said('Marisol', k.say || '') +
+    (over ? '' : `<div class="sec">To do · pays ${money(k.pay)}</div>` + goals.map((g) => `<a class="row goal${g.s ? ' done' : ''}" href="#goal/${g.id}"><span class="tick">${g.s === 1 ? '✓' : ''}</span><span class="grow">${esc(g.t)}</span><span class="r">${g.s || g.of > 1 ? goalNow(g) : ''}</span><span class="chev">›</span></a>`).join('')) +
+    '<div class="sec">More</div>' + row('#work', 'Find Work', k.shift ? 'On a shift' : '') +
+    (crane.length ? row('#crane', 'Crane', crane.some((c) => !c[2]) ? `${crane.filter((c) => !c[2]).length} places left` : 'Gone') : '') +
+    row('#story', 'The Story So Far', ''), (over ? '' : `Chapter ${k.ch} of ${k.of} · `) + money(Math.max(0, C.cash || 0) + Math.max(0, C.bank || 0) + Math.max(0, C.leonida || 0)));
+};
+
+// ---- Underworld (v1.24): hideouts, cars to order, protection ----
+VIEWS.crime = function (h) {
+  const k = C.crime || {}, all = k.places || [], mine = all.filter((x) => x.own), shops = k.shops || [], late = shops.filter((x) => x[4]);
+  const hideRow = (x) => row('#hide/' + x.id, x.name, x.own ? (x.stock ? money(x.stock) + ' ready' : 'Yours') : x.area);
+  if (h[0] === 'hide') {
+    const x = all.find((y) => y.id === h[1]);
+    if (!x) return page('Gone', '');
+    const id = attrId(x.id);
+    let b = `<div class="line">${esc(x.kind)} · ${esc(x.area)}${x.crew === 'Independent' ? '' : ' · ' + esc(x.crew)}</div>`;
+    if (x.own) {
+      b += bar('Product', `${money(x.stock)} of ${money(x.full)}`, x.stock / x.full, x.stock >= x.full ? 'low' : '') +
+        `<div class="note">It makes ${money(x.day)} a day, and four days' worth fits in it.</div>`;
+      b += k.run ? said('The goods', k.run) + btn('Throw the goods away', `confirm2(this, () => ask('crime','stoprun','x','Stopping'), 'Press again: the goods are lost')`, 'sv-outline')
+        : x.stock ? btn('Take it to a buyer · ' + money(x.stock), `ask('crime','sell',${id},'Finding a buyer')`) + btn('Send somebody · ' + money(x.stock * 0.6), `ask('crime','send',${id},'Sending somebody')`, 'sv-outline') : '';
+      b += btn(x.map ? 'Take It Off the Map' : 'Show on the Map', `ask('crime','map',${id},'Marking it')`, 'sv-outline') +
+        btn('Give it up · ' + money(x.setup / 2), `confirm2(this, () => askBack('crime','drop',${id},'Giving it up'), 'Press again to give it up')`, 'sv-destructive');
+    } else {
+      b += `<div class="price">${money(x.setup)} to run it</div><div class="line">Makes ${money(x.day)} a day</div><div class="note">${esc(x.about)}</div>` +
+        (x.clear ? '<div class="note">Nobody is left there today. It\'s yours if you pay for it before midnight, while you\'re there.</div>'
+          : '<div class="note">Go there and clear out the people who run it, then take it over: in the middle of the place, or from this page. Bring something to shoot with.</div>') +
+        btn(x.map ? 'Take It Off the Map' : 'Show on the Map', `ask('crime','map',${id},'Marking it')`, x.clear ? 'sv-outline' : '') +
+        (x.clear ? btn('Take It Over · ' + money(x.setup), `confirm2(this, () => ask('crime','take',${id},'Looking around'), 'Press again to pay')`) : '');
+    }
+    return page(x.name, b, bank());
+  }
+  if (h[0] === 'crew') {
+    const list = all.filter((x) => x.crew === h[1]);
+    return page(h[1], list.map(hideRow).join(''), `${list.length} hideouts`);
+  }
+  if (h[0] === 'hideouts') {
+    return page('Hideouts', (mine.length ? '<div class="sec">Yours</div>' + mine.map(hideRow).join('') : '<div class="note">Every gang in Leonida has places where the money is made. Clear one out and it can make money for you.</div>') +
+      '<div class="sec">Who runs the rest</div>' + [...groups(all, 'crew')].map(([c, v]) => row('#crew/' + encodeURIComponent(c), c, `${v.filter((x) => x.own).length} of ${v.length}`)).join(''), bank());
+  }
+  if (h[0] === 'cars') {
+    return page('Car Orders', '<div class="note">Three cars that somebody wants today. Take one off the street, anywhere, and leave it at the garage on the map. No dents: a battered one brings half.</div>' +
+      (k.car ? said('The car', k.car) : '') +
+      ((k.orders || []).map((o) => `<div class="line sum"><span><b>${esc(o[0])}</b>${o[1] ? '<br><small>Seen in ' + esc(o[1]) + '</small>' : ''}</span><b>${o[3] === 1 ? 'Sold' : o[3] === 2 ? 'On its way' : money(o[2])}</b></div>`).join('') ||
+        '<div class="empty">Nobody has asked for a car yet. Drive around for a while: buyers want what they see on the street.</div>') +
+      '<div class="note">New ones come every day at midnight.</div>', bank());
+  }
+  if (h[0] === 'shops') {
+    return page('Protection', (shops.length ? '<div class="sec">They pay you</div>' + shops.map((s) => `<div class="line sum"><b>${esc(s[1])}</b><span>${s[4] ? 'Hasn\'t paid' : money(s[3]) + ' a night'}</span></div><div class="note">${esc(s[2])}</div>` +
+        (s[4] ? btn(k.visit === s[0] ? 'They\'re waiting: it\'s on the map' : 'Pay them a visit', `ask('crime','late',${attrId(s[0])},'Marking it')`) : btn('Leave them alone', `confirm2(this, () => ask('crime','leave',${attrId(s[0])},'Letting them go'), 'Press again to let them go')`, 'sv-outline'))).join('')
+      : '<div class="note">A shop pays you every night, and nobody else bothers it. You talk to the owner yourself, at the door. A gun on show helps, and some still say no.</div>') +
+      (shops.length < (k.most || 6) ? '<div class="sec">Shops near you</div>' + (k.near || []).map((s) => `<div class="line sum"><b>${esc(s[1])}</b><span>${money(s[3])} a night</span></div>` +
+        btn(k.visit === s[0] ? 'On the map: go there' : 'Offer protection', `ask('crime','offer',${attrId(s[0])},'Marking it')`, 'sv-outline')).join('') + btn('Look around here', `ask('crime','look','x','Looking')`) : ''),
+      `${shops.length} of ${k.most || 6} · ${money(k.night || 0)} a night`);
+  }
+  const heat = k.heat || 0, open = (k.orders || []).filter((o) => o[3] !== 1).length, ready = mine.reduce((n, x) => n + x.stock, 0);
+  return page('Underworld', bar('Heat', heat < 20 ? 'Quiet' : heat < 50 ? 'They ask questions' : heat < 80 ? 'They watch you' : 'They\'re coming', heat / 100, heat < 20 ? '' : heat < 50 ? 'low' : 'hot') +
+    (k.run ? said('The goods', k.run) : '') + (k.car ? said('The car', k.car) : '') +
+    row('#hideouts', 'Hideouts', mine.length ? (ready ? money(ready) + ' ready' : `${mine.length} yours`) : 'None yet') +
+    row('#cars', 'Car Orders', open ? `${open} open` : (k.orders || []).length ? 'All sold' : '') +
+    row('#shops', 'Protection', late.length ? `${late.length} hasn\'t paid` : shops.length ? money(k.night) + ' a night' : 'None yet') +
+    (heat >= 20 ? '<div class="sec">The police</div><div class="note">They can raid a hideout of yours at midnight. Every quiet day helps.</div>' + btn('Make it go away · ' + money(k.bribe), `confirm2(this, () => ask('crime','bribe','x','Making a call'), 'Press again to pay')`, 'sv-outline')
+      : '<div class="note">Everything here is against the law. The more you do, the hotter it gets.</div>'), bank());
 };
 
 // ---- Pets (2026-12-20): animals for your homes, shared by Jason and Lucia ----

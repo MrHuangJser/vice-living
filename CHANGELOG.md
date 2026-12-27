@@ -2,6 +2,35 @@
 
 Each version's zips are on the [Releases](../../releases) page. Updating keeps your homes, furniture, cars and garages: they live in files the release doesn't have.
 
+## v1.24: a career and an underworld
+
+Two new apps on the phone. **Career** turns everything the mod has into a story, from a bag and $500 to the whole city. **Underworld** makes money the other way, with the gang hideouts, gangs and street cars the game already has.
+
+### New: Career
+
+- **Eight chapters.** A motel room, a wreck to fix, a first home, a first business, and then somebody who wants what you have. Three or four goals each, and they are things you do in the other apps anyway. Every chapter pays, from $1,500 to $150,000, and any goal can be skipped.
+- **Start with what you have, or from nothing.** From nothing means $500 and your clothes. Your money is put aside, and what you own rests: no income, no bills, no loan payments, not for sale. End the career whenever you like and all of it is as it was, on top of what you got on the way.
+- **Find Work.** Deliver for somebody else's shop before you have your own: three orders to customers' doors, with a tip when you're quick.
+- **Crane, a rival.** Owns four places near yours and asks too much for them. Three of Crane's people stand at each door. Tell them to leave (E), and they go or it's a fight. Every time they're gone, the place gets cheaper, until you can take it over. Crane sends people to your places as well.
+
+### New: Underworld
+
+- **Hideouts.** The game's own 35 gang hideouts can be yours. Clear one out, press E in the middle of it, and it makes product every night. Take it to a buyer who waits for you in person, for the full price, or send somebody for 60%.
+- **Car Orders.** Three cars a day that somebody wants, picked from what has been driving around you. Steal one, lose the police, leave it at the garage on the map.
+- **Protection.** Up to six shops pay you every night. You talk to the owner at the door, and they agree or they don't. Now and then one doesn't pay, and you go back for double.
+- **Heat.** Every job adds some, every night takes some off. Too much, and the police raid one of your hideouts at midnight. A call to the station makes it go away, for money.
+
+### Better
+
+- **Fresh Start gives everything back.** Ending it also brings back the economy and the needs setting you had. What BuckMe had no room for during a fresh start can be spent now.
+- **Two more languages.** Simplified Chinese (简体中文), translated by **Feng-hua-A**, and Turkish (Türkçe), a machine translation to start with. That makes seven, and the new apps speak all of them. Vice Living follows the language of your Windows; **Language**, at the bottom of Real Estate, changes it.
+
+### Fixed
+
+- **Delivery shifts** counted one delivery too few when they ended with the last order.
+- **Troublemakers at a business** could stand on a parked car or in the road. They now wait beside the road when there's room, and **Go There** takes you there too.
+- **In the other languages,** the price news, low and high prices and rents, and homes with cars in the garage were half English.
+
 ## v1.23: ready-made homes, animations at home, staff and four more languages
 
 ### New: at home

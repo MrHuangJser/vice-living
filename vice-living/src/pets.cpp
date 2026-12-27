@@ -10,6 +10,7 @@
 // Pets never die and don't flee: they're invincible, their health is topped up, and they ignore the game's fear events.
 // A pet that fights (pets.txt says which: the bigger dogs and the bull) goes for whoever fights you. A ped with a gun that
 // fights a pet is turned on you instead (if it's fighting you too) or stopped, so only fists and melee are turned on a pet.
+#include "career.h"
 #include "kerosene.h"
 #include "parts.h"
 #include "engine.h"
@@ -491,6 +492,7 @@ void buy(int k, const std::string& named, int coat) {
         g_pets.push_back(p);
         save();
         util::log("pets: bought %s (%s) for %d, home %s", p.name.c_str(), kind.model.c_str(), kind.price, p.home.c_str());
+        career::did("pet");
         if (p.along) util::notify("%s the %s is yours (%s, %s): here they come", p.name.c_str(), kind.label.c_str(), homes::moneyText(kind.price).c_str(), how.c_str());
         else util::notify("%s the %s is yours (%s, %s): waiting at %s", p.name.c_str(), kind.label.c_str(), homes::moneyText(kind.price).c_str(), how.c_str(),
                           homes::homeLabel(p.home).c_str());

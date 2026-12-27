@@ -384,7 +384,7 @@ elseif (-not $vise) {
     Copy-Checked (Join-Path $here 'scripts\vl_map_homes.png') (Join-Path $Runner 'scripts\vl_map_homes.png')
     Copy-Checked (Join-Path $here 'scripts\vice_living_phone.luau') (Join-Path $Runner 'scripts\vice_living_phone.luau')
     $n = (Get-ChildItem -LiteralPath (Join-Path $mods 'ViceLiving\phone') -Recurse -File -Include *.jpg -EA SilentlyContinue).Count
-    Say "  phone apps: Real Estate, Cars, Furniture, Businesses, Rearrange House, Boutique, Pets ($n photos)" 'Green'
+    Say "  phone apps: Real Estate, Cars, Furniture, Businesses, Rearrange House, Boutique, Pets, Career, Underworld ($n photos)" 'Green'
     # What the apps need: VISE 0.6, its script plugin, and Microsoft's WebView2 (part of Windows 11; some Windows 10 PCs lack it)
     try { $viseVersion = [string](Get-Content -LiteralPath (Join-Path $Runner 'vise-bundle.json') -Raw -EA Stop | ConvertFrom-Json).version } catch { $viseVersion = '' }
     $v = $null
@@ -516,4 +516,5 @@ Say 'Done. Start the game and open the phone (D-pad up or the Up arrow). The app
 if ($note) { Say $note 'Green' }
 foreach ($t in $notes) { Say "Good to know: $t" 'Yellow' }
 Say "Something wrong in game? Post $reportFile in an issue: https://github.com/pictoe/vice-living/issues"
+Say "Like it? A star at https://github.com/pictoe/vice-living helps other players find it." 'Cyan'
 Wait-Close

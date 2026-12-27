@@ -42,7 +42,7 @@ namespace garage { bool workFrame(double now); void workUse(bool tap, bool hold)
 namespace garages { bool frame(double now); void use(bool tap, bool hold); void homeSold(const std::string& homeId); std::string mapMarks(); std::string yoursWithin(const Vector3& p, float r); bool onDrive(const Vector3& p); }  // garages.cpp: at your garage's door
 
 namespace economy {  // economy.cpp: prices that move, bills, tenants, loans
-bool freshOn();
+bool freshOn(); int64_t savings();
 int mode(); void setMode(int m); int dateNumber(); bool tenantsOn(); bool loansOn(); int billsPercent(); int chance(int n);
 int64_t priceNow(const std::string& district, int64_t base); int homePrices(); int homeSale(); std::string marketText(const std::string& district);
 int64_t downPayment(int64_t price); int loanDays(const std::string& kind); int64_t loanDaily(const std::string& kind, int64_t price);
@@ -56,11 +56,13 @@ namespace phone { bool tripWaiting(); }  // phone.cpp: Look Inside / Go There wa
 namespace pets { struct PetSpot { Vector3 at; Entity e; int index; std::string label, tap, hold; }; std::vector<PetSpot> spots(); void useSpot(int index, bool hold); bool isPet(const Entity& e); }  // pets.cpp
 namespace doors { bool stuckDoor(const Vector3& me, Vector3* at); void tick(double now); bool bizDoorSpot(const Vector3& me, Vector3* at, std::string* label, std::string* tap, std::string* hold, int* place); void toggleBiz(int place); }
 namespace biz { void shiftToggle(int i); bool deliverySpot(const Vector3& me, Vector3* at, std::string* label, std::string* tap); void deliver(); }  // businesses.cpp: delivery shifts
+#include "career.h"
+#include "crime.h"
 namespace biz { bool atYourPlace(const Vector3& p); bool ownedNear(const Vector3& p, float r); std::string mapMarks(); }
 namespace vehicles { int kindOf(uint64_t key); bool spotOrRoad(uint64_t key, Vector3* pos, float* heading); }  // vehspot.cpp: 0 road, 1 boat, 2 helicopter, 3 plane
 namespace homes { bool ownedNear(const Vector3& p, float r); std::string cantAfford(int64_t price); }  // below
 namespace needs { bool on(); void set(bool to); std::string tag(const std::string& kind); std::string line(); std::string used(const std::string& kind, bool held); std::string slept(int hours, bool night); }  // needs.cpp
-namespace trouble { bool isThem(const Entity& e); bool spot(const Vector3& me, Vector3* at, std::string* label); void tellThem(); }  // trouble.cpp
+namespace trouble { bool isThem(const Entity& e); bool spot(const Vector3& me, Vector3* at, std::string* label, std::string* tap); void tellThem(); }  // trouble.cpp
 namespace crew { bool isThem(const Entity& e); bool spot(const Vector3& me, Vector3* at, std::string* label, std::string* tap, int* who); void talk(int i); }  // crew.cpp: your staff by the door
 namespace party { bool isGuest(const Entity& e); std::string start(const std::string& id, const std::string& label); std::string stop(); std::string hereId(); std::string endingId(); }  // party.cpp: house parties
 namespace biz { int64_t held(); void hold(int64_t amount); int64_t takeHeld(int64_t most); }  // businesses.cpp: your savings, what BuckMe had no room for
@@ -914,8 +916,8 @@ bool pay(int64_t price, std::string* how) {
         // Neither covers it alone: your savings first, then cash, BuckMe and the linked bank account (v1.19; before, cash and
         // BuckMe never added up: $8,000 and $5,000 couldn't buy a $10,000 thing). BuckMe keeps $1, as Leonida Account does: at $0 the game
         // drops the account, and that mod's deposits fail until an ATM deposit (tried 2026-12-19).
-        const bool fresh = economy::freshOn();  // (v1.22) savings and the bank account wait until a fresh start is over
-        const int64_t s = fresh ? 0 : std::min(price, biz::held()), c = std::min(price - s, std::max<int64_t>(0, game ? cash : cash - 1));
+        const bool fresh = economy::freshOn();  // (v1.22) savings and the bank account wait until a fresh start is over (not what BuckMe was too full for since)
+        const int64_t s = std::min(price, economy::savings()), c = std::min(price - s, std::max<int64_t>(0, game ? cash : cash - 1));
         const int64_t b = std::min(price - s - c, std::max<int64_t>(0, bank - 1)), rest = price - s - c - b;
         const bool linked = !fresh && bank::linked();
         if (rest > 0 && (!linked || (bank::balance() >= 0 && bank::balance() < rest))) {
@@ -988,7 +990,7 @@ std::string refund(int64_t amount) {
     if (amount <= 0) return "to BuckMe";
     const int64_t got = intoBuckMe(amount), rest = amount - got;
     if (rest <= 0) return "to BuckMe";
-    const bool linked = bank::linked();
+    const bool linked = bank::linked() && !economy::freshOn();  // (v1.24: on a fresh start that account waits)
     if (linked) bank::add(rest, "Vice Living");  // what the bank doesn't book now it keeps and tries again
     else biz::hold(rest);
     util::log("homes: BuckMe took %lld of %lld, %lld to %s", (long long)got, (long long)amount, (long long)rest, linked ? "the bank" : "savings");
@@ -1023,7 +1025,7 @@ void sendMapSection(double now) {
     std::string all;
     for (const Home& h : g_homes)
         if (h.blip && (h.blipMine || g_ini.geti("map." + h.id, 0) == 1)) all += labels::mark(h.blip, labels::house());  // and one for sale you put on the map (#13)
-    all += garages::mapMarks() + biz::mapMarks();
+    all += garages::mapMarks() + biz::mapMarks() + crime::mapMarks();
     const std::string mine = ";" + all;  // the rest only gets its name: all homes for sale at once, your parked cars
     for (auto it = labels::names().begin(); it != labels::names().end();) {
         if (!engine::blips::exists(it->first)) { it = labels::names().erase(it); continue; }
@@ -1370,6 +1372,7 @@ void checkIn(int i, int nights) {
         updateBlips(), phone::touch();
         util::log("homes: motel: %s: %d night%s for %lld (%s), %s", h.id.c_str(), nights, nights == 1 ? "" : "s", (long long)price, how.c_str(), stayText(h).c_str());
         util::notify("%s is yours %s (%s, %s)", h.label.c_str(), stayText(h).c_str(), money(price).c_str(), how.c_str());
+        career::did("motel");
     });
 }
 void endStay(int i) {
@@ -1778,6 +1781,7 @@ void buyPiece(const Furn f) {
         saveFurniture();
         util::notify("%s bought (%s, %s). It's in storage: open Rearrange House on the phone to place it", f.label.c_str(), money(f.price).c_str(), how.c_str());
         ui::refresh();
+        career::did("furniture");
     });
 }
 // A flat piece (painting, frame, mirror) hung on the wall in front of you, at about eye height. False: no wall within
@@ -2078,6 +2082,7 @@ void sell(int i) {
     jobs::post("sell home", [i] {
         Home& h = g_homes[size_t(i)];
         if (!owned(h) || h.rv) return;
+        if (career::rests(h.id)) return util::notify("%s", career::restsText().c_str());
         const int64_t furn = furnitureValue(h), back = sellsFor(h);
         // A loan on it is paid off out of the sale and its safe; what they don't cover comes from you, or it can't be sold.
         const int64_t owe = economy::owes("home", h.id), left = back + _atoi64(g_ini.get("safe." + h.id, "0").c_str()) - owe;
@@ -2937,6 +2942,7 @@ void sleepInBed(const Bed b) {
         bool night = false;
         const int mins = sleepMinutes(&night), hours = (mins + 30) / 60;
         CLOCK::ADD_TO_CLOCK_TIME(mins / 60, mins % 60, 0);
+        if (const int here = homeYouAreIn(); here >= 0 && owned(g_homes[size_t(here)]) && !career::rests(g_homes[size_t(here)].id)) career::did("bed");
         const std::string rested = needs::slept(hours, night);  // at once: a look at the clock in between would count these hours as awake
         ENTITY::SET_ENTITY_HEALTH(me, ENTITY::GET_ENTITY_MAX_HEALTH(me, FALSE), Entity{}, FALSE, FALSE);
         PED::_RESTORE_PED_STAMINA(me, 100.f);
@@ -4199,7 +4205,7 @@ void rebuildSpots(double now) {
     if (g_carrying < 0) {  // a door of a business you own (doors.cpp): E locks or unlocks the place
         Vector3 at; std::string label, tap, hold; int place = -1;
         if (doors::bizDoorSpot(me, &at, &label, &tap, &hold, &place)) g_spots.push_back({Use::BizDoor, game::vec(at.x, at.y, me.z), 2.5f, -1, place, label, tap, hold});
-        if (trouble::spot(me, &at, &label)) g_spots.push_back({Use::Trouble, at, 2.6f, -1, 0, label, "Tell them to leave", ""});
+        if (trouble::spot(me, &at, &label, &tap)) g_spots.push_back({Use::Trouble, at, 2.6f, -1, 0, label, tap, ""});
         if (crew::spot(me, &at, &label, &tap, &place)) g_spots.push_back({Use::Crew, game::vec(at.x, at.y, at.z), 2.2f, -1, place, label, tap, ""});  // somebody who works there
         if (doors::stuckDoor(me, &at))
             for (int i = 0; i < int(g_homes.size()); ++i) {
@@ -4209,6 +4215,7 @@ void rebuildSpots(double now) {
                 break;
             }
         if (biz::deliverySpot(me, &at, &label, &tap)) g_spots.push_back({Use::Deliver, at, 5.f, -1, 0, label, tap, ""});  // a delivery shift's customer
+        else if (crime::spot(me, &at, &label, &tap)) g_spots.push_back({Use::Deliver, at, 5.f, -1, 1, label, tap, ""});  // the Underworld's buyer
     }
     if (g_carrying < 0)  // your pets (pets.cpp): E pets one, hold sends it home or takes it along
         for (const pets::PetSpot& ps : pets::spots()) {
@@ -4357,7 +4364,7 @@ void act(const Spot& sp, bool hold) {
         case Use::Partner: livein::use(hold); break;
         case Use::Pet: pets::useSpot(sp.arg, hold); break;  // all of it: in up to your pocket, out up to $20,000
         case Use::BizDoor: if (!hold) doors::toggleBiz(sp.arg); else biz::shiftToggle(sp.arg); break;
-        case Use::Deliver: if (!hold) biz::deliver(); break;
+        case Use::Deliver: if (!hold) sp.arg == 1 ? crime::handOver() : biz::deliver(); break;
         case Use::Crew: if (!hold) crew::talk(sp.arg); break;
         case Use::Trouble: if (!hold) trouble::tellThem(); break;
         case Use::Bed:
@@ -5417,6 +5424,7 @@ void shopBuy() {
         if (!pay(bought.price, &how)) return say(how);
         Piece* const q = pieceNr(bought.nr);
         const std::string line = util::fmt("%s bought for %s (%s)", bought.label.c_str(), money(bought.price).c_str(), how.c_str());
+        career::did("furniture");
         if (!q || !g_on || g_held < 0 || g_held >= int(g_pieces.size()) || &g_pieces[size_t(g_held)] != q) {  // you were taken out of here meanwhile (a death)
             if (q) q->buying = false, saveFurniture();
             else bought.buying = false, bought.stored = true, bought.e = Entity{}, g_pieces.push_back(bought), saveFurniture();
@@ -6975,7 +6983,7 @@ int missionPedsNear(float r, std::string* who = nullptr) {
     const Vector3 at = game::coords(me);
     for (const Ped& p : game::nearbyPeds(r, 40)) {
         if (!game::exists(p) || p == me || ENTITY::IS_ENTITY_DEAD(p) || !ENTITY::IS_ENTITY_A_MISSION_ENTITY(p)) continue;
-        if (game::spawnedByKerosene(p) || pets::isPet(p) || party::isGuest(p) || livein::isThem(p) || crew::isThem(p) || trouble::isThem(p) || p == partnerPed(false)) continue;
+        if (game::spawnedByKerosene(p) || pets::isPet(p) || party::isGuest(p) || livein::isThem(p) || crew::isThem(p) || trouble::isThem(p) || crime::isThem(p) || p == partnerPed(false)) continue;
         ++n;
         if (who) *who += util::fmt("%s%016llX at %.0f m", who->empty() ? "" : ", ", (unsigned long long)game::modelOf(p), game::dist(at, game::coords(p)));
     }
@@ -8754,14 +8762,14 @@ std::string cantAfford(int64_t price) {
     if (game ? cash >= price : cash - price >= 1) return "";
     if (wallet::balances(bal) != wallet::Result::Ok) return "";
     if (game ? bal[1] >= price : bal[1] - price >= 1) return "";
-    const int64_t both = std::max<int64_t>(0, game ? cash : cash - 1) + std::max<int64_t>(0, bal[1] - 1) + (economy::freshOn() ? 0 : biz::held());  // BuckMe keeps $1
+    const int64_t both = std::max<int64_t>(0, game ? cash : cash - 1) + std::max<int64_t>(0, bal[1] - 1) + economy::savings();  // BuckMe keeps $1
     if (both >= price) return "";
     std::string no = util::fmt("Not enough money: %s cash, %s in BuckMe", money(cash).c_str(), money(bal[1]).c_str());
     if (!economy::freshOn() && bank::linked()) {  // pay() takes the rest from the bank account
         if (bank::balance() < 0 || both + bank::balance() >= price) return "";
         no += util::fmt(", %s in the bank", money(bank::balance()).c_str());
     }
-    if (biz::held() > 0 && !economy::freshOn()) no += util::fmt(", %s in savings", money(biz::held()).c_str());
+    if (economy::savings() > 0) no += util::fmt(", %s in savings", money(economy::savings()).c_str());
     return no;
 }
 Ped partnerAround(float within) {
@@ -9026,6 +9034,24 @@ int phoneRealEstate() { return g_phoneRE; }
 int phoneFurniture() { return g_shop; }
 int count() { if (!g_loaded) load(); return int(g_homes.size()); }
 int mine() { if (!g_loaded) load(); return int(std::count_if(g_homes.begin(), g_homes.end(), [](const Home& h) { return yours(h); })); }
+// ---- for career.cpp (v1.24) ----
+void ownedIds(std::vector<std::string>* out) { if (!g_loaded) load(); for (const Home& h : g_homes) if (owned(h)) out->push_back(h.id); }
+int countOwned(int64_t worth) {  // homes of yours that count, worth that much (a motorhome only when any will do)
+    if (!g_loaded) load();
+    return int(std::count_if(g_homes.begin(), g_homes.end(), [&](const Home& h) { return owned(h) && !career::rests(h.id) && (worth <= 0 || (!h.rv && priceOf(h) >= worth)); }));
+}
+std::string gift(const std::string& model) {  // script fiber: a piece into the storage of a home of yours
+    if (!g_loaded) load();
+    int hi = homeYouAreIn();
+    if (hi < 0 || !owned(g_homes[size_t(hi)]))
+        for (hi = int(g_homes.size()) - 1; hi >= 0 && (!owned(g_homes[size_t(hi)]) || rented(g_homes[size_t(hi)])); --hi) {}
+    const auto f = std::find_if(g_furn.begin(), g_furn.end(), [&](const Furn& x) { return x.model == model; });
+    if (hi < 0 || f == g_furn.end()) return "";
+    Piece p;
+    p.home = g_homes[size_t(hi)].id, p.model = f->model, p.label = f->label, p.key = util::modelKey(f->model), p.price = 0, p.stored = true;
+    g_pieces.push_back(p), saveFurniture();
+    return g_homes[size_t(hi)].label;
+}
 bool ownedNear(const Vector3& p, float r) {  // doors.cpp: a home of yours within r m
     for (const Home& h : g_homes) if (yours(h) && game::dist(p, h.origin) < r) return true;
     return false;
@@ -9160,7 +9186,7 @@ void day(int64_t* rent, int64_t* bills, std::vector<std::string>* news) {
     if (!g_loaded) load();
     bool changed = false;
     for (Home& h : g_homes) {
-        if (!owned(h)) continue;
+        if (!owned(h) || career::rests(h.id)) continue;
         if (!rented(h)) { *bills += billsOf(h); continue; }
         if (const int empty = emptyDays(h); empty > 0 && economy::tenantsOn()) {
             g_ini.seti("empty." + h.id, empty - 1), changed = true;

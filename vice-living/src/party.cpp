@@ -3,6 +3,7 @@
 // It ends by itself after about three of the game's hours, and at once when you leave, get into trouble or hit somebody.
 //
 // Everything that takes time is a step in tick(), never a wait there. Only paying and making people run as jobs.
+#include "career.h"
 #include "kerosene.h"
 #include "parts.h"
 #include "built.h"
@@ -289,6 +290,7 @@ std::string start(const std::string& id, const std::string& label) {
         note();
         g_started = util::now(), g_next = g_started + 3, g_fun = g_started + 30, g_gone = 0, g_wanted = 0;
         util::log("party: started at %s (%s)", label.c_str(), how.c_str());
+        career::did("party");
         util::notify("Party at %s (%s, %s): your friends are on their way", label.c_str(), homes::moneyText(kPrice).c_str(), how.c_str());
         phone::touch();
     });

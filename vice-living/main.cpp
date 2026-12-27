@@ -20,6 +20,8 @@ namespace trouble { void tick(double now); std::string lab(const std::string& su
 namespace crew { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // crew.cpp: your staff in person
 namespace party { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // party.cpp: house parties
 namespace economy { std::string lab(const std::string& sub, const std::string& arg); }  // economy.cpp: prices, loans, the books
+namespace career { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // career.cpp: from $500 to the city
+namespace crime { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // crime.cpp: the Underworld app
 namespace welcome { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // welcome.cpp: the first words
 namespace doors { std::string lab(const std::string& sub, const std::string& arg); }  // doors.cpp: the game's own doors
 namespace uiguard { void start(bool on); }  // uiguard.cpp: a hole in the game's own interface code, closed
@@ -54,7 +56,7 @@ void commands() {
         const std::string r = at(0) == "phone" ? phone::lab(at(1), rest) : at(0) == "homes" ? homes::lab(at(1), rest)
                             : at(0) == "garage" ? garage::lab(at(1), rest) : at(0) == "biz" ? biz::lab(at(1), rest)
                             : at(0) == "fit" ? fitting::lab(at(1), rest) : at(0) == "crew" ? crew::lab(at(1), rest) : at(0) == "trouble" ? trouble::lab(at(1), rest) : at(0) == "look" ? getlook::lab(at(1), rest) : at(0) == "live" ? livein::lab(at(1), rest) : at(0) == "part" ? parts::lab(at(1), rest) : at(0) == "face" ? face::lab(at(1), rest) : at(0) == "eco" ? economy::lab(at(1), rest) : at(0) == "story" ? story::lab(at(1), rest) : at(0) == "needs" ? needs::lab(at(1), rest) : at(0) == "party" ? party::lab(at(1), rest) : at(0) == "own" ? own::lab(at(1), rest) : at(0) == "clothes" ? clothes::lab(at(1), rest) : at(0) == "bank" ? bank::lab(at(1), rest) : at(0) == "garages" ? garages::lab(at(1), rest) : at(0) == "pets" ? pets::lab(at(1), rest) : at(0) == "shop" ? modshop::lab(at(1), rest) : at(0) == "doors" ? doors::lab(at(1), rest)
-                            : at(0) == "lang" ? lang::lab(at(1), rest) : at(0) == "welcome" ? welcome::lab(at(1), rest) : "unknown command";
+                            : at(0) == "lang" ? lang::lab(at(1), rest) : at(0) == "welcome" ? welcome::lab(at(1), rest) : at(0) == "career" ? career::lab(at(1), rest) : at(0) == "crime" ? crime::lab(at(1), rest) : "unknown command";
         util::log("command %s: %s", line.c_str(), r.c_str());
     }
 }
@@ -113,6 +115,8 @@ void mainScript() {
         parts::run("phone apps", phone::tick, now);
         parts::run("bank and messages", bank::tick, now);
         parts::run("pets", pets::tick, now);
+        parts::run("career", career::tick, now);
+        parts::run("underworld", crime::tick, now);
         parts::run("first words", welcome::tick, now);
         if (now >= nextCmd) nextCmd = now + 0.25, parts::run("commands", [](double) { commands(); }, now);
         WAIT(0);

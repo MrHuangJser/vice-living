@@ -5,5 +5,7 @@
   { "id": "biz", "label": "Businesses", "icon": "icons/businesses.png", "theme": "violet", "photos": "biz" },
   { "id": "rearrange", "label": "Rearrange House", "icon": "icons/rearrange.png", "theme": "blue", "photos": "designs" },
   { "id": "boutique", "label": "Boutique", "icon": "icons/boutique.png", "theme": "rose", "photos": "clothes" },
-  { "id": "pets", "label": "Pets", "icon": "icons/pets.png", "theme": "yellow", "photos": "pets" }
+  { "id": "pets", "label": "Pets", "icon": "icons/pets.png", "theme": "yellow", "photos": "pets" },
+  { "id": "career", "label": "Career", "icon": "icons/career.png", "theme": "teal", "photos": "none" },
+  { "id": "crime", "label": "Underworld", "icon": "icons/crime.png", "theme": "steel", "photos": "none" }
 ]

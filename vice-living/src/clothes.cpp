@@ -3,6 +3,7 @@
 // (category|item|label|M or F|price; made by character-creator\tools\clothes_data.py from the game's catalog_sp: an
 // item's type gives its category, the body it fits Jason or Lucia). A piece is filed where the game itself would file a
 // purchase (wallet::ownWhereItGoes, reason "purchased"), so it shows in the game's own wardrobe and stays.
+#include "career.h"
 #include "kerosene.h"
 #include "fitting.h"
 #include "getlook.h"
@@ -229,7 +230,7 @@ void buyAll(const std::vector<uint32_t>& ids) {
         }
         if (back) homes::refundTo(back);
         g_mineAt = 0;
-        if (n) fitting::lookBought();
+        if (n) fitting::lookBought(), career::did("clothes", n);
         util::log("clothes: bought a look: %d of %zu pieces for %lld", n, get.size(), (long long)(sum - back));
         util::notify("%d piece%s of that look %s yours (%s, %s)%s", n, n == 1 ? "" : "s", n == 1 ? "is" : "are", homes::moneyText(sum - back).c_str(), how.c_str(),
                      back ? (": " + homes::moneyText(back) + " came back for what the wardrobe wouldn't take").c_str() : "");
@@ -265,6 +266,7 @@ void buy(uint32_t id) {
                                 homes::moneyText(item.price).c_str());
         }
         util::log("clothes: bought %08X %s for %d", item.id, item.label.c_str(), item.price);
+        career::did("clothes");
         if (item.salon) salonKeep(item.who, {item.id}), own::tellCreator(item.id);
         else homes::wardrobeBought(item.who == 'M', item.id);
         g_mineAt = 0;
