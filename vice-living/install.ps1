@@ -174,7 +174,7 @@ if ($Into -eq 'mods' -and -not $hookInMods) {
 # ---- which runner and VISE this is, and whether we have played with them ----
 # Tested by us with the whole in-game test: add a version here when it has passed.
 $testedVodka = @{ '185f9c0a669d08fd' = '0.7.7'; 'f48d913f99a127c7' = '0.8.1' }   # vodka.exe carries no version, so its fingerprint
-$testedLmb = '0.8.1'   # larp-more-better: homes, phone apps and menus tried in the game, not the whole test
+$testedLmb = '0.8.1', '0.9.1'   # larp-more-better: homes, phone apps, money and menus tried in the game, not the whole test
 # The runners that came after VODKA (its last version is from 24 Dec 2026): played with by us, fingerprint = version.
 $runnerNames = @{ 'tequila.exe' = 'Tequila'; 'clancy.exe' = 'Clancy'; 'yotikz.exe' = 'Yotikz'; 'victory-suspect.exe' = 'Suspect'; 'darner.exe' = 'Darner'; 'victory-amd.exe' = 'VIctory-Bogdy' }
 $testedOther = @{ '14bb0a596745887d' = '0.7.1' }
@@ -194,7 +194,7 @@ if ($exe) {
     elseif (-not $core -and -not $otherVer -and $lmb -notin @($testedLmb)) { $notes += "We haven't played with this runner yet ($runnerIs). It will most likely work. If it doesn't, post the report: that's how it gets on the list. Tested: VODKA $(($testedVodka.Values | Sort-Object) -join ', '), larp-more-better $(@($testedLmb) -join ', ')$(-join ($testedList | ForEach-Object { ", $_" }))." }
 }
 # larp-more-better 0.9 (26 Dec 2026) is built differently: larp.exe stands in the main folder with larp_runtime.dll beside it, and only a VISE
-# beside them is loaded, not one in bin\ (their issue 1051). VISE 1.0.1 can't put apps on the phone there (VISE's issue 535); 1.1.0 says it supports 0.9.1.
+# beside them is loaded, not one in bin\ (their issue 1051). VISE 1.0.1 can't put apps on the phone there (VISE's issue 535); with 1.1.0 we played on 0.9.1.
 $lmb09 = Test-Path -LiteralPath (Join-Path $Runner 'larp_runtime.dll')
 if ($lmb09) {
     $lmbIs = try { [string](Get-Content -LiteralPath (Join-Path $Runner 'release-manifest.json') -Raw -EA Stop | ConvertFrom-Json).version } catch { '' }
@@ -205,8 +205,7 @@ if ($lmb09) {
         $todo += "VISE is in bin\, but $runnerIs only loads it from the folder larp.exe is in. Get VISE from its own page, drop this folder onto its Install-VISE.cmd, then run this installer again."
     }
     $vNow = try { [version](([string](Get-Content -LiteralPath (Join-Path $Runner 'vise-bundle.json') -Raw -EA Stop | ConvertFrom-Json).version) -replace '[^0-9.].*$', '') } catch { $null }
-    if ($vNow -and $vNow -ge [version]'1.1.0') { $notes += "VISE $vNow says it supports larp-more-better 0.9.1. We haven't played on it yet. If the phone shows no apps there, version 0.8.1 works." }
-    else { $notes += "On larp-more-better 0.9, VISE 1.0.1 and older can't show any mod's phone apps, so you won't see Vice Living's either. VISE 1.1.0 says it can. We haven't tried that yet; larp-more-better 0.8.1 works." }
+    if (-not $vNow -or $vNow -lt [version]'1.1.0') { $notes += "On larp-more-better 0.9, VISE 1.0.1 and older can't show any mod's phone apps, so you won't see Vice Living's either. Get VISE 1.1.0 or newer: with that one they're there." }
 }
 $cfgFile = @((Join-Path $Runner 'launcher-config.json'), $(if ($env:APPDATA) { Join-Path $env:APPDATA 'app.skuza.vodka\launcher-config.json' })) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
 if ($cfgFile -and (Test-Path -LiteralPath (Join-Path $Runner 'vodka-launcher.exe'))) {
@@ -241,6 +240,7 @@ function Get-Own($folder) {
         if ($f.Extension -notin '.ini', '.txt' -or $f.Name -in 'install-report.txt', 'setscan.txt', 'command.txt', 'no-backup.txt') { continue }
         if ($f.Name -eq 'models-own.txt' -or -not (Test-Path -LiteralPath (Join-Path $data $f.Name))) { $own += $f.Name }
     }
+    foreach ($f in Get-ChildItem -LiteralPath (Join-Path $folder 'designs') -Filter '*.txt' -File -EA SilentlyContinue) { $own += "designs\$($f.Name)" }   # home designs (1.23)
     foreach ($d in Get-ChildItem -LiteralPath (Join-Path $folder 'clothes') -Directory -EA SilentlyContinue) {
         if (Test-Path -LiteralPath (Join-Path $data "clothes\$($d.Name)")) { continue }
         $own += Get-ChildItem -LiteralPath $d.FullName -Recurse -File | ForEach-Object { $_.FullName.Substring($folder.TrimEnd('\').Length + 1) }

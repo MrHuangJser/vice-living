@@ -14,6 +14,7 @@
 // "take" is all or nothing: the bank refuses it (ok false) when the account holds less. Money is only booked by the
 // bank: Vice Living moves the game's own money (cash, BuckMe) itself, as before.
 #include "kerosene.h"
+#include "lang.h"
 #include <psapi.h>
 #include <deque>
 
@@ -189,13 +190,13 @@ bool send(const char* name, const std::string& json) { return emit(name, json); 
 // message, or "" for a plain notification with `plain`); without the phone, `plain` in the corner of the screen.
 // `first`: ahead of the ones still waiting.
 void tell(const std::string& from, const std::string& plain, const std::string& text, bool first) {
-    const std::string body = text.empty() ? plain : text;
+    const std::string body = lang::show(text.empty() ? plain : text);
     if (!g_notesOn || body.size() > 240 || g_notes.size() >= 8) {  // (what a message on the phone holds)
         util::notify("%s", plain.c_str());
         return;
     }
     util::log("phone note from %s: %s", from.c_str(), body.c_str());
-    Note note{"{\"from\":\"" + esc(from) + "\",\"body\":\"" + esc(body) + "\",\"plain\":\"" + esc(plain) + "\",\"sms\":" + (text.empty() ? "false" : "true") + ",\"app\":\"" +
+    Note note{"{\"from\":\"" + esc(lang::show(from)) + "\",\"body\":\"" + esc(body) + "\",\"plain\":\"" + esc(lang::show(plain)) + "\",\"sms\":" + (text.empty() ? "false" : "true") + ",\"app\":\"" +
                                 (from == "Vice Living" ? "" : from.rfind("Tenants, ", 0) == 0 || from.rfind("Front desk, ", 0) == 0 ? "realestate" : "biz") + "\"}", plain};  // (app: whose tile gets a dot)
     if (first) g_notes.push_front(std::move(note));
     else g_notes.push_back(std::move(note));

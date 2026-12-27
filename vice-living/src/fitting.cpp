@@ -4,6 +4,7 @@
 // The piece goes on the body only (the photo studio's way), never into the wardrobe, so a game closed in the middle of it
 // leaves nothing behind: the next load dresses you from the wardrobe.
 #include "kerosene.h"
+#include "lang.h"
 #include "parts.h"
 #include "fitting.h"
 #include "keys.h"
@@ -562,15 +563,15 @@ void draw() {
     const bool yours = haveIt(*p);
     const int price = costs(*p);
     drawRect(0.27f, 0.735f, 0.46f, 0.112f, 0x000000B4);
-    drawText(util::fmt("%s%s      %d / %d", g_store.name.empty() ? "" : (g_store.name + ":  ").c_str(), k.name.c_str(), g_design + 1, int(k.designs.size())).c_str(), 0.5f, 0.742f, 0.015f, 0xFFFFFFB0, 1);
-    drawText(d.name.c_str(), 0.5f, 0.763f, 0.024f, 0xFFFFFFFF, 1);
+    lang::text(util::fmt("%s%s      %d / %d", g_store.name.empty() ? "" : (g_store.name + ":  ").c_str(), k.name.c_str(), g_design + 1, int(k.designs.size())).c_str(), 0.5f, 0.742f, 0.015f, 0xFFFFFFB0, 1);
+    lang::text(d.name.c_str(), 0.5f, 0.763f, 0.024f, 0xFFFFFFFF, 1);
     const std::string colour = p->colour.empty() ? std::string() : p->colour + (d.looks.size() > 1 ? util::fmt("  (%d of %d)", g_look + 1, int(d.looks.size())) : std::string()) + "      ";
-    drawText((colour + (yours ? "Yours" : homes::moneyText(price))).c_str(), 0.5f, 0.795f, 0.018f, yours ? 0x9CC8F2FF : 0x9CF29CFF, 1);
+    lang::text((colour + (yours ? "Yours" : homes::moneyText(price))).c_str(), 0.5f, 0.795f, 0.018f, yours ? 0x9CC8F2FF : 0x9CF29CFF, 1);
     const auto K = [](const char* pad, const char* kb) { return homes::keyFor(pad, kb); };
     const std::string line = g_confirm ? K("A", "Enter") + ": buy it for " + homes::moneyText(price) + "      " + K("B", "R") + ": no"
                                        : K("A", "Enter") + (yours ? ": keep it on" : ": buy") + "      " + K("D-pad", "Arrows") + ": next piece, next kind      " +
                                              (d.looks.size() > 1 ? K("R3", "V") + ": color      " : "") + K("Right stick", "Mouse") + ": turn      " + K("B", "R") + ": leave";
-    drawText(line.c_str(), 0.5f, 0.824f, 0.015f, g_confirm ? 0xFFE08CFF : 0xFFFFFFD0, 1);
+    lang::text(line.c_str(), 0.5f, 0.824f, 0.015f, g_confirm ? 0xFFE08CFF : 0xFFFFFFD0, 1);
     if (!g_msg.empty() && util::now() - g_msgAt < 3.0) bar::line(g_msg, 0.08f, 0.018f, 0.04f, 0.40f);
 }
 }  // namespace

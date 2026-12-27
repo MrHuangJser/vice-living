@@ -2,6 +2,43 @@
 
 Each version's zips are on the [Releases](../../releases) page. Updating keeps your homes, furniture, cars and garages: they live in files the release doesn't have.
 
+## v1.23: ready-made homes, animations at home, staff and four more languages
+
+### New: at home
+
+- **Ready-made homes.** Six finished designs come with the mod: a bright one and a neon one for each of the three floor plans most homes have (45 homes in all). One press in Rearrange House clears the rooms, buys what you don't have and sets it all up. You see the price first, and **How it was before** brings your old home back. A few things of the old owner can stay behind where they are part of the building.
+- **Home designs to share.** Save how your home is furnished as one file. Anybody with a home of the same floor plan can furnish it like yours with one press.
+- **You see what you do at home.** Get a drink and Jason or Lucia bends into the fridge, takes out a bottle and drinks it; hold E and it's a sandwich. They stir at the stove, wash up at the sink, drink their coffee from the cup, lift dumbbells, press a bar on the weight bench, run on the treadmill and ride the exercise bike. These are the game's own animations, in place of the black screen, and they work at the things you buy and at the ones a house came with. They also reach for the light switch, the safe's wheel and the wardrobe's door; `gestures = 0` in homes.ini leaves those three out.
+- **Walk through your front door.** E opens it and walks you through, in and out. A home whose door isn't a real one in the world still jumps, and `front_door = jump` in homes.ini brings the jump back everywhere.
+- **You see them sleep.** The camera stands beside the bed while the light outside changes, and they get up in the morning. `sleep_seen = 0` in homes.ini brings the dark screen back.
+- **Something to sleep in.** Choose one of your saved outfits as sleepwear. **Get dressed** at the wardrobe puts yesterday's clothes back on.
+- **Hug.** Press E on the one who lives with you, while they're standing.
+- **They sit down with you.** Sit on the sofa and the one who lives with you comes over and sits next to you, or on the nearest chair. `sit_with_you=0` in livein.ini turns it off.
+- **Lamps.** E switches a lamp off and on. Hold E and its light changes color: warm, cool, red, blue, pink and more. It works on the ones you buy and most that came with the house, and they stay the way you left them.
+- **Coffee machines work.** E makes a cup, and it wakes you up a little.
+- **163 new pieces of furniture** and a new department, **Treasures**: gold bars and jewels, things from the sea, holiday decorations, curiosities, and the big signs and figures from beside the road. 4,133 pieces in all.
+- **Live in a motorhome.** A Journey is a home now. Park it anywhere and go in at its side door: a bed, two benches, and room for your furniture, your safe, your pets and whoever lives with you. Where you park it is where you wake up. No bills, no rent.
+- **For Sale signs** in front of homes you can buy. E tells you what it is and what it costs. Hold E, and once more to be sure, and it's yours. `sale_signs = 0` in homes.ini takes them away.
+
+### New: businesses
+
+- **Staff.** People come looking for work at your businesses, by name. Hire them for the counter, the stockroom or security. They get better with time, and leave when they aren't paid for three days. A bigger place has room for more of them.
+- **They're really there.** Drive to your business and the people you hired stand by the door. Press E beside one and they tell you how it's going.
+- **Trouble at your place.** Now and then somebody starts something at one of your businesses, and your staff send you a message. Get there in time and tell them to leave. Too late, and part of the day's takings is gone. Good security often handles it alone. Not in the Relaxed economy, and `trouble=0` in businesses.ini turns it off.
+- **Stock you can watch.** A business's page shows how full its shelves are, and the list says who has run out.
+
+### New: cars and languages
+
+- **Project cars.** Three worn cars a day in the Cars app, cheap, with two to four things broken. Fix them, then sell them for more. The workshop does it from the phone, or do it yourself for the price of the parts: stand at the hood, a wheel or a door and press E.
+- **In your language.** The phone apps and the texts in the world in Portuguese (Brazil), Spanish (Latin America), German and French, next to English. It follows your Windows, and **Language** at the bottom of Real Estate changes it. The translations are machine-made to begin with. Each language is one plain text file in `ViceLiving\phone\app\lang`, so better words are very welcome, and so are more languages. Chinese, Cyrillic, Japanese and Korean show correctly too; only the apps' names on the phone's home screen stay English for those. (#23)
+
+### Fixed
+
+- **Works on Larp More Better 0.9.** That runner turns the game into a program of its own, which is a bit bigger. The mod took it for another version of the game: "your money can't be read", nothing could be bought, and clothes and car parts didn't work either. It now goes by the game's version and its code. (#30)
+- **Old furniture stays away.** Coming back from across the map, a bed, a shelf or a box of the last owner could stand there again although you had moved it or put it in storage. The game knows some of them by another point than the mod did. Nearly all of them are found now: in the test, all but one of about 210.
+- **Deliveries need room.** A car, and above all something as big as a motorhome, could be put down on a low wall or half in a post when it was tight around you. It now goes where it stands whole: beside you, else on the nearest road, else on open ground a little further off, and the message says where.
+- **Smoother near your homes.** The mod looked through the game's doors in a slow way, about 7 ms in one frame more than once a second. Now it happens only now and then.
+
 ## v1.22.1: buying works again beside other mods
 
 ### Fixed

@@ -11,8 +11,8 @@ namespace bank { void tell(const std::string& from, const std::string& plain, co
 
 namespace welcome {
 namespace {
-constexpr const char* kVersion = "1.22";
-constexpr const char* kNew = "New in Vice Living 1.22, in the Boutique: whole Outfits, Get the Look (buy what somebody near you is wearing), and Salon & Tattoos.";
+constexpr const char* kVersion = "1.23";
+constexpr const char* kNew = "New in Vice Living 1.23: you see what you do at home, walk through your front door, hug who you live with, hire staff, fix up project cars and live in a motorhome. Rearrange House has ready-made homes.";
 constexpr const char* kFirst = "Vice Living is on your phone: homes, cars, furniture, businesses, clothes and pets. Open it and press Down past the last row to find the apps.";
 constexpr const char* kThen = "Short on cash? Real Estate has motel rooms by the night, and a first home on a loan. Go there from the app, and use E (D-pad right) at the door.";
 util::Ini g_ini;

@@ -104,7 +104,7 @@ std::string all(const Lead& l) {
 }
 int needOf(const std::string& kind) {  // the need a thing at home is mostly for
     if (kind == "fridge" || kind == "stove") return Food;
-    if (kind == "bed") return Sleep;
+    if (kind == "bed" || kind == "coffee") return Sleep;
     if (kind == "sink" || kind == "shower" || kind == "bath") return Hygiene;
     if (kind == "treadmill" || kind == "benchpress" || kind == "bike" || kind == "dumbbell") return Fun;
     return -1;
@@ -137,6 +137,7 @@ std::string used(const std::string& kind, bool held) {
     countTime(whoNow(), *l);  // what it took is behind you before it does you good
     if (kind == "fridge") change(*l, Food, held ? 35 : 15);
     else if (kind == "stove") change(*l, Food, 100), change(*l, Fun, 5);
+    else if (kind == "coffee") { if (l->v[Sleep] < 60) change(*l, Sleep, std::min(15.0, 60.0 - l->v[Sleep])); }  // (it wakes you up, it isn't a night in bed)
     else if (kind == "sink") change(*l, Hygiene, 30);
     else if (kind == "shower") change(*l, Hygiene, 100);
     else if (kind == "bath") change(*l, Hygiene, 100), change(*l, Fun, 15);

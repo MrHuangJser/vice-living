@@ -14,6 +14,7 @@
 #include <fstream>
 #include <iterator>
 #include "kerosene.h"
+#include "lang.h"
 #include "getlook.h"
 
 #include <algorithm>
@@ -1285,6 +1286,7 @@ void writeCatalog() {
     int64_t b[4] = {};
     const bool money = wallet::balances(b) == wallet::Result::Ok;
     const std::string s = "{" + homes::phoneJson() + "," + garage::phoneJson() + "," + biz::phoneJson() + "," + clothes::phoneJson() + "," + getlook::json() + "," + garages::phoneJson() + "," + pets::phoneJson() + "," + economy::phoneJson() + "," + needs::phoneJson() +
+                          ",\"lang\":" + js(lang::code()) + ",\"langRow\":" + js(lang::row()) +
                           util::fmt(",\"fixers\":%s,\"savings\":%lld,\"cash\":%lld,\"bank\":%lld,\"leonida\":%lld}", homes::fixersOn() ? "true" : "false", (long long)biz::held(), money ? (long long)b[0] : -1LL, money ? (long long)b[1] : -1LL,
                                     (long long)bank::balance());  // Leonida Account's balance, -1 without it (bank.cpp)
     static bool s_shopFile = false;  // the Mod Shop's list (v1.16) is there from the start: written when it opens

@@ -13,14 +13,18 @@
 //    back by itself. The Cars app claims it: 5% of what it cost (at least $500) and it's delivered beside you, repaired,
 //    with all its parts. (Before, a wreck came back whole for nothing once you'd been away from it.)
 // Data: garage.txt, one car a line: name|model key|parts|placed|x|y|z|heading|price paid|kept in (a garage you own,
-// garages.cpp)|wrecked (1)|what the workshop did (v1.21: four digits, engine 0-3, brakes 0-3, tires 0-1, body 0-1)
+// garages.cpp)|wrecked (1)|what the workshop did (v1.21: four digits, engine 0-3, brakes 0-3, tires 0-1, body 0-1)|what is still broken on a
+// project car (v1.23: bits of kFaults):what it sells for once nothing is
 //  * Workshop (v1.21): engine, brakes, tires and body of a road car of yours, while you're beside it or it's kept in a garage of
 //    yours. The game's own power, top speed, tire and body natives, set again whenever you drive it; braking is ours (Kerosene's
 //    Brake Power, MIT, see LICENSE-Kerosene).
 #include "kerosene.h"
+#include "lang.h"
 #include "doors.h"
 #include "parts.h"
+#include "story.h"
 #include "labels.h"
+#include "rv.h"
 #include "carprices.h"
 
 namespace garages { std::string labelOf(const std::string& id); }  // garages.cpp
@@ -33,14 +37,18 @@ bool airSpotFor(uint64_t key, Vector3* pos, float* heading, float* run);
 float lengthOf(uint64_t key);
 float reachOf(uint64_t key);  // how far its body reaches from its middle
 }
+namespace economy { int dateNumber(); int incomePercent(); void noteFlip(const std::string& id); bool justFlipped(const std::string& id); }  // economy.cpp
 namespace modshop { void forget(); bool open(); }  // modshop.cpp: the list of cars changed (a car's place in it may be another car now)
 
 #include <algorithm>
 #include <cmath>
+#include <random>
 
 namespace homes {
 std::string payBack(int64_t amount);  // into BuckMe, what it has no room for elsewhere; says where it went
 std::string cantAfford(int64_t price);  // homes.cpp: why a price can't be paid now, "" if it can
+std::string useKey();
+bool workHere(const char* name, const uint32_t (&scenarios)[3], float heading, double secs);  // homes.cpp, worker: a job of work where you stand; false: you walked off
 }
 
 namespace garage {
@@ -63,6 +71,9 @@ struct Car {
     bool anchored = false;  // a boat at anchor (this session)
     bool driven = false;    // you were in it a moment ago (this session)
     int tune[4] = {};       // the workshop's work: engine, brakes, tires, body
+    int fix = 0;            // a project car (v1.23): what is still broken on it, bits of kFaults
+    int64_t flip = 0;       // and what it sells for once nothing is; 0: an ordinary car
+    bool isHome = false;    // of your Journeys the one that's your home now (this session)
 };
 struct Tune { const char* id; const char* name; int most; int64_t cost[3]; const char* what[3]; };
 const Tune kTunes[] = {
@@ -72,6 +83,16 @@ const Tune kTunes[] = {
     {"body", "Body", 1, {12000, 0, 0}, {"Reinforced: it takes harder knocks", "", ""}},
 };
 bool tuned(const Car& c) { return c.tune[0] | c.tune[1] | c.tune[2] | c.tune[3]; }
+// What can be wrong with a project car (v1.23): what the repair costs, in percent of the car's price and at least so much.
+struct Fault { const char* id; const char* name; int percent; int64_t least; const char* what; const char* doing; uint32_t scenarios[3]; };
+const Fault kFaults[] = {  // the work animations: the game's own, the first it takes (most are made for men, Inspect for women too)
+    {"engine", "Engine", 12, 900, "It smokes and has no pull", "Fix the engine", {0x87E0781Fu, 0xA1784D18u, 0}},  // Clean Carpart, Inspect
+    {"tires", "Tires", 3, 400, "All flat", "Put new tires on", {0x27E63611u, 0xA1784D18u, 0}},  // one of the kneeling ones
+    {"body", "Bodywork", 9, 800, "The hood is gone, and the panels are bent", "Beat out the panels", {0x9315BEADu, 0xE4166A86u, 0xA1784D18u}},  // Hammer Wall, Weld
+    {"clean", "Paint and interior", 3, 300, "Years of dirt", "Wash and polish it", {0x435A0DA1u, 0x0CD3EC7Bu, 0xBAE80858u}},  // Clean Window, Spray Bottle, Clean Bar (women too)
+};
+constexpr int kAllFaults = 15;
+struct Bench { int car = -1, job = 0; float heading = 0; } g_bench;  // the project car you stand at, and the job there (workFrame)
 std::vector<Car> g_cars;
 bool g_loaded = false, g_dirty = false, g_stay = true;
 int g_main = -1, g_car = -1, g_dealer = -1, g_dealerCat = -1, g_phone = -1;
@@ -101,6 +122,10 @@ void load() {
         if (f.size() >= 11) c.wrecked = util::trim(f[10]) == "1";
         if (f.size() >= 12)
             for (size_t k = 0; k < 4 && k < f[11].size(); ++k) c.tune[k] = std::clamp(f[11][k] - '0', 0, kTunes[k].most);
+        if (f.size() >= 13) {
+            c.fix = atoi(f[12].c_str()) & kAllFaults;
+            if (const size_t at = f[12].find(':'); at != std::string::npos) c.flip = std::max<int64_t>(0, _atoi64(f[12].c_str() + at + 1));
+        }
         if (c.key) g_cars.push_back(c);
     }
     // Cars bought before 1.22 carry the model's file name, with a number for a second one: they get the game's name too. One you named stays.
@@ -122,8 +147,8 @@ void save() {
         // the parts go in on their own: util::fmt stops at 1,024 characters, and a car has up to ~150 parts (9 each). Cut short,
         // the line lost its last fields and the car was dropped when the list was read again (v1.0 to v1.7).
         out += c.name + util::fmt("|%016llX|", (unsigned long long)c.key) + items +
-               util::fmt("|%d|%.2f|%.2f|%.2f|%.3f|%lld|", c.placed ? 1 : 0, c.at.x, c.at.y, c.at.z, c.heading, (long long)c.paid) + c.in + (c.wrecked ? "|1" : tuned(c) ? "|0" : "") +
-               (tuned(c) ? util::fmt("|%d%d%d%d", c.tune[0], c.tune[1], c.tune[2], c.tune[3]) : "") + "\n";
+               util::fmt("|%d|%.2f|%.2f|%.2f|%.3f|%lld|", c.placed ? 1 : 0, c.at.x, c.at.y, c.at.z, c.heading, (long long)c.paid) + c.in + (c.wrecked ? "|1" : tuned(c) || c.flip ? "|0" : "") +
+               (tuned(c) || c.flip ? util::fmt("|%d%d%d%d", c.tune[0], c.tune[1], c.tune[2], c.tune[3]) : "") + (c.flip ? util::fmt("|%d:%lld", c.fix, (long long)c.flip) : "") + "\n";
     }
     util::writeFile(path(), out);
     g_dirty = false;
@@ -335,7 +360,48 @@ int64_t claimFee(const Car& c) {
 // bought when prices were lower still sells for at least that.
 int64_t sellsFor(const Car& c) {
     const int64_t bare = std::min<int64_t>(100000, (worthOf(c.key) / 10 + 50) / 100 * 100);
+    if (c.flip > 0) return !c.fix ? c.flip : std::max(bare, (c.paid * 85 / 100 + 50) / 100 * 100);  // a project car: worth its money when it's done
     return c.paid > 0 ? std::max(bare, (c.paid * 6 / 10 + 50) / 100 * 100) : bare;
+}
+int64_t repairCost(uint64_t key, int k) { return std::max<int64_t>(kFaults[k].least, (worthOf(key) * kFaults[k].percent / 100 + 25) / 50 * 50); }
+// Project cars (v1.23): three a day in the Cars app, the same ones all day: worn, cheap, each with two to four things broken. You pay 74%
+// of the car's price less what the repairs cost, and done it sells for 88 to 102% of it. In a hard economy there is less in it.
+struct Project { const models::Model* m; int fix; int64_t ask, sells; };
+std::vector<Project> projects() {
+    static std::vector<const models::Model*> pool;
+    if (pool.empty())
+        for (const models::Model& m : models::list(models::VEHICLES)) {
+            const Band* b = bandOf(m.category);
+            if (!b || !m.setup.empty() || m.state < 0 || m.category == "Boats" || m.category == "Planes" || m.category == "Helicopters" || m.category == "Industrial & Utility" || m.category == "Vans & Buses") continue;
+            const int64_t p = priceOf(m, false);
+            if (p >= 6000 && p <= 140000 && vehicles::lengthOf(m.key) > 2.6f && std::none_of(pool.begin(), pool.end(), [&](const models::Model* o) { return o->key == m.key; })) pool.push_back(&m);  // (no bicycles or motorcycles: they have no hood)
+        }
+    std::vector<Project> out;
+    if (pool.size() < 10) return pool.clear(), out;
+    std::mt19937 rng(uint32_t(economy::dateNumber()) * 2654435761u + 77u);
+    std::vector<const models::Model*> had;
+    for (int k = 0; k < 3; ++k) {
+        const models::Model* m = pool[rng() % pool.size()];
+        while (std::find(had.begin(), had.end(), m) != had.end()) m = pool[rng() % pool.size()];
+        had.push_back(m);
+        int fix = 0;
+        for (const int most = 2 + int(rng() % 3); ((fix & 1) + (fix >> 1 & 1) + (fix >> 2 & 1) + (fix >> 3 & 1)) < most;) fix |= 1 << (rng() % 4);
+        const int margin = 14 + int(rng() % 15);
+        const int64_t worth = priceOf(*m, false);
+        int64_t mend = 0;
+        for (int f = 0; f < 4; ++f) if (fix & (1 << f)) mend += repairCost(m->key, f);
+        if (economy::justFlipped("car." + util::lower(m->name))) continue;  // bought already
+        out.push_back({m, fix, std::max<int64_t>(500, (worth * 74 / 100 - mend + 50) / 100 * 100), (worth * 74 / 100 + worth * margin / 100 * economy::incomePercent() / 100 + 50) / 100 * 100});
+    }
+    return out;
+}
+// How a project car looks and drives for what's still broken on it. Set again whenever it's made, and after every repair.
+void wear(const Vehicle& v, int fix, bool mended) {
+    if (mended) VEHICLE::SET_VEHICLE_FIXED(v), VEHICLE::SET_VEHICLE_ENGINE_HEALTH(v, 1000.f), VEHICLE::SET_VEHICLE_BODY_HEALTH(v, 1000.f);
+    if (fix & 1) VEHICLE::SET_VEHICLE_ENGINE_HEALTH(v, 330.f);
+    if (fix & 2) for (int w = 0; w < 6; ++w) VEHICLE::SET_VEHICLE_TYRE_BURST(v, w, FALSE, 1000.f);
+    if (fix & 4) VEHICLE::SET_VEHICLE_BODY_HEALTH(v, 500.f), VEHICLE::SET_VEHICLE_DOOR_BROKEN(v, 4, TRUE);
+    VEHICLE::SET_VEHICLE_DIRT_LEVEL(v, fix & 8 ? 15.f : 0.f);
 }
 // What papers cost for a car off the street: 30% of its list price, $1,000 at least. It then counts as paid that much (so it
 // sells for 60% of the fee at most: no money in it). -1: it has papers, or no dealer sells one (police, military).
@@ -450,6 +516,7 @@ bool make(int i, Vector3 at, float heading) {
     if (vtrackers::enabled()) vtrackers::watch(v, true, c.name);  // the tracker comes off, the look stays
     if (vnokey::enabled()) vnokey::watch(v);
     if (c.paid > 0) giveTitle(v);
+    if (c.fix) wear(v, c.fix, false);
     c.v = v;
     util::log("garage: %s made at (%.1f, %.1f, %.1f), %zu parts put on", c.name.c_str(), at.x, at.y, at.z, c.items.size());
     return true;
@@ -480,7 +547,7 @@ void unmake(int i) {
 std::string besideText(const Vector3& at) {
     const float d = game::dist(at, game::coords(game::me()));
     if (vehicles::lastOnRoad()) return util::fmt("out on the road, %.0f m away", d);
-    return d < 25.f ? std::string("beside you") : util::fmt("%.0f m away", d);  // the near-you search stays within ~20 m
+    return d < 16.f ? std::string("beside you") : util::fmt("%.0f m away", d);
 }
 
 // Where a delivered boat or aircraft was put (v1.16), as besideText says it for a car.
@@ -594,25 +661,28 @@ void saveCurrent(const std::string& typed) {
     ui::refresh();
 }
 
-void buy(const models::Model& m) {
-    const int64_t price = priceOf(m);
+void buy(const models::Model& m, const Project* pr = nullptr) {  // pr: that project car
+    const int64_t price = pr ? pr->ask : priceOf(m);
+    const int fix = pr ? pr->fix : 0;
+    const int64_t flip = pr ? pr->sells : 0;
     if (price <= 0) return util::notify("%s isn't for sale", models::vehicleName(m).c_str());  // police, military, trailers, trains
     const uint64_t key = m.key;
     const std::string name = models::vehicleName(m);
-    jobs::post("Buying a car", [key, name, price] {
+    jobs::post("Buying a car", [key, name, price, fix, flip, raw = util::lower(m.name)] {
         Vector3 at; float hd;
         std::string place, why;
         if (!deliverSpot(key, true, &at, &hd, &place, &why)) return util::notify("Can't deliver %s: %s", name.c_str(), why.c_str());
         std::string how;
         if (!homes::charge(price, &how)) return util::notify("Can't buy %s: %s", name.c_str(), how.c_str());
         Car c;
-        c.name = freshName(name), c.key = key, c.paid = price, c.placed = true, c.at = at, c.heading = hd;
+        c.name = freshName(name), c.key = key, c.paid = price, c.placed = true, c.at = at, c.heading = hd, c.fix = fix, c.flip = flip;
         g_cars.push_back(c);
         const int i = int(g_cars.size()) - 1;
         if (!farFromYou(at)) {  // far away (a marina, an airfield): made when you come near, with its factory look then
             if (!make(i, at, hd)) { homes::refundBank(price); g_cars.pop_back(); return util::notify("%s couldn't be delivered: refunded", name.c_str()); }
             g_cars[size_t(i)].items = myshop::parts(g_cars[size_t(i)].v);  // its factory parts are its look
         }
+        if (flip) economy::noteFlip("car." + raw), util::log("garage: project car %s: %d broken, %lld when it's done", name.c_str(), fix, (long long)flip);
         save();
         util::notify("Bought %s for %s (%s): it's %s", name.c_str(), homes::moneyText(price).c_str(), how.c_str(), deliveredText(at, place, kindOf(g_cars[size_t(i)])).c_str());
         ui::refresh();
@@ -1085,6 +1155,24 @@ std::string lab(const std::string& sub, const std::string& arg) {
     if (sub == "bring") { bringHere(atoi(arg.c_str())); return "bringing"; }
     if (sub == "claim") { claim(atoi(arg.c_str())); return "claiming"; }
     if (sub == "sell") { sell(atoi(arg.c_str())); return "selling"; }
+    if (sub == "projects") {  // today's project cars (v1.23): model, price, what it sells for when it's done, what's broken
+        std::string s;
+        for (const Project& p : projects()) s += util::fmt("%016llx %s %lld -> %lld fix %d; ", (unsigned long long)p.m->key, p.m->name.c_str(), (long long)p.ask, (long long)p.sells, p.fix);
+        return s.empty() ? "none" : s;
+    }
+    if (sub == "stand") {  // stand N 0|1|2|3 (tests): on foot at car N's hood, a front wheel, a door or the trunk, facing it
+        int i = -1, w = 0;
+        if (sscanf(arg.c_str(), "%d %d", &i, &w) < 1 || i < 0 || i >= int(g_cars.size()) || !game::exists(g_cars[size_t(i)].v)) return "no such car here";
+        const Car& c = g_cars[size_t(i)];
+        const float l = vehicles::lengthOf(c.key) / 2, r = vehicles::reachOf(c.key), side = std::clamp(std::sqrt(std::max(0.f, r * r - l * l)), 0.7f, 1.5f) + 0.6f, h = game::heading(c.v);
+        const float x = w == 0 || w == 3 ? 0.f : -side, y = w == 0 ? l + 0.6f : w == 1 ? l * 0.6f : w == 2 ? 0.f : -l - 0.6f;
+        const Vector3 o = game::coords(c.v);
+        const Vector3 to = game::vec(o.x + x * std::cos(h) - y * std::sin(h), o.y + x * std::sin(h) + y * std::cos(h), o.z + 0.6f);
+        ENTITY::SET_ENTITY_COORDS_NO_OFFSET(game::me(), to, FALSE, FALSE, FALSE, -1.0f);
+        ENTITY::SET_ENTITY_HEADING(game::me(), std::atan2(-(o.x - to.x), o.y - to.y));
+        return util::fmt("at %.1f %.1f %.1f", to.x, to.y, to.z);
+    }
+    if (sub == "bench") return g_bench.car < 0 ? std::string("no job here") : util::fmt("%s: %s", g_cars[size_t(g_bench.car)].name.c_str(), kFaults[g_bench.job].doing);
     if (sub == "wreck") {  // test: blow car N up where it stands
         const int i = atoi(arg.c_str());
         if (i < 0 || i >= int(g_cars.size()) || !g_cars[size_t(i)].v.valid() || !game::exists(g_cars[size_t(i)].v)) return "not in the world";
@@ -1379,10 +1467,115 @@ void goTo(int i) {
     });
 }
 
+std::string brokenJson(uint64_t key, int fix) {  // [[id, name, what the repair costs, what's wrong], ...]
+    std::string s;
+    for (int k = 0; k < 4; ++k)
+        if (fix & (1 << k)) s += util::fmt("%s[\"%s\",\"%s\",%lld,%s]", s.empty() ? "" : ",", kFaults[k].id, kFaults[k].name, (long long)repairCost(key, k), phone::js(kFaults[k].what).c_str());
+    return "[" + s + "]";
+}
+bool besideYou(const Car& c) { return c.v.valid() && game::exists(c.v) && (same(c.v, game::vehicle()) || game::dist(game::coords(c.v), game::coords(game::me())) < 12.f + vehicles::reachOf(c.key)); }
+void mended(Car& car, int k, int64_t cost, const std::string& how) {
+    car.fix &= ~(1 << k);
+    if (car.v.valid() && game::exists(car.v)) wear(car.v, car.fix, true);
+    save();
+    phone::touch();
+    util::log("garage: project car %s: %s fixed for %lld, %d still broken", car.name.c_str(), kFaults[k].id, (long long)cost, car.fix);
+    if (car.fix) util::notify("%s: %s fixed (%s, %s)", car.name.c_str(), kFaults[k].name, homes::moneyText(cost).c_str(), how.c_str());
+    else util::notify("%s is as good as new: it sells for %s now", car.name.c_str(), homes::moneyText(car.flip).c_str());
+}
+std::string mend(int i, const std::string& what) {  // a repair on a project car, as the workshop's work: beside it, or kept in a garage of yours
+    const Car& c = g_cars[size_t(i)];
+    int k = 0;
+    while (k < 4 && what != kFaults[k].id) ++k;
+    if (k == 4 || !c.flip) return "Unknown request";
+    if (c.wrecked) return c.name + " is wrecked: claim it on insurance first";
+    if (!(c.fix & (1 << k))) return "That's fixed already";
+    if (c.in.empty() && !besideYou(c)) return "Stand beside it, or keep it in a garage of yours";
+    const int64_t cost = repairCost(c.key, k);
+    const std::string no = homes::cantAfford(cost);
+    if (!no.empty()) return no;
+    jobs::post("workshop", [i, k, key = c.key, cost] {
+        if (i >= int(g_cars.size()) || g_cars[size_t(i)].key != key || !(g_cars[size_t(i)].fix & (1 << k))) return;
+        std::string how;
+        if (!homes::charge(cost, &how)) return util::notify("%s", how.c_str());
+        mended(g_cars[size_t(i)], k, cost, how);
+    });
+    return std::string("Working on it: ") + util::lower(kFaults[k].name);
+}
+
+// Done yourself (v1.23): on foot beside it, E does the job you stand at (the hood for the engine, a corner for the tires, the doors for
+// the body, anywhere for a wash) and hold E goes to the next one. You pay for the parts only: 60% of what the workshop asks.
+int64_t partsCost(uint64_t key, int k) { return (repairCost(key, k) * 6 / 10 + 5) / 10 * 10; }
+std::atomic<bool> g_mending{false};
+int g_turn = 0;  // hold E: the job after that one
+bool workFrame(double now) {
+    if (g_mending) return true;
+    static double next = 0;
+    if (now >= next) {
+        next = now + 0.2;
+        const int was = g_bench.car;
+        g_bench = {};
+        const Ped me = game::me();
+        if (!game::exists(me) || !g_loaded || PED::IS_PED_IN_ANY_VEHICLE(me, TRUE, FALSE, FALSE) || PLAYER::GET_PLAYER_WANTED_LEVEL(me) > 0 || story::on()) return false;
+        const Vector3 at = game::coords(me);
+        float best = 2.2f;
+        for (size_t i = 0; i < g_cars.size(); ++i) {
+            const Car& c = g_cars[i];
+            if (!c.flip || !c.fix || c.wrecked || !c.v.valid() || !game::exists(c.v) || ENTITY::GET_ENTITY_SPEED(c.v) > 0.3f) continue;
+            const Vector3 o = game::coords(c.v);
+            if (std::fabs(o.z - at.z) > 1.6f) continue;
+            const float h = game::heading(c.v), dx = at.x - o.x, dy = at.y - o.y;
+            const float x = dx * std::cos(h) + dy * std::sin(h), y = -dx * std::sin(h) + dy * std::cos(h);  // right of it, ahead of it
+            const float l = vehicles::lengthOf(c.key) / 2, r = vehicles::reachOf(c.key), w = std::clamp(std::sqrt(std::max(0.f, r * r - l * l)), 0.7f, 1.5f);
+            const float nx = std::clamp(x, -w, w), ny = std::clamp(y, -l, l), d = std::hypot(x - nx, y - ny);
+            if (d >= best) continue;
+            best = d;
+            const bool front = std::fabs(y) > l * 0.8f && std::fabs(x) < w, corner = !front && std::fabs(y) > l * 0.35f;
+            const int here = front && y > 0 ? 0 : front ? 2 : corner ? 1 : 2;  // the hood, the trunk lid, a wheel, a door
+            std::vector<int> jobs;
+            for (int k : {here, 0, 1, 2, 3}) if ((c.fix & (1 << k)) && !std::count(jobs.begin(), jobs.end(), k)) jobs.push_back(k);
+            if (was != int(i)) g_turn = 0;
+            const float tx = nx - x, ty = ny - y;  // to the nearest point of its body
+            const float wx = tx * std::cos(h) - ty * std::sin(h), wy = tx * std::sin(h) + ty * std::cos(h);
+            g_bench = {int(i), jobs[size_t(g_turn) % jobs.size()], d < 0.05f ? game::heading(me) : std::atan2(-wx, wy)};
+        }
+    }
+    if (g_bench.car < 0 || g_bench.car >= int(g_cars.size())) return false;
+    const Car& c = g_cars[size_t(g_bench.car)];
+    if (!(c.fix & (1 << g_bench.job))) return false;
+    std::string line = homes::useKey() + ":  " + kFaults[g_bench.job].doing + "  (" + homes::moneyText(partsCost(c.key, g_bench.job)) + " in parts)";
+    if (c.fix & (c.fix - 1)) line += "      Hold " + homes::useKey() + ":  Another job";
+    line = lang::show(line);
+    const float w = std::clamp(float(line.size()) * 0.0056f + 0.04f, 0.40f, 0.96f);
+    drawRect(0.5f - w / 2, 0.76f, w, 0.045f, 0x000000A0);
+    lang::text(line.c_str(), 0.5f, 0.769f, 0.022f, 0xFFFFFFFF, 1);
+    return true;
+}
+void workUse(bool tap, bool hold) {
+    if (g_mending || g_bench.car < 0 || g_bench.car >= int(g_cars.size())) return;
+    if (hold) { ++g_turn; return; }
+    if (!tap) return;
+    const int k = g_bench.job;
+    const Car& c = g_cars[size_t(g_bench.car)];
+    const int64_t cost = partsCost(c.key, k);
+    const std::string no = homes::cantAfford(cost);
+    if (!no.empty()) return util::notify("%s", no.c_str());
+    jobs::post("workshop", [i = g_bench.car, k, key = c.key, cost, heading = g_bench.heading, mark = parts::held(g_mending)] {
+        const auto still = [&] { return i < int(g_cars.size()) && g_cars[size_t(i)].key == key && (g_cars[size_t(i)].fix & (1 << k)) != 0; };
+        if (!still()) return;
+        // (paid when it's done: walked off halfway costs nothing and mends nothing)
+        if (!homes::workHere(kFaults[k].doing, kFaults[k].scenarios, heading, 9.0)) return util::notify("You left it half done");
+        std::string how;
+        if (!still() || !homes::charge(cost, &how)) return util::notify("%s", how.empty() ? "That car is gone" : how.c_str());
+        mended(g_cars[size_t(i)], k, cost, how);
+        g_turn = 0;
+    });
+}
+
 int mine() { if (!g_loaded) load(); return int(g_cars.size()); }  // welcome.cpp
 std::string phoneJson() {
     if (!g_loaded) load();
-    std::string s = "\"dealer\":[";
+    std::string s = util::fmt("\"rvKey\":\"%s\",", homes::rvRooms() ? util::fmt("%016llx", (unsigned long long)rvKey()).c_str() : "") + "\"dealer\":[";
     auto& cats = models::categories(models::VEHICLES);
     auto& all = models::list(models::VEHICLES);
     std::vector<uint64_t> seen;
@@ -1410,6 +1603,14 @@ std::string phoneJson() {
                        phone::js(whereText(c)).c_str(), phone::js(c.in).c_str(), c.wrecked ? 1 : 0, (long long)claimFee(c),
                        (long long)sellsFor(c), c.paid == kPapersOnly ? 2 : c.paid > 0 ? 1 : 0, (long long)papersFee(c), kindOf(c), isNear ? 1 : 0, isFar ? 1 : 0,
                        kindOf(c) == 0 ? util::fmt("[%d,%d,%d,%d]", c.tune[0], c.tune[1], c.tune[2], c.tune[3]).c_str() : "null");
+        if (c.flip) s.pop_back(), s += util::fmt(",\"flip\":%lld,\"broken\":%s}", (long long)c.flip, brokenJson(c.key, c.fix).c_str());
+    }
+    s += "],\"projects\":[";
+    first = true;
+    for (const Project& p : projects()) {
+        s += util::fmt("%s{\"id\":\"%016llx\",\"name\":%s,\"cat\":%s,\"ask\":%lld,\"flip\":%lld,\"broken\":%s}", first ? "" : ",", (unsigned long long)p.m->key, phone::js(models::vehicleName(*p.m)).c_str(),
+                       phone::js(p.m->category).c_str(), (long long)p.ask, (long long)p.sells, brokenJson(p.m->key, p.fix).c_str());
+        first = false;
     }
     s += "],\"tunes\":[";  // the workshop's list
     for (const Tune& t : kTunes) {
@@ -1434,6 +1635,11 @@ int carFor(const std::string& id) {
 }
 std::string phoneAct(const std::string& act, const std::string& id) {
     if (!g_loaded) load();
+    // In the motorhome's rooms you're really at the camper, far from where it's parked: a car would be brought there.
+    if (homes::inRv() && (act == "buy" || act == "project" || act == "claim" || act == "bring")) {
+        const int i = act == "bring" ? carFor(id) : -1;
+        return i >= 0 && g_cars[size_t(i)].isHome ? "You're in it" : "Step outside first";
+    }
     if (act == "buy") {
         const uint64_t key = strtoull(id.c_str(), nullptr, 16);
         for (const models::Model& md : models::list(models::VEHICLES))
@@ -1445,6 +1651,21 @@ std::string phoneAct(const std::string& act, const std::string& id) {
             }
         return "No such car";
     }
+    if (act == "project") {  // one of today's project cars, by its model
+        const uint64_t key = strtoull(id.c_str(), nullptr, 16);
+        for (const Project& p : projects())
+            if (p.m->key == key) {
+                const std::string no = homes::cantAfford(p.ask);
+                if (!no.empty()) return no;
+                buy(*p.m, &p);
+                return "Buying " + models::vehicleName(*p.m);
+            }
+        return "Somebody else bought that one";
+    }
+    if (act == "mend") {  // "<place>:<model>:<engine, tires, body or clean>" (v1.23)
+        const int i = carFor(id);
+        return i < 0 ? "That car isn't in your garage any more" : mend(i, id.substr(id.rfind(':') + 1));
+    }
     if (act == "bring") {
         const int i = carFor(id);
         if (i < 0) return "That car isn't in your garage any more";
@@ -1455,6 +1676,7 @@ std::string phoneAct(const std::string& act, const std::string& id) {
     if (act == "sell") {
         const int i = carFor(id);
         if (i < 0) return "That car isn't in your garage any more";
+        if (g_cars[size_t(i)].key == rvKey() && homes::inRv()) return "Step outside first";
         sell(i);
         return "Selling " + g_cars[size_t(i)].name;
     }
@@ -1519,6 +1741,34 @@ std::string phoneAct(const std::string& act, const std::string& id) {
     return "Unknown request";
 }
 
+// ---- the motorhome (rv.h) ----
+uint64_t rvKey() {
+    static const uint64_t key = util::modelKey("journey");
+    return key;
+}
+bool rvCar(RvCar* out) {
+    if (!g_loaded) load();
+    const Vector3 me = game::coords(game::me());
+    const bool inside = homes::inRv();
+    int best = -1;
+    float rank = -1.f;
+    for (size_t i = 0; i < g_cars.size(); ++i) {
+        const Car& c = g_cars[i];
+        if (c.key != rvKey()) continue;
+        const float d = game::dist(me, game::exists(c.v) ? game::coords(c.v) : c.at);
+        float r = c.wrecked ? 0.f : c.placed && c.in.empty() ? 2.f : 1.f;
+        if (c.isHome && inside) r = 9.f;                       // the one you went into, whatever has become of it
+        else if (r == 2.f && d < 25.f) r = 4.f - d / 25.f;     // the one you're standing at
+        else if (c.isHome) r += 0.5f;
+        if (r > rank) best = int(i), rank = r;
+    }
+    if (best < 0) return false;
+    for (size_t i = 0; i < g_cars.size(); ++i) g_cars[i].isHome = int(i) == best;
+    const Car& c = g_cars[size_t(best)];
+    const bool here = game::exists(c.v);
+    *out = {best, c.key, c.name, c.in, c.placed && c.in.empty(), c.wrecked, here ? c.v : Vehicle{}, here ? game::coords(c.v) : c.at, here ? game::heading(c.v) : c.heading};
+    return true;
+}
 // ---- for the Mod Shop (modshop.cpp, v1.16) ----
 int shopCar(const std::string& id) { if (!g_loaded) load(); return carFor(id); }
 Vehicle shopVehicle(int i) {  // in the world now, not wrecked

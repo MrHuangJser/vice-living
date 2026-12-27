@@ -24,11 +24,14 @@ namespace {
 constexpr uint64_t kTable = 0x7C22880, kObjPool = 0xABBE2E8, kVehPool = 0xABBE8C8, kPedPool = 0xABB6918;  // (vehicle pool: VISE's notes; people: as metaped.cpp has it)
 constexpr uint64_t REQUEST_DOOR_FLAGS = 0x395269F19E3F424Eull, SET_DOOR_OPEN_RATIO = 0xD86113579EC79365ull;
 
-template <class T> bool rd(uint64_t p, T* out) {
+// Straight from memory, and still no crash when it's gone (v1.23: a system call for each of the 7,000 reads of the door list
+// took 7 ms in one frame, more than once a second near your homes).
+bool readAt(uint64_t p, void* out, size_t n) {
     if (p < 0x10000) return false;
-    SIZE_T got = 0;
-    return ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<const void*>(p), out, sizeof(T), &got) && got == sizeof(T);
+    __try { memcpy(out, reinterpret_cast<const void*>(p), n); return true; }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
+template <class T> bool rd(uint64_t p, T* out) { return readAt(p, out, sizeof(T)); }
 uint64_t base() { return reinterpret_cast<uint64_t>(getGameBase()); }
 
 float half(uint16_t h) {  // IEEE binary16
@@ -72,6 +75,44 @@ std::vector<PoolVeh> poolObjects() { return poolOf(kObjPool); }
 // A part of the same list, for one frame: n places from *next on, which becomes 0 at the end (all of it at once took 7 ms).
 std::vector<PoolVeh> poolObjectsPart(uint32_t n, uint32_t* next) { return poolOf(kObjPool, *next, n, next); }
 std::vector<PoolVeh> poolPeds() { return poolOf(kPedPool); }
+
+// (v1.23) From an object of the pool to the handle scripts use, the game's own way (the function every "closest object" call ends in). The game
+// has a fixed number of handles and stops altogether when they run out: asking for the world's whole object list (ViceHook's worldGetAll and
+// worldGetNear make one for every object) did just that. So: only for the few that are asked for, and only with plenty of room left.
+constexpr uint64_t kToHandle = 0x2A6520, kHandlePool = 0x98F84A0;
+const uint8_t kToHandleCode[] = {0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x38, 0xC5, 0xF8, 0x57, 0xC0, 0x48, 0x89, 0xD6, 0x48, 0x89, 0xCF, 0xC5, 0xF8, 0x29, 0x44, 0x24, 0x20, 0x41, 0x83, 0xF8, 0x02, 0x74, 0x20, 0x41, 0x83, 0xF8, 0x01, 0x75, 0x1E, 0x48, 0x89, 0xF9};
+bool callToHandle(uint64_t fn, uint64_t obj, Entity* out) {
+    __try { reinterpret_cast<void (*)(uint64_t, Entity*, int)>(fn)(obj, out, 2); return true; }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+Entity handleOf(const PoolVeh& o) {
+    static int usable = -1;  // 1: the game's code there is the one we know
+    if (!getGameBase() || !o.addr) return {};
+    if (usable < 0) {
+        uint8_t code[sizeof kToHandleCode] = {};
+        usable = peek(base() + kToHandle, code, sizeof code) && !memcmp(code, kToHandleCode, sizeof code) ? 1 : 0;
+        if (!usable) util::log("doors: another version of the game: no handles for things no line meets");
+    }
+    uint64_t pool = 0;
+    uint32_t cap = 0, used = 0;
+    if (!usable || !rd(base() + kHandlePool, &pool) || !rd(pool + 12, &cap) || !rd(pool + 16, &used)) return {};
+    static double said = -1e9;
+    if (cap > 100000 || used > cap || cap - used < 600) {
+        if (util::now() - said > 60) said = util::now(), util::log("doors: %u of %u handles in use: none for things no line meets", used, cap);
+        return {};
+    }
+    const std::vector<PoolVeh> now = poolOf(kObjPool, o.slot, 1, nullptr);  // still the same thing in that place?
+    if (now.size() != 1 || now[0].addr != o.addr || now[0].model != o.model || game::dist(now[0].at, o.at) > 0.1f) return {};
+    Entity e;
+    if (!callToHandle(base() + kToHandle, o.addr, &e)) { usable = 0; util::log("doors: the game's handle function failed: not used again"); return {}; }
+    return game::exists(e) && game::modelOf(e) == o.model ? e : Entity{};
+}
+std::string handleRoom() {
+    uint64_t pool = 0;
+    uint32_t cap = 0, used = 0;
+    if (!getGameBase() || !rd(base() + kHandlePool, &pool) || !rd(pool + 12, &cap) || !rd(pool + 16, &used)) return "?";
+    return util::fmt("%u of %u handles in use", used, cap);
+}
 std::vector<PoolVeh> poolOf(uint64_t at, uint32_t from, uint32_t n, uint32_t* next) {
     std::vector<PoolVeh> out;
     if (next) *next = 0;
@@ -250,6 +291,15 @@ void tick(double now) {
     }
 }
 
+// The nearest door of a home of yours that opens, on your floor (v1.23: E at the front door walks you through it).
+bool ownDoor(const Vector3& me, float r, Door* out) {
+    for (const Door& d : around(me, r)) {
+        if (isGate(d) || (!lockable(d) && !g_changed.count(d.id)) || (d.flags & 1u) || std::fabs(d.at.z - me.z) > 2.2f || !homes::doorIsYours(d.at)) continue;
+        *out = d;
+        return true;
+    }
+    return false;
+}
 // A door of your home that the game keeps shut for good, unlocked or not (0x00200000: Mansion 1's glass doors to its pool, issue #16).
 bool stuckDoor(const Vector3& me, Vector3* at) {
     for (const Door& d : around(me, 2.2f))

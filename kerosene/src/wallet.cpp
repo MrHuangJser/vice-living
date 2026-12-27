@@ -9,7 +9,7 @@
 // Both are for this exact build (PE timestamp 0x6AF783D4 = 1794606036, Xbox Series 1.0.2.1), and so is this file.
 //
 // What keeps it from hurting anything:
-//  - nothing is called unless the image has this build's timestamp and size, AND the first bytes of every game
+//  - nothing is called unless the image has this build's timestamp, AND the first bytes of every game
 //    function used match what the two projects recorded;
 //  - every call into the game and every raw read is under SEH, and a fault switches the feature off for the session;
 //  - the item is checked before anything is written (its definition's type hash is the cash item, the balance is
@@ -46,7 +46,6 @@ const char* text(Result r) {
 
 #if defined(_WIN32) && defined(_MSC_VER)
 namespace {
-constexpr uint32_t kImageSize = 0x0B06D000u;
 constexpr uint32_t kMoneyItem = 0x7C407083u;      // joaat("currency_cash"): the item's type
 constexpr uint32_t kBucketHash[3] = {0x96F2DE61u, 0x545AA73Au, 0xA1768710u};  // wallet, bank, stash (VISE's PATHSET_PLAYER_CURRENCY[_BANK|_STASH])
 constexpr uint64_t kQtyOff = 0x18, kDefOff = 0x38, kDefHashOff = 0x08;  // item: int64 quantity, -> definition, whose +8 is the type
@@ -254,8 +253,8 @@ bool check() {
         g_why = "the game image can't be read";
         return false;
     }
-    if (stamp != KEROSENE_GAME_BUILD || size != kImageSize) {
-        g_why = util::fmt("needs game build 1.0.2.1 (this one is %08X)", stamp);
+    if (!util::rightGame(stamp, size)) {
+        g_why = util::fmt("needs game build 1.0.2.1 (this one is %08X, %08X long)", stamp, size);
         return false;
     }
     for (const Sig& s : kSigs) {

@@ -14,6 +14,7 @@
 #include "parts.h"
 #include "engine.h"
 #include "built.h"
+#include "clips.h"
 
 #include <algorithm>
 #include <cmath>
@@ -380,6 +381,60 @@ void atHome(Pet& p, const Vector3& place, double now) {
     }
 }
 
+// (v1.23) Petting it, seen: the game's own clips for the two of you (three of them for a small, a middling and a big dog, and for a cat).
+// Birds and rabbits have none. dist: how far in front of you it stands; turn: the way it faces, from facing you (degrees). Tests: pets pat.
+struct Pat { std::string dict; float dist = 0.75f, turn = 0; };
+bool patFor(const Pet& p, Pat* out) {
+    const Kind& k = kindFor(p);
+    const std::string who = game::lead() == 0 ? "female" : "male";
+    if (k.cat == "Cats") { *out = Pat{"gameplay@creatures@land@mammal@cat@interaction@" + who + "@pat", 0.6f, 0}; return true; }
+    if (k.cat != "Dogs") return false;
+    const auto has = [&](std::initializer_list<const char*> l) { for (const char* s : l) if (k.model.find(s) != std::string::npos) return true; return false; };
+    const char* size = has({"chihuahua", "maltese", "yorkshire", "bulldogfrench"}) ? "small" : has({"rottweiler", "doberman", "shepherdgerman", "malinois"}) ? "x-large" : "medium";
+    *out = Pat{std::string("gameplay@creatures@land@mammal@dog@") + size + "@interaction@" + who + "@pat", size[0] == 's' ? 0.6f : 0.85f, 0};
+    return true;
+}
+bool pat(int i, float dist, float turn, int which) {
+    Pet& p = g_pets[size_t(i)];
+    Pat how;
+    if (!patFor(p, &how) || game::vehicle().valid() || p.trickUntil > util::now()) return false;
+    if (dist > 0) how.dist = dist, how.turn = turn;
+    static int s_next = 0;
+    const int n = which > 0 ? which : s_next++ % 3 + 1;
+    const unsigned nr = p.nr;
+    p.trickUntil = util::now() + 12.0, p.task = 4;
+    return jobs::post("pet it", [nr, how, n, mark = parts::held(clips::two)] {
+        const auto find = [nr]() -> Pet* { for (Pet& q : g_pets) if (q.nr == nr && alive(q.e)) return &q; return nullptr; };
+        Pet* q = find();
+        if (!q) return;
+        const Ped me = game::me(), it = q->e;
+        const std::string mine = util::fmt("pat_%02d", n), its = mine + "_animal";
+        if (!clips::load(how.dict.c_str(), 2500)) { if ((q = find())) q->trickUntil = 0; util::log("pets: %s didn't load", how.dict.c_str()); return; }
+        if (!(q = find()) || !(q->e == it) || !(me == game::me()) || game::dist(game::coords(me), game::coords(it)) > 4.f) {  // gone, given away or off meanwhile
+            if (q) q->trickUntil = 0;
+            clips::drop(how.dict.c_str());
+            return;
+        }
+        const Vector3 a = game::coords(me), b = game::coords(it);
+        const float hd = std::atan2(-(b.x - a.x), b.y - a.y);
+        ENTITY::SET_ENTITY_HEADING(me, hd);
+        TASK::CLEAR_PED_TASKS(it, FALSE, FALSE);
+        const Vector3 there = game::vec(a.x - std::sin(hd) * how.dist, a.y + std::cos(hd) * how.dist, b.z);
+        ENTITY::SET_ENTITY_COORDS_NO_OFFSET(it, there, FALSE, FALSE, FALSE, 0.f);
+        ENTITY::SET_ENTITY_HEADING(it, hd + 3.14159f + how.turn * 0.01745329f);
+        WAIT(50);
+        const clips::How h;
+        clips::play(me, how.dict.c_str(), mine.c_str(), h), clips::play(it, how.dict.c_str(), its.c_str(), h);
+        WAIT(400);
+        const bool mineOn = clips::playing(me, how.dict.c_str(), mine.c_str()), itsOn = clips::playing(it, how.dict.c_str(), its.c_str());
+        const double t0 = util::now();
+        while (util::now() - t0 < 7.0 && game::exists(it) && clips::playing(me, how.dict.c_str(), mine.c_str())) WAIT(100);
+        util::log("pets: petting %s: %s %s: you %s, it %s, %.1f s", (q = find()) ? q->name.c_str() : "?", how.dict.c_str(), mine.c_str(), mineOn ? "on" : "NOT on", itsOn ? "on" : "NOT on", util::now() - t0 + 0.4);
+        if (game::exists(it)) clips::stop(it, how.dict.c_str(), its.c_str(), 0.3f);
+        clips::drop(how.dict.c_str());
+        if ((q = find())) q->trickUntil = 0;
+    });
+}
 void use(int i, bool hold, double now) {
     if (i < 0 || i >= int(g_pets.size())) return;
     Pet& p = g_pets[size_t(i)];
@@ -400,6 +455,12 @@ void use(int i, bool hold, double now) {
     // Pet it. A dog: RDR2's patting interaction (TASK_ANIMAL_INTERACTION with "Interaction_Dog_Patting", as the open
     // RDR2 dog companion mod by Shtivi uses it) when this game has that native; else you both turn to each other and a
     // dog barks back.
+    if (Pat x; p.trickUntil > now + 3.0 && patFor(p, &x)) return;  // at it already
+    if (pat(i, 0, 0, 0)) {
+        util::notify("You pet %s", p.name.c_str());
+        needs::fun(10);
+        return;
+    }
     const Ped me = game::me();
     constexpr uint64_t kAnimalInteraction = 0xCD181A959CFDD7F4ull;  // RDR2's TASK_ANIMAL_INTERACTION
     if (isDog(p) && game::nativeOk(kAnimalInteraction)) {
@@ -684,6 +745,11 @@ std::string lab(const std::string& sub, const std::string& arg) {
             util::log("pets: a foe (%s) goes for you", gun ? "with a gun" : "with fists");
         });
         return "foe coming";
+    }
+    if (sub == "pat") {  // pat N DIST TURN WHICH: pet it from there (to find how far apart the clips want you)
+        int n = 0, which = 0; float dist = 0, turn = 0;
+        if (sscanf(arg.c_str(), "%d %f %f %d", &n, &dist, &turn, &which) < 1 || n < 0 || n >= int(g_pets.size()) || !alive(g_pets[size_t(n)].e)) return "pat N DIST TURN WHICH, for a pet that's out";
+        return pat(n, dist, turn, which) ? "petting it" : "no";
     }
     if (sub == "scenario") {  // scenario N NAME: try a scenario on a pet (to find sit / lie down for each kind)
         const size_t sp = arg.find(' ');

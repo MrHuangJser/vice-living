@@ -1,12 +1,14 @@
 # Vice Living
 
-**Live in Vice City.** Buy homes, furniture, garages, businesses, cars, boats, aircraft, clothes and pets from the game's own phone, then live in them: rearrange your home Sims-style, have Jason or Lucia move in, park in your own garage, lock up your own shop.
+**Live in Vice City.** Buy homes, furniture, garages, businesses, cars, boats, aircraft, clothes and pets from the game's own phone, then live in them: rearrange your home Sims-style or furnish it with one press, have Jason or Lucia move in, park in your own garage, hire staff for your own shop.
+
+In English, Português (Brasil), Español (Latinoamérica), Deutsch and Français.
 
 A mod for GTA VI on PC. Optional extra in the same release: the **Character Creator** (new faces, skin, eyes and body parts for Jason and Lucia).
 
 | Homes | Motel rooms | Garages | Businesses | Vehicles | Furniture | Clothes | Pets |
 |---|---|---|---|---|---|---|---|
-| 125 | 8 | 140 | 613 | 361 | 3,970 | 7,900+ | 56 |
+| 125 | 8 | 140 | 613 | 361 | 4,133 | 7,900+ | 56 |
 
 **[⬇ Download the latest release](../../releases/latest)** · [Quick start](#quick-start) · [What you need](#what-you-need) · [How to play](#how-to-play) · [Troubleshooting](#troubleshooting) · [Changelog](CHANGELOG.md) · [Full manual](vice-living/README.md)
 
@@ -16,6 +18,9 @@ A mod for GTA VI on PC. Optional extra in the same release: the **Character Crea
   <img src="docs/img/furniture.jpg" width="19%" alt="Furniture app">
   <img src="docs/img/outfits.jpg" width="19%" alt="Whole outfits in the Boutique app">
   <img src="docs/img/pets.jpg" width="19%" alt="A dog in the Pets app, with a choice of coats">
+</p>
+<p align="center">
+  <img src="docs/img/homes.jpg" width="98%" alt="The six ready-made homes: Beach House, Neon Nights, Coral Cove, After Hours, Palm House and Arcade Den">
 </p>
 <p align="center">
   <img src="docs/img/together.jpg" width="49%" alt="Jason comes home; Lucia is on the sofa with her phone">
@@ -39,13 +44,13 @@ Rather copy the files yourself? See [By hand](vice-living/README.md#by-hand) in 
 
 | | Tested |
 |---|---|
-| **A runner** that loads `.asi` mods, such as VODKA | VODKA 0.7.7 and 0.8.1; homes, apps and menus also on larp-more-better 0.8.1 |
+| **A runner** that loads `.asi` mods, such as VODKA | VODKA 0.7.7 and 0.8.1; homes, apps, money and menus also on larp-more-better 0.8.1 and 0.9.1 |
 | **[VISE](https://github.com/letilav0/VISE)** 0.6 or newer, for the phone apps | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9, 0.9.10, 1.0.1 and 1.1.0 |
 | **ViceHook** in `mods\`, only with VISE 0.6 or 0.7 (newer ones bring their own) | 0.3.2 (Kerosene's), 0.14.2 and 0.29.2 |
 | **Microsoft Edge WebView2**, which draws the apps | built into Windows 10 and 11 |
 
 - **Don't mix VODKA versions in one folder.** Unpack a new one into a new, empty folder, then run Install.cmd on it: it offers to bring your things along.
-- **On larp-more-better 0.9,** VISE 1.0.1 can't show any mod's phone apps. VISE 1.1.0 says it supports 0.9.1; we haven't tried that yet, and 0.8.1 works.
+- **On larp-more-better 0.9** you need VISE 1.1.0 or newer: older ones can't show any mod's phone apps there. VISE goes into the main folder, next to `larp.exe`.
 - **Skip VISE 0.9.0.** Other mods have trouble with it.
 - **One ViceHook is enough.** With VISE 0.9.0 to 0.9.8, a second one in `mods\` can crash the game at the start.
 
@@ -57,11 +62,11 @@ You don't need phone-kit or Kerosene: what Vice Living uses from them is built i
 
 | App | What you can do |
 |---|---|
-| **Real Estate** | Buy homes outright or as cheaper fixer-uppers, look inside first, pay at once or with a loan, rent them out, sell them again. Go home with one press, have Jason or Lucia move in, throw a party. Also 140 garages and eight motel rooms. |
-| **Cars** | Buy any car, bike, boat, helicopter or plane, delivered near you. Bring your vehicles to you, go to them, sell them, claim insurance. Change them in the **Mod Shop** and the **Workshop**. |
-| **Furniture** | Nearly 4,000 pieces in 19 departments. **See It in the Room** sets one down in front of you before you pay. |
-| **Rearrange House** | A free camera over your home, as in The Sims: buy, move, turn, recolor or store anything, the house's own furniture too. Tidy away the mess a home comes with. |
-| **Businesses** | Shops, bars, clubs, motels and more that pay you every in-game day. Upgrade them, do restock runs, set their prices, hire a manager, and watch their star rating. |
+| **Real Estate** | Buy homes outright or as cheaper fixer-uppers, look inside first, pay at once or with a loan, rent them out, sell them again. Go home with one press, have Jason or Lucia move in, throw a party. Also 140 garages, eight motel rooms, and a motorhome you can live in. |
+| **Cars** | Buy any car, bike, boat, helicopter or plane, delivered near you. Bring your vehicles to you, go to them, sell them, claim insurance. Change them in the **Mod Shop** and the **Workshop**, or buy a worn **project car**, fix it and sell it for more. |
+| **Furniture** | Over 4,100 pieces in 20 departments. **See It in the Room** sets one down in front of you before you pay. |
+| **Rearrange House** | A free camera over your home, as in The Sims: buy, move, turn, recolor or store anything, the house's own furniture too. Tidy away the mess a home comes with, pick one of six **ready-made homes**, or save your own design to share. |
+| **Businesses** | Shops, bars, clubs, motels and more that pay you every in-game day. Hire staff, upgrade them, do restock runs, set their prices, and watch their stock and their star rating. |
 | **Boutique** | Every piece of clothing the stores sell, about 2,800 more that the people of Leonida wear and no store has (**Street Style**), and **Originals** made for the mod. **Salon & Tattoos** has over 1,300 hairstyles, colors, nails and tattoos. **Outfits** has 101 complete looks, and **Get the Look** finds what the people around you wear. **Try It On** before you buy, or [make your own](vice-living/MAKE-YOUR-OWN-CLOTHES.md). |
 | **Pets** | 56 animals, many with a choice of coats, to keep at home or take with you. The big dogs fight on your side. |
 
@@ -69,13 +74,15 @@ You don't need phone-kit or Kerosene: what Vice Living uses from them is built i
 
 **Everything else happens in the world.** Look at something and a prompt shows what you can do. Press **E** (or **D-pad right**) to use it, and hold it for the second action. Prompts show your controller's buttons when you play on a pad.
 
-- **Your home:** the doors unlock for you (no kicking them in, no police), plus a safe, beds, chairs, wardrobes for your saved outfits, and repair jobs on fixer-uppers. Choose one to wake up in when the game starts and after you die.
-- **Life at home:** a drink or a snack from the fridge, a meal at the stove, a shower or a bath, a workout, a look in the mirror. They fill up four needs (food, sleep, hygiene, fun). Nothing bad happens when one runs low, and one button in Real Estate turns needs off.
-- **Living together:** the one you aren't playing sleeps, makes a drink and watches TV on the sofa in the home you share, and comes along when you ask.
+- **Your home:** you walk in through your own front door (no kicking it in, no police). There's a safe, beds, chairs, wardrobes for your saved outfits, and repair jobs on fixer-uppers. Choose one to wake up in when the game starts and after you die.
+- **Life at home:** a drink or a snack from the fridge, a meal at the stove, a coffee, a shower or a bath, a workout, a look in the mirror. You see them do it, with the game's own animations. They fill up four needs (food, sleep, hygiene, fun). Nothing bad happens when one runs low, and one button in Real Estate turns needs off.
+- **Living together:** the one you aren't playing sleeps, makes a drink and watches TV on the sofa in the home you share, sits down next to you, gives you a hug, and comes along when you ask.
+- **Lamps:** E switches one off or on, and holding E changes the color of its light.
 - **A motel room:** press **E** at its door for a night, hold it for a week.
 - **In the clothes stores:** look at the till and press **E** to browse the racks: the fitting room opens with what that store sells.
 - **Your garage and your gates:** they open as you drive up. Drive in and press E to park; on foot, E takes a car out.
-- **Your businesses:** staff-only doors open for you, and E at any door locks the place up or opens it again. Hold E there to work a **delivery shift**: take orders to customers' houses for pay and tips.
+- **For Sale signs** stand in front of homes you can buy: E for the price, hold E to buy.
+- **Your businesses:** the people you hired stand by the door and tell you how it's going. Staff-only doors open for you, and E at any door locks the place up or opens it again. Hold E there to work a **delivery shift**: take orders to customers' houses for pay and tips.
 - **On the map:** what you own has its own icon and name. With VISE 0.9.8 or newer the map key also has a **Vice Living** section.
 
 The [full manual](vice-living/README.md) has every key, every feature and how each one works.

@@ -112,3 +112,9 @@ a, button, input, .row, .card { scroll-margin: 14px; }  /* the chosen one isn't 
 .tiles.swatches .tile .ph { border-radius: 7px; }
 .tiles.swatches .tile.on { background: var(--sv-primary); }
 .tile:focus, .tile.sv-focus, .tile.pk-focus { border-color: var(--sv-primary); outline: none; background: rgba(255,255,255,.13); }
+/* how full a business's shelves are (v1.23) */
+.stock { margin: 2px 0 10px; }
+.stock .line.sum { border: 0; padding: 4px 2px; }
+.stock > i { display: block; height: 7px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; }
+.stock > i > b { display: block; height: 100%; border-radius: 4px; background: var(--money); }
+.stock.low > i > b { background: #ffb35c; }

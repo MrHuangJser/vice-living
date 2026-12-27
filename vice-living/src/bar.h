@@ -3,6 +3,7 @@
 // A line wider than the screen goes over two lines, broken between two keys (there are six spaces between them).
 #pragma once
 #include "kerosene.h"
+#include "lang.h"
 #include <algorithm>
 #include <map>
 #include <mutex>
@@ -33,8 +34,9 @@ inline float em(const std::string& s) {
 inline float width(const std::string& s, float size) { return em(s) * size / std::max(1.f, ui::winAspect()); }
 
 // Centered, its box at y; more: how much further down it reaches than a box of one line.
-inline float line(const std::string& s, float y, float size, float height, float least) {
-    if (s.empty()) return 0.f;
+inline float line(const std::string& english, float y, float size, float height, float least) {
+    if (english.empty()) return 0.f;
+    const std::string s = lang::show(english);  // (measured in the language it is shown in)
     const float w = width(s, size), pad = 0.03f, step = size * 1.5f, top = (height - size * 1.32f) / 2;
     std::string a = s, b;
     if (w + pad > 0.97f) {  // the break nearest to the middle

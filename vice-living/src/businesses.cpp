@@ -7,6 +7,7 @@
 #include <set>
 #include "kerosene.h"
 #include "labels.h"
+#include "staff.h"
 // bank.cpp: the link to Leonida Account
 namespace bank { bool linked(); bool allIncome(); bool add(int64_t, const std::string&); void tell(const std::string& from, const std::string& plain, const std::string& text, bool first = false); void news(const std::string& line); }
 #include <functional>
@@ -26,6 +27,7 @@ bool introduced(); void setIntroduced();
 }
 namespace phone { void touch(); }
 namespace needs { bool great(); }  // needs.cpp
+namespace trouble { int placeNow(); }  // trouble.cpp
 namespace garages { std::vector<std::pair<Vector3, std::string>> houseFronts(); }  // garages.cpp: customers' driveways
 namespace homes {  // homes.cpp: the most open flat ground near a place
 std::string payBack(int64_t amount);
@@ -142,6 +144,18 @@ int priceOf(const Place& p) { return std::min(2, std::max(0, g_ini.geti("price."
 const char* priceName(int k) { return k == 0 ? "Low" : k == 2 ? "High" : "Normal"; }
 // A manager (v1.17): restocks the place by themself whenever its stock runs out, and takes a quarter of its income for it.
 bool hasManager(const Place& p) { return g_ini.geti("mgr." + p.id, 0) == 1; }
+std::vector<staff::Worker> staffOf(const Place& p) { return staff::at(g_ini, p.id); }  // (v1.23) the people hired by name
+int restockDays(const Place& p) { return kBoostDays + staff::extraDays(staffOf(p)); }
+// How full the shelves are (v1.23): a restock's days end at a midnight, and the shelves empty evenly till then, hour by hour.
+int minuteOfDay() { return CLOCK::GET_CLOCK_HOURS() * 60 + CLOCK::GET_CLOCK_MINUTES(); }
+void stockUp(const Place& p) {
+    const int d = restockDays(p);
+    g_ini.seti("boost." + p.id, d), g_ini.seti("full." + p.id, d * 1440 - minuteOfDay());
+}
+int stockPct(const Place& p) {
+    const int left = boostOf(p) * 1440 - minuteOfDay(), full = std::max(1440, g_ini.geti("full." + p.id, restockDays(p) * 1440));
+    return boostOf(p) <= 0 ? 0 : std::clamp((left * 100 + full - 1) / full, 1, 100);
+}
 std::string starsText(int rep) { return util::fmt("%d.%d stars", rep / 10, rep % 10); }
 int64_t upgradeCost(const Place& p) { return levelOf(p) >= kMaxLevel ? 0 : (p.price / 4 * (levelOf(p) + 1) + 2500) / 5000 * 5000; }
 // The books (v1.19, issue #12). Takings: 125% of the place's base income, moved by its level, rating, prices and stock and by
@@ -151,13 +165,16 @@ int64_t takingsOf(const Place& p) {
     int64_t t = p.income * economy::incomePercent() / 100 * (economy::mode() == 0 ? 100 : 125) / 100;
     t = t * (100 + 20 * levelOf(p)) / 100 * (70 + repOf(p)) / 100 * (priceOf(p) == 0 ? 85 : priceOf(p) == 2 ? 120 : 100) / 100;
     if (economy::mode() == 0 && hasManager(p)) t = t * 75 / 100;  // relaxed: no costs, the manager takes a share as before
+    t = t * (100 + staff::takingsPercent(staffOf(p))) / 100;
     return boostOf(p) > 0 ? t * 3 / 2 : t;
 }
 int64_t wageOf(const Place& p) { return p.income * 25 / 100 * (100 + 20 * levelOf(p)) / 100; }  // a manager's, a day
 int64_t costsOf(const Place& p) {
-    if (economy::mode() == 0) return 0;
+    const std::vector<staff::Worker> team = staffOf(p);
+    const int64_t pay = staff::wages(team, p.income);  // (people are paid in a relaxed economy too)
+    if (economy::mode() == 0) return pay;
     const int64_t run = p.income * 25 / 100 * (100 + 10 * levelOf(p)) / 100 * economy::costsPercent() / 100;
-    return run + (hasManager(p) ? wageOf(p) : 0);
+    return run * (100 - staff::savedPercent(team)) / 100 + (hasManager(p) ? wageOf(p) : 0) + pay;
 }
 int64_t round100(int64_t v) { return (v >= 0 ? v + 50 : v - 50) / 100 * 100; }
 int64_t incomeOf(const Place& p) { return round100(takingsOf(p) - costsOf(p)); }  // what an average day leaves you
@@ -194,6 +211,37 @@ void deposit(int64_t amount) {
 // (none at a place you've locked up at its door), a health inspection at a restaurant or bar (an upgraded place or one
 // with a manager passes). Returns what the day's income loses to it. The dev command biz event KIND picks the next one.
 std::string g_nextEvent;
+std::string guarded(const Place& p, std::mt19937& rng) {  // who of your people stopped it, "" when nobody did
+    const std::vector<staff::Worker> team = staffOf(p);
+    if (std::uniform_int_distribution<int>(0, 99)(rng) >= staff::guardPercent(team)) return "";
+    const staff::Worker* best = nullptr;
+    for (const staff::Worker& w : team) if (w.role == staff::Guard && (!best || w.skill > best->skill)) best = &w;
+    return best ? best->name : "";
+}
+// The end of a day for the people at a place: they learn, and nobody works for nothing three days running.
+void staffDay(Place& p, bool paid, std::vector<std::string>* news) {
+    std::vector<staff::Worker> team = staffOf(p);
+    if (team.empty()) return;
+    for (auto w = team.begin(); w != team.end();) {
+        if (!paid) {
+            if (++w->unpaid >= 3) {
+                news->push_back(p.name + "\n\n" + util::fmt("%s has quit at %s: three days without pay", w->name.c_str(), p.name.c_str()));
+                util::log("businesses: %s quit at %s, unpaid", w->name.c_str(), p.name.c_str());
+                addRep(p, -1), w = team.erase(w);
+                continue;
+            }
+        } else {
+            w->unpaid = 0;
+            if (w->skill < staff::kTopSkill && ++w->days >= staff::kLearn) {
+                w->days = 0, ++w->skill;
+                news->push_back(p.name + "\n\n" + util::fmt("%s has got better at the job: skill %d of 5, for %s a day now", w->name.c_str(), w->skill, homes::moneyText(staff::wage(*w, p.income)).c_str()));
+                util::log("businesses: %s at %s is skill %d now", w->name.c_str(), p.name.c_str(), w->skill);
+            }
+        }
+        ++w;
+    }
+    staff::set(g_ini, p.id, team);
+}
 int64_t dayEvent(std::vector<std::string>* news, bool* fine) {
     static std::mt19937 rng{GetTickCount() ^ 0x5EEDu};
     std::vector<int> mine;
@@ -206,7 +254,8 @@ int64_t dayEvent(std::vector<std::string>* news, bool* fine) {
         const int r = std::uniform_int_distribution<int>(0, 99)(rng);
         const int badReview = priceOf(p) == 2 ? 10 : boostOf(p) == 0 ? 5 : 3;
         const bool isNew = g_ini.geti("new." + p.id, 0) > 0;  // the first three nights only good things happen (v1.21: a fine came the night it was bought)
-        kind = r < 7 ? "review" : isNew ? "" : r < 7 + badReview ? "badreview" : r < 13 + badReview ? "breakin" : r < 18 + badReview && p.category == "Food & Drink" ? "inspection" : "";
+        kind = r < 7 ? "review" : isNew ? "" : r < 7 + badReview ? "badreview" : r < 13 + badReview ? "breakin" : r < 18 + badReview && p.category == "Food & Drink" ? "inspection"
+               : r >= 18 + badReview && r < 23 + badReview && (p.category == "Shops" || p.category == "Gas Stations") ? "shoplifters" : "";
     }
     for (int i : mine)
         if (const int64_t n = g_ini.geti("new." + g_all[size_t(i)].id, 0); n > 0) g_ini.set("new." + g_all[size_t(i)].id, n > 1 ? std::to_string(n - 1) : "");
@@ -222,11 +271,21 @@ int64_t dayEvent(std::vector<std::string>* news, bool* fine) {
         if (g_ini.geti("locked." + p.id, 0) == 1) {
             util::log("businesses: a break-in at %s was stopped by its locked doors", p.name.c_str());
             news->push_back(p.name + "\n\n" + util::fmt("Someone tried to break into %s last night, but it was locked up", p.name.c_str()));
+        } else if (const std::string who = guarded(p, rng); !who.empty()) {
+            news->push_back(p.name + "\n\n" + util::fmt("Someone tried to break into %s last night. %s sent them running.", p.name.c_str(), who.c_str()));
         } else {
             lost = std::max<int64_t>(100, takingsOf(p) / 2 / 100 * 100);
             addRep(p, -1);
             news->push_back(p.name + "\n\n" + util::fmt("%s was broken into last night: %s of the day's takings gone. Lock it up at its door to keep thieves out.", p.name.c_str(),
                                       homes::moneyText(lost).c_str()));
+        }
+    } else if (kind == "shoplifters") {
+        if (const std::string who = guarded(p, rng); !who.empty()) {
+            addRep(p, 1);
+            news->push_back(p.name + "\n\n" + util::fmt("%s caught shoplifters at %s today and got it all back", who.c_str(), p.name.c_str()));
+        } else {
+            lost = std::max<int64_t>(50, takingsOf(p) / 6 / 10 * 10);
+            news->push_back(p.name + "\n\n" + util::fmt("Shoplifters took %s worth from %s today. Somebody on security would keep an eye out.", homes::moneyText(lost).c_str(), p.name.c_str()));
         }
     } else if (kind == "inspection") {
         if (levelOf(p) > 0 || hasManager(p)) {
@@ -265,6 +324,7 @@ void payday(int days = 1) {
             ++n;
             const int64_t mood = economy::mode() == 0 ? 100 : int64_t(busy(p, weekday)) * (85 + economy::chance(31)) / 100;
             d.takings += takingsOf(p) * mood / 100 / 10 * 10;
+            if (const int64_t r = g_ini.geti("robbed." + p.id, 0); r > 0) d.takings -= r, g_ini.set("robbed." + p.id, "");  // (trouble.cpp)
             d.costs += costsOf(p) / 10 * 10;
             if (priceOf(p) != 1) addRep(p, priceOf(p) == 0 ? 1 : -1);  // how the customers take its prices
             if (boostOf(p) > 0) {  // a restock lasts kBoostDays paydays
@@ -272,7 +332,7 @@ void payday(int days = 1) {
                 if (boostOf(p) == 0 && !hasManager(p)) news.push_back(p.name + "\n\n" + p.name + " needs restocking: its extra income has run out");
             }
             if (hasManager(p) && boostOf(p) == 0) {  // the manager restocks it for the next days
-                g_ini.seti("boost." + p.id, kBoostDays);
+                stockUp(p);
                 util::log("businesses: the manager restocked %s", p.name.c_str());
             }
         }
@@ -297,7 +357,11 @@ void payday(int days = 1) {
     if (net >= 0) {
         if (old > 0) economy::clearOverdue();
         if (net > 0) deposit(net);
-    } else paid = economy::settle(-net);
+    } else paid = economy::settle(-net) || economy::carried();  // (carried: the payment failed, not your purse)
+    std::vector<std::string> people;  // (v1.23) your staff: what they've learned, who had enough of working for nothing
+    for (Place& p : g_all) if (owned(p)) for (int k = 0; k < (paid ? days : 1); ++k) staffDay(p, paid, &people);  // (one missed payment is one day without pay)
+    saveIni();
+    for (size_t i = 0; i < people.size() && i < 3; ++i) bank::news(people[i]);
     if (firstTime) {
         economy::setIntroduced();
         bank::tell("Vice Living", "New: from the next midnight your places have running costs and bills, and prices move. The Businesses app shows it all under Books and Loans, and you can switch it to Relaxed there.", "", true);
@@ -392,7 +456,7 @@ void sell(int i) {
         const int64_t back = worthOf(p), owe = economy::owes("biz", p.id), left = back - owe;
         std::string how;
         if (left < 0 && !homes::charge(-left, &how)) return util::notify("Can't sell %s: its loan is %s more than it brings in, and you can't cover that", p.name.c_str(), homes::moneyText(-left).c_str());
-        for (const char* k : {"own.", "paid.", "lvl.", "boost.", "rep.", "price.", "mgr.", "new."}) g_ini.set(std::string(k) + p.id, "");
+        for (const char* k : {"own.", "paid.", "lvl.", "boost.", "rep.", "price.", "mgr.", "new.", "staff.", "robbed.", "full."}) g_ini.set(std::string(k) + p.id, "");
         saveIni();
         if (owe > 0) economy::closeLoan("biz", p.id);
         const std::string where = left > 0 ? homes::payBack(left) : "to BuckMe";  // a sale isn't income: BuckMe first
@@ -489,8 +553,8 @@ void runTick(double now) {
         ui::refresh();
         return;
     }
-    g_ini.seti("boost." + p.id, kBoostDays), addRep(p, 3), saveIni();
-    util::notify("%s is restocked: it makes %s a day for the next %d days", p.name.c_str(), homes::moneyText(incomeOf(p)).c_str(), kBoostDays);
+    stockUp(p), addRep(p, 3), saveIni();
+    util::notify("%s is restocked: it makes %s a day for the next %d days", p.name.c_str(), homes::moneyText(incomeOf(p)).c_str(), restockDays(p));
     endRun("done");
 }
 void upgrade(int i) {
@@ -838,6 +902,8 @@ void tick(double now) {
 }
 
 std::string phoneAct(const std::string& act, const std::string& id);
+std::string staffAct(const std::string& act, const std::string& arg);
+std::string staffJson(const Place& p);
 // ---- the keys to your places (v1.16, issue #9; doors.cpp): a door within 25 m of a place you own is yours. Its doors open
 // for you, staff-only ones too, and you can lock them all; a wanted level that starts there is cleared (homes.cpp). ----
 int placeOfDoor(const Vector3& p) {
@@ -896,7 +962,7 @@ std::string lab(const std::string& sub, const std::string& arg) {
         g_ini.set("own." + g_all[size_t(i)].id, sub == "test" ? "1" : "");
         if (sub == "untest") {
             if (g_shift.place == i) endShift(nullptr);
-            for (const char* k : {"locked.", "rep.", "price.", "mgr.", "boost.", "lvl."}) g_ini.set(std::string(k) + g_all[size_t(i)].id, "");
+            for (const char* k : {"locked.", "rep.", "price.", "mgr.", "boost.", "full.", "lvl.", "new.", "staff.", "robbed."}) g_ini.set(std::string(k) + g_all[size_t(i)].id, "");
         }
         saveIni();
         return (sub == "test" ? "owned for testing: " : "not yours now: ") + g_all[size_t(i)].name;
@@ -940,8 +1006,22 @@ std::string lab(const std::string& sub, const std::string& arg) {
                          g_shift.order, g_shift.stage, g_shift.to.x, g_shift.to.y, g_shift.to.z, game::dist(me, g_shift.to), g_shift.due - util::now(), (long long)g_shift.earned,
                          repOf(g_all[size_t(g_shift.place)]));
     }
+    if (sub == "staff") {  // staff ID: who works there and who's looking for work
+        const int i = byId(arg);
+        if (i < 0) return "no such id";
+        const Place& p = g_all[size_t(i)];
+        return util::fmt("%s: level %d, takes %lld, costs %lld, makes %lld%s", p.name.c_str(), levelOf(p), (long long)takingsOf(p), (long long)costsOf(p), (long long)incomeOf(p), staffJson(p).c_str());
+    }
+    if (sub == "employ" || sub == "dismiss") return staffAct(sub, arg);  // PLACE:NAME
     if (sub == "event") { g_nextEvent = arg; return "next payday's event: " + (arg.empty() ? std::string("random") : arg); }  // review|badreview|breakin|inspection
     if (sub == "deliver") { if (g_shift.stage != 1) return "nothing to hand over"; handOver(); return "handed over"; }
+    if (sub == "stock") {  // biz stock ID [fill]
+        const int i = byId(util::split(arg, ' ')[0]);
+        if (i < 0) return "no such id";
+        const Place& p = g_all[size_t(i)];
+        if (arg.find(" fill") != std::string::npos) stockUp(p), saveIni();
+        return util::fmt("%s: stock %d%%, %d paydays, %d of %d minutes", p.name.c_str(), stockPct(p), boostOf(p), std::max(0, boostOf(p) * 1440 - minuteOfDay()), g_ini.geti("full." + p.id, 0));
+    }
     if (sub == "rep") { const int i = byId(arg); if (i < 0) return "no such id"; return util::fmt("%s: rating %d, income %lld", g_all[size_t(i)].name.c_str(), repOf(g_all[size_t(i)]), (long long)incomeOf(g_all[size_t(i)])); }
     return "biz count|find NAME|buy ID|sell ID|go ID|payday|restock ID|upgrade ID|run|shift [ID|end]|deliver|rep ID";
 }
@@ -953,6 +1033,79 @@ int mine() { return placeCount() ? int(std::count_if(g_all.begin(), g_all.end(),
 std::string placeId(int i) { return i >= 0 && i < int(g_all.size()) ? g_all[size_t(i)].id : std::string(); }
 Vector3 placeAt(int i) { return i >= 0 && i < int(g_all.size()) ? g_all[size_t(i)].at : Vector3{}; }
 bool frontSpot(Vector3 place, Vector3* spot) { return frontSpotOf(place, spot); }
+
+// The people at a place, and who's looking for work there today: [name, job, skill, wage, what they do].
+std::string staffJson(const Place& p) {
+    const std::vector<staff::Worker> team = staffOf(p);
+    const auto list = [&](const std::vector<staff::Worker>& v) {
+        std::string s;
+        for (const staff::Worker& w : v) s += util::fmt("%s[%s,%s,%d,%lld,%s]", s.empty() ? "" : ",", phone::js(w.name).c_str(), phone::js(staff::roleName(w.role)).c_str(), w.skill,
+                                                        (long long)staff::wage(w, p.income), phone::js(staff::what(w)).c_str());
+        return s;
+    };
+    return util::fmt(",\"spots\":%d,\"rdays\":%d,\"staff\":[%s],\"jobs\":[%s]", staff::places(levelOf(p)), restockDays(p), list(team).c_str(), list(staff::applicants(p.id, economy::dateNumber(), team)).c_str());
+}
+
+// For trouble.cpp: somebody starts something at a place of yours.
+bool troubleOn() { return economy::mode() != 0 && g_ini.geti("trouble", 1) == 1 && g_shift.place < 0 && g_run.place < 0; }
+bool troubleCan(int i, Vector3* at) {
+    if (!g_loaded) load();
+    if (i < 0 || i >= int(g_all.size())) return false;
+    const Place& p = g_all[size_t(i)];
+    if (!owned(p) || knownZ(p) == 0.f || g_ini.geti("locked." + p.id, 0) == 1) return false;
+    const int h = CLOCK::GET_CLOCK_HOURS();
+    if (p.category == "Entertainment & Leisure" ? h >= 5 && h < 16 : h < 7 || h >= 22) return false;  // closed
+    *at = game::vec(p.at.x, p.at.y, knownZ(p));
+    return true;
+}
+std::string guardedNow(int i) { static std::mt19937 rng{GetTickCount() ^ 0x6A2Du}; return guarded(g_all[size_t(i)], rng); }
+std::string anybodyAt(int i) {
+    const std::vector<staff::Worker> v = staffOf(g_all[size_t(i)]);
+    for (const staff::Worker& w : v) if (w.role != staff::Guard) return w.name;
+    return v.empty() ? std::string() : v[0].name;
+}
+int guardSkill(int i) { int b = 0; for (const staff::Worker& w : staffOf(g_all[size_t(i)])) if (w.role == staff::Guard) b = std::max(b, w.skill); return b; }
+bool troubleMine(int i) { return i >= 0 && i < int(g_all.size()) && owned(g_all[size_t(i)]); }
+int64_t troubleOver(int i, bool saved) {
+    if (!troubleMine(i)) return 0;
+    const Place& p = g_all[size_t(i)];
+    int64_t lost = 0;
+    if (saved) addRep(p, 2);
+    else {
+        lost = std::max<int64_t>(50, takingsOf(p) / 4 / 10 * 10);
+        g_ini.set("robbed." + p.id, std::to_string(g_ini.geti("robbed." + p.id, 0) + lost));  // off the next payday's takings
+        addRep(p, -1);
+    }
+    saveIni();
+    return lost;
+}
+// For crew.cpp, which puts them by the door when you come by.
+std::vector<staff::Worker> crewOf(int i, bool* night) {
+    if (i < 0 || i >= int(g_all.size()) || !owned(g_all[size_t(i)])) return {};
+    if (night) *night = g_all[size_t(i)].category == "Entertainment & Leisure";
+    return staffOf(g_all[size_t(i)]);
+}
+bool anyCrewNear(const Vector3& at, float r) {
+    if (!g_loaded) load();
+    for (const Place& p : g_all) if (std::hypot(at.x - p.at.x, at.y - p.at.y) < r && owned(p) && !staffOf(p).empty()) return true;
+    return false;
+}
+std::string crewLine(int i, const staff::Worker& w) {
+    const Place& p = g_all[size_t(i)];
+    static int turn = 0;
+    const bool other = ++turn % 2 == 0;
+    if (w.unpaid) return util::fmt("I haven't been paid for %s, boss. %s", w.unpaid == 1 ? "a day" : "two days", w.unpaid == 1 ? "Is everything all right?" : "One more and I'm gone.");
+    if (w.role == staff::Stock) {
+        const int d = boostOf(p);
+        if (d > 0 && !other) return d == 1 ? "The stock will last till tomorrow." : util::fmt("We have stock for another %d days.", d);
+        if (d <= 0) return hasManager(p) ? "The shelves are empty, but there's a delivery on its way." : "The shelves are nearly empty. We could do with a restock run.";
+        return "Everything's counted, and it's all where it should be.";
+    }
+    if (w.role == staff::Guard) return other ? "All quiet, boss." : "Nobody gets past me. Well, hardly anybody.";
+    if (!other) return util::fmt("We're making about %s a day right now.", homes::moneyText(incomeOf(p)).c_str());
+    const int r = repOf(p);
+    return r >= 40 ? util::fmt("People love this place: %s!", starsText(r).c_str()) : r <= 20 ? util::fmt("Customers are grumbling. We're down to %s.", starsText(r).c_str()) : util::fmt("Steady as she goes. %s, last I looked.", starsText(r).c_str());
+}
 
 std::string phoneJson() {
     if (g_all.empty()) load();
@@ -968,8 +1121,10 @@ std::string phoneJson() {
         else if (economy::loansOn())
             s += util::fmt(",\"down\":%lld,\"daily\":%lld", (long long)economy::downPayment(priceOfPlace(p)), (long long)economy::loanDaily("biz", priceOfPlace(p)));
         if (owned(p) && economy::mode() != 0) s += util::fmt(",\"wage\":%lld", (long long)round100(wageOf(p)));
+        if (owned(p)) s += staffJson(p);
+        if (trouble::placeNow() == int(i)) s += ",\"trouble\":true";
         if (owned(p))  // level, the next upgrade's cost (0: top level), restocked days left, the run under way for it
-            s += util::fmt(",\"lvl\":%d,\"up\":%lld,\"boost\":%d,\"rep\":%d,\"prices\":%d,\"mgr\":%s,\"shift\":%s,\"run\":%s", levelOf(p), (long long)upgradeCost(p), boostOf(p), repOf(p), priceOf(p), hasManager(p) ? "true" : "false",
+            s += util::fmt(",\"lvl\":%d,\"up\":%lld,\"boost\":%d,\"stock\":%d,\"rep\":%d,\"prices\":%d,\"mgr\":%s,\"shift\":%s,\"run\":%s", levelOf(p), (long long)upgradeCost(p), boostOf(p), stockPct(p), repOf(p), priceOf(p), hasManager(p) ? "true" : "false",
                            phone::js(g_shift.place == int(i) ? (g_shift.stage == 1 ? util::fmt("Order %d of %d: take it to the house in %s", g_shift.order, kOrders, g_shift.area.c_str())
                                                                                      : util::fmt("Order %d of %d done: back here for the next", g_shift.order, kOrders)) : std::string()).c_str(),
                            phone::js(g_run.place == int(i) ? (g_run.stage == 1 ? "Pick up the supplies at " + g_run.supName : "Bring the supplies back here") : std::string()).c_str());
@@ -977,8 +1132,38 @@ std::string phoneJson() {
     }
     return s + "]";
 }
+std::string staffAct(const std::string& act, const std::string& arg) {  // employ|dismiss PLACE:NAME
+    const size_t c = arg.find(':');
+    if (c == std::string::npos) return "Unknown request";
+    const std::string id = arg.substr(0, c), name = arg.substr(c + 1);
+    const auto at = std::find_if(g_all.begin(), g_all.end(), [&](const Place& p) { return p.id == id; });
+    if (at == g_all.end()) return "No such place";
+    if (!owned(*at)) return "You don't own it";
+    std::vector<staff::Worker> team = staffOf(*at);
+    const auto named = [&](const staff::Worker& w) { return w.name == name; };
+    if (act == "dismiss") {
+        const auto w = std::find_if(team.begin(), team.end(), named);
+        if (w == team.end()) return name + " doesn't work there any more";
+        team.erase(w);
+    } else {
+        if (int(team.size()) >= staff::places(levelOf(*at))) return levelOf(*at) < kMaxLevel ? "There's no work for more people. An upgrade makes room for one." : "There's no work for more people";
+        const std::vector<staff::Worker> jobs = staff::applicants(at->id, economy::dateNumber(), team);
+        const auto w = std::find_if(jobs.begin(), jobs.end(), named);
+        if (w == jobs.end()) return name + " has found work somewhere else";
+        team.push_back(*w);
+    }
+    staff::set(g_ini, at->id, team);
+    saveIni();
+    util::log("businesses: %s: %s %s, %zu people now, makes %lld", at->name.c_str(), name.c_str(), act == "employ" ? "hired" : "let go", team.size(), (long long)incomeOf(*at));
+    phone::touch();
+    ui::refresh();
+    return act == "employ" ? util::fmt("%s starts today. %s makes about %s a day now.", name.c_str(), at->name.c_str(), homes::moneyText(incomeOf(*at)).c_str())
+                           : util::fmt("%s doesn't work at %s any more", name.c_str(), at->name.c_str());
+}
+
 std::string phoneAct(const std::string& act, const std::string& id) {
     if (g_all.empty()) load();
+    if (act == "employ" || act == "dismiss") return staffAct(act, id);
     int i = -1;
     for (size_t k = 0; k < g_all.size(); ++k)
         if (g_all[k].id == id) i = int(k);

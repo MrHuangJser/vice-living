@@ -10,6 +10,7 @@
 //    gone. Drive in and stop: E parks it there. On foot, E takes a car out inside the garage, facing the open door.
 // State: garages.ini (own.<id>=1, paid.<id>, door.<id>=x,y,z,heading). The cars: garage.txt's tenth column.
 #include "kerosene.h"
+#include "lang.h"
 #include "parts.h"
 #include "labels.h"
 #include "doors.h"
@@ -395,6 +396,19 @@ std::string yoursWithin(const Vector3& p, float r) {
         if (d < r && owned(g)) r = d, label = g.label;
     }
     return label;
+}
+
+// On the way out of a garage door (its first 8 m), anybody's: nothing of ours is put there
+bool onDrive(const Vector3& p) {
+    if (!g_loaded) load();
+    for (const Garage& g : g_all) {
+        Vector3 spot; float hd;
+        if (game::dist(p, g.origin) > 40.f || !doorOf(g, &spot, &hd)) continue;
+        const float dx = p.x - spot.x, dy = p.y - spot.y, ox = -std::sin(hd), oy = std::cos(hd);
+        const float out = dx * ox + dy * oy, side = std::fabs(dx * oy - dy * ox);
+        if (side < 2.4f && std::fabs(out) < 6.f) return true;
+    }
+    return false;
 }
 
 // Your garages' markers, as biz::mapMarks
