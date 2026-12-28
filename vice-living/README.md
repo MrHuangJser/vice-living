@@ -1,6 +1,6 @@
 # Vice Living
 
-Buy homes, furniture, businesses, cars, clothes and pets from the game's own phone, then live in them.
+Buy homes, furniture, businesses, cars, clothes and pets from the game's own phone, then live in them. Start with $500 and a motel room, and work up to the whole city.
 
 | Homes | Motel rooms | Garages | Businesses | Vehicles | Furniture | Clothes | Pets |
 |---|---|---|---|---|---|---|---|
@@ -8,7 +8,7 @@ Buy homes, furniture, businesses, cars, clothes and pets from the game's own pho
 
 **[Install](#install)** · **[If something doesn't work](#if-something-doesnt-work)** · **[What's new](https://github.com/pictoe/vice-living/blob/main/CHANGELOG.md)**
 
-Vice Living adds seven apps to the iFruit phone's home screen: **Real Estate**, **Cars**, **Furniture**, **Businesses**, **Rearrange House**, **Boutique** and **Pets**. Each one lists what you can buy, with the price and the details.
+Vice Living adds nine apps to the iFruit phone's home screen: **Real Estate**, **Cars**, **Furniture**, **Businesses**, **Rearrange House**, **Boutique**, **Pets**, **Career** and **Underworld**. The first seven list what you can buy, with the price and the details. **Career** gives it all a goal, and **Underworld** is the other way to make money.
 
 - **Homes:** buy one outright, or as a cheaper fixer-upper. You can look inside before you buy, go there, go inside once it's yours, and sell it for 80% of what it's worth that day. A trip from the phone starts when you put the phone away.
 - **Furniture:** over 4,100 pieces in 20 departments, **Treasures** among them (gold, jewels, curiosities, roadside signs and figures), bought inside a home you own. A piece that comes in several colors is one entry, with the colors on its page. **See It in the Room** sets it down in front of you before you pay. What you buy goes into that home's storage until you place it with Rearrange House.
@@ -23,6 +23,8 @@ Vice Living adds seven apps to the iFruit phone's home screen: **Real Estate**, 
 - **Motels:** eight rooms: the Easy Inn (Port Gellhorn), three at the Big Day (Ambrosia), the Sunlite (Ocean Beach), two at the Sweetbay Inn (Capri) and the all-red Velvet Palm (Watson Bay). Press **E** at a room's door to stay the night, or hold it for a week (seven nights for the price of five). The room is yours until 11:00, and the front desk texts you before checkout.
 - **A motorhome:** a Journey is a home as well. Buy one in the Cars app (Vans & Buses), park it anywhere, get out and press **E** at its side door. Inside are a bed, two benches, a safe and room for your furniture, and going out puts you beside it, wherever you parked. It has no bills, can't be rented out, and goes when you sell the Journey. What you put in it waits for the next one.
 - **Pets:** 56 animals: 31 dogs, a cat, parrots, rabbits, iguanas, tortoises and a box turtle, and farm animals (chickens, ducks, turkeys, a goat, a sheep, a pig, a cow and a bull). Each has a photo. See [Pets](#pets).
+- **Career:** eight chapters from a bag and $500 to the whole city, with goals, pay and a rival. See [Career](#career).
+- **Underworld:** gang hideouts to take over, cars to steal to order, and shops that pay for protection. See [Underworld](#underworld).
 
 You pay with pocket cash when it covers the price, else from BuckMe (the bank), else with both together. Either way the money is taken through the game's own spending, as in a store. Homes and businesses can also be bought [with a loan](#the-economy). With [Leonida Account](#leonida-account) installed, its bank account covers what those two can't.
 
@@ -91,6 +93,27 @@ Windsor Drop | 400000
 ```
 
 The model names in `vehicles.txt` work too (`windsor2 | 400000`). Write the price out: `400000`, `$400,000` or `400.000`. A price of 0 takes the vehicle off sale. It works while the game runs, and a line that isn't right is pointed out on screen.
+
+## Career
+
+The **Career** app is a story in eight chapters: a motel room, a wreck to fix, a first home, a first business, and then somebody who wants what you have. Each chapter has three or four goals, and every one of them is something you do in the other apps anyway. When a chapter is done, it pays, from $1,500 for the first to $150,000 for the last.
+
+- **Two ways to start.** **Start My Career** begins with what you have: your homes, cars and businesses stay as they are and count for the goals. **Start From Nothing** leaves you $500. The rest of your money is put aside, and what you own rests: it earns nothing, costs nothing (loans and bills too), and isn't for sale. End the career and all of it is as it was, on top of what you got on the way.
+- **Skip what you don't like.** Any goal can be skipped on its page. Its share of the chapter's pay is gone, and the story goes on.
+- **Find Work:** before you have a shop of your own, deliver for somebody else's. The app shows who near you needs a hand today. Go there for the first order, bring each one to the customer's door and press **E** / **D-pad right**. Three orders make a shift, with a tip when you're quick.
+- **Crane** turns up in chapter five and owns four places near yours. They're for sale, at 30% more than they're worth. Three of Crane's people stand at each door: go up to them and press **E** to tell them to leave. They go, or it's a fight. Each time they're gone, that place gets 20% cheaper, once a day, down to 70% of its price. Crane sends people to your places as well (not with `trouble=0` in `businesses.ini`, and not in the Relaxed economy).
+- **Stop any time** under The Story So Far. What you bought is yours to keep. If you start over with what you have, a chapter that has paid before doesn't pay again.
+
+## Underworld
+
+The **Underworld** app is organized crime as an income. It's built on what the game has already: its 35 gang hideouts, its gangs, and the cars that drive around in it.
+
+- **Hideouts:** a page for each, with who runs it, what it makes and what it costs to set up ($25,000 to $160,000). Put one on the map and go there. The people who run it don't want you there. Once nobody is left standing, go to the middle of the place and press **E** to take it over, the same day.
+- **The product:** every hideout of yours makes product at midnight, up to four days' worth. **Take it to a buyer** pays the full price: somebody waits at a garage 1 to 3.5 km away, and now and then somebody talks and the police know what's in your trunk. **Send somebody** pays 60% and you don't have to do a thing. If the game is closed on the way, the goods are back at the hideout.
+- **Car Orders:** three cars a day that somebody wants, a cheap one, a middling one and a dear one, picked from what has been driving around you. Get into one that isn't yours, lose the police and leave it at the garage on the map. It pays 18% of what the car is worth, half with a badly bent one.
+- **Protection:** up to six shops pay you every night. Choose one near you in the app, go there and talk to the owner. They agree, or they don't: a gun in your hand helps, and so do a few blows, but a dead owner pays nobody. One in ten nights a shop doesn't pay. Pay it a visit within three nights and it's double. Banks don't pay protection.
+- **Heat:** every job adds some, and every night takes 12 off. Above 20, one of your hideouts can be raided at midnight, and its product is gone. **Make it go away** pays somebody at the station.
+- **Give it up:** a hideout you don't want any more pays half of what you put in.
 
 ## Setup
 
@@ -188,11 +211,11 @@ Vice Living also runs on [Project ReVIve](https://github.com/VictoryX-dev/Revive
 
 ## On the phone
 
-Open the phone (D-pad up, or the Up arrow on a keyboard). With VISE 0.9.5 or newer, Real Estate is on the first page and the other six apps are on the second: press Down past the last row. With an older VISE, the home screen has room for only one added app at a time: use its **Next Page** tile to flip between the seven.
+Open the phone (D-pad up, or the Up arrow on a keyboard). With VISE 0.9.5 or newer, Real Estate is on the first page and the other eight apps are on the second: press Down past the last row. With an older VISE, the home screen has room for only one added app at a time: use its **Next Page** tile to flip between the nine.
 
 Inside an app, use the D-pad (or the arrows), A (or Enter or Space) and B (or R or Ctrl on a keyboard; R is the key the phone itself uses for Back). B or R on an app's first page goes back to the home screen.
 
-**Your language.** The phone apps and the texts in the world come in English, Portuguese (Brazil), Spanish (Latin America), German and French. Vice Living takes the language of your Windows; at the bottom of Real Estate, **Language** changes it. The translations were made by machine to begin with, so better words are welcome: each language is one plain text file in `ViceLiving\phone\app\lang`, with a line for each text, and another language is a copy of such a file with a new name (`it-IT.txt`, `ru-RU.txt`, `zh-CN.txt`: Cyrillic, Chinese, Japanese and Korean show correctly in the game too). The names of clothes, cars, furniture and places stay as the game has them.
+**Your language.** The phone apps and the texts in the world come in English, Portuguese (Brazil), Spanish (Latin America), German, French, Turkish and Simplified Chinese. Vice Living takes the language of your Windows; at the bottom of Real Estate, **Language** changes it. The Chinese one was written by Feng-hua-A; the others were made by machine to begin with, so better words are welcome: each language is one plain text file in `ViceLiving\phone\app\lang`, with a line for each text, and another language is a copy of such a file with a new name (`it-IT.txt`, `ru-RU.txt`, `ja-JP.txt`: Cyrillic, Japanese and Korean show correctly in the game too). The names of clothes, cars, furniture and places stay as the game has them.
 
 With VISE 0.9.8, news about your homes, tenants and businesses comes as a message on the phone, and the app it's about gets a dot. With other versions it shows in the corner of the screen.
 

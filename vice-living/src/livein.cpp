@@ -5,6 +5,7 @@
 //
 // The game keeps the lead you aren't playing out of the world in free roam (homes.cpp, partnerPed), so this is a person of our
 // own with that lead's body, wearing what the game says they wear. They're only ever here while the game's own partner isn't.
+#include "career.h"
 #include "kerosene.h"
 #include "parts.h"
 #include "engine.h"
@@ -408,6 +409,7 @@ std::string moveIn(const std::string& id, const std::string& label) {
     if (!g_here.empty()) remove("moving");
     g_ini.set("home", id), save();
     util::log("livein: %s moves into %s", name().c_str(), id.c_str());
+    career::did("livein");
     phone::touch();
     return name() + " lives at " + label + " now";
 }

@@ -384,7 +384,7 @@ elseif (-not $vise) {
     Copy-Checked (Join-Path $here 'scripts\vl_map_homes.png') (Join-Path $Runner 'scripts\vl_map_homes.png')
     Copy-Checked (Join-Path $here 'scripts\vice_living_phone.luau') (Join-Path $Runner 'scripts\vice_living_phone.luau')
     $n = (Get-ChildItem -LiteralPath (Join-Path $mods 'ViceLiving\phone') -Recurse -File -Include *.jpg -EA SilentlyContinue).Count
-    Say "  手机应用：房产、车辆、家具、商业、室内布置、精品店、宠物（共 $n 张图片）" 'Green'
+    Say "  手机应用：房产、车辆、家具、商业、室内布置、精品店、宠物、生涯、地下世界（共 $n 张图片）" 'Green'
     # What the apps need: VISE 0.6, its script plugin, and Microsoft's WebView2 (part of Windows 11; some Windows 10 PCs lack it)
     try { $viseVersion = [string](Get-Content -LiteralPath (Join-Path $Runner 'vise-bundle.json') -Raw -EA Stop | ConvertFrom-Json).version } catch { $viseVersion = '' }
     $v = $null
@@ -516,4 +516,5 @@ Say '安装完成！启动游戏后打开手机（手柄十字键上或键盘上
 if ($note) { Say $note 'Green' }
 foreach ($t in $notes) { Say "提示：$t" 'Yellow' }
 Say "游戏内如遇问题，请附上 $reportFile 提交反馈：https://github.com/pictoe/vice-living/issues"
+Say "喜欢这款模组吗？欢迎前往 https://github.com/pictoe/vice-living 点个 Star，帮助更多玩家发现它。" 'Cyan'
 Wait-Close

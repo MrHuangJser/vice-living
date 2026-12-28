@@ -9,6 +9,7 @@
 //  * v1.16 (issue #9): the real roller door (doors.cpp) lifts as you come up to your garage and comes down when you've
 //    gone. Drive in and stop: E parks it there. On foot, E takes a car out inside the garage, facing the open door.
 // State: garages.ini (own.<id>=1, paid.<id>, door.<id>=x,y,z,heading). The cars: garage.txt's tenth column.
+#include "career.h"
 #include "kerosene.h"
 #include "lang.h"
 #include "parts.h"
@@ -289,6 +290,7 @@ void sell(int i) {
     if (!owned(g)) return util::notify("%s isn't yours", g.label.c_str());
     if (!g.home.empty() && homes::ownsHome(g.home))
         return util::notify("%s goes with %s: it's sold with the home", g.label.c_str(), homes::homeLabel(g.home).c_str());
+    if (career::rests(g.id)) return util::notify("%s", career::restsText().c_str());
     if (garage::keptIn(g.id, nullptr) > 0) return util::notify("Take your cars out of %s first", g.label.c_str());
     const int64_t back = g_ini.geti("test." + g.id, 0) == 1 ? 0 : sellsFor(g);
     for (const char* k : {"own.", "paid.", "test."}) g_ini.set(std::string(k) + g.id, "");
@@ -411,6 +413,7 @@ bool onDrive(const Vector3& p) {
     return false;
 }
 
+void ownedIds(std::vector<std::string>* out) { if (!g_loaded) load(); for (const Garage& g : g_all) if (g_ini.geti("own." + g.id, 0) == 1) out->push_back(g.id); }  // career.cpp
 // Your garages' markers, as biz::mapMarks
 std::string mapMarks() {
     std::string s;

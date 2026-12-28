@@ -2,7 +2,9 @@
 
 **Live in Vice City.** Buy homes, furniture, garages, businesses, cars, boats, aircraft, clothes and pets from the game's own phone, then live in them: rearrange your home Sims-style or furnish it with one press, have Jason or Lucia move in, park in your own garage, hire staff for your own shop.
 
-In English, Português (Brasil), Español (Latinoamérica), Deutsch and Français.
+**New in 1.24: a career and an underworld.** Start with $500 and a motel room and take the city in eight chapters, against a rival who wants what you have. Or take over the game's own gang hideouts, steal cars to order and sell protection.
+
+In English, Português (Brasil), Español (Latinoamérica), Deutsch, Français, Türkçe and 简体中文.
 
 A mod for GTA VI on PC. Optional extra in the same release: the **Character Creator** (new faces, skin, eyes and body parts for Jason and Lucia).
 
@@ -15,11 +17,15 @@ A mod for GTA VI on PC. Optional extra in the same release: the **Character Crea
 **Like it?** A ⭐ on this page or a like on [PortWatch](https://portwatch-vi.xyz/mods/#vice-living) helps other players find it.
 
 <p align="center">
-  <img src="docs/img/realestate.jpg" width="19%" alt="Real Estate app on the in-game phone">
-  <img src="docs/img/cars.jpg" width="19%" alt="Cars app">
-  <img src="docs/img/furniture.jpg" width="19%" alt="Furniture app">
-  <img src="docs/img/outfits.jpg" width="19%" alt="Whole outfits in the Boutique app">
-  <img src="docs/img/pets.jpg" width="19%" alt="A dog in the Pets app, with a choice of coats">
+  <img src="docs/img/clip.webp" width="98%" alt="Vice Living in 29 seconds: buying a house on the phone, walking in, furnishing it all at once, and handing goods to a buyer">
+</p>
+<p align="center">
+  <img src="docs/img/realestate.jpg" width="16%" alt="Real Estate app on the in-game phone">
+  <img src="docs/img/career.jpg" width="16%" alt="Career app: a chapter and its goals">
+  <img src="docs/img/crime.jpg" width="16%" alt="Underworld app: hideouts, car orders and protection">
+  <img src="docs/img/furniture.jpg" width="16%" alt="Furniture app">
+  <img src="docs/img/outfits.jpg" width="16%" alt="Whole outfits in the Boutique app">
+  <img src="docs/img/pets.jpg" width="16%" alt="A dog in the Pets app, with a choice of coats">
 </p>
 <p align="center">
   <img src="docs/img/homes.jpg" width="98%" alt="The six ready-made homes: Beach House, Neon Nights, Coral Cove, After Hours, Palm House and Arcade Den">
@@ -71,6 +77,8 @@ You don't need phone-kit or Kerosene: what Vice Living uses from them is built i
 | **Businesses** | Shops, bars, clubs, motels and more that pay you every in-game day. Hire staff, upgrade them, do restock runs, set their prices, and watch their stock and their star rating. |
 | **Boutique** | Every piece of clothing the stores sell, about 2,800 more that the people of Leonida wear and no store has (**Street Style**), and **Originals** made for the mod. **Salon & Tattoos** has over 1,300 hairstyles, colors, nails and tattoos. **Outfits** has 101 complete looks, and **Get the Look** finds what the people around you wear. **Try It On** before you buy, or [make your own](vice-living/MAKE-YOUR-OWN-CLOTHES.md). |
 | **Pets** | 56 animals, many with a choice of coats, to keep at home or take with you. The big dogs fight on your side. |
+| **Career** | Eight chapters from a bag and $500 to the whole city: goals, pay, work for others, and Crane, a rival with places you can take over. Start with what you have, or from nothing and get it all back afterwards. |
+| **Underworld** | Clear out one of the game's 35 gang hideouts and run it yourself, bring in stolen cars from today's list, and have up to six shops pay for protection. Too much heat, and the police raid you. |
 
 **Money:** every in-game midnight your businesses, rent, bills and loans are added up. **Books and Loans** (in Real Estate and Businesses) shows the result, your loans and savings, prices by area, what homes cost, and a **Relaxed**, **Normal** or **Hard** economy. **Fresh Start** plays it from $500 up and gives your money back when you end it. [How it works](vice-living/README.md#the-economy)
 
@@ -139,6 +147,8 @@ Everything needed is in this repository. You need Visual Studio's C++ tools (the
 ## Credits and license
 
 Vice Living builds in parts of [Kerosene](https://github.com/ACDevkit/Kerosene) with its developer's permission (MIT License, © ACDevkit and the Kerosene contributors; see `kerosene/LICENSE`). Its phone is a fork of [phone-kit](https://github.com/dazacode/phone-kit) 0.3.0 by dazacode (MIT or Apache-2.0). [Real Garages VI](https://portwatch-vi.xyz/mods/#real-garages-vi) (korpsicle, MIT) showed how to place a delivered boat and where its marina and airfield spots are. Taking money out the game's way uses the removal step that the [viper](https://github.com/viper-community/viper) project's bank-balance-editor found; the code is our own. The ViceHook SDK is MIT, © Ethan Aldrich; its native list comes from the GTA VI NativeDB (CC BY 4.0). The Leonida Account link uses VISE's SDK header (MIT). Full details: [vice-living/README.md#credits](vice-living/README.md#credits).
+
+The Simplified Chinese translation is by [Feng-hua-A](https://github.com/Feng-hua-A).
 
 The photos in ViceLiving.zip are screenshots taken in the game by the mod's own photo studio.
 
