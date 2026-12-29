@@ -1,0 +1,2 @@
+# kind|model|name|price   (a model your game can show: one of its own, or one that a car loader puts in)
+# Sports|my_car|My Car|85000

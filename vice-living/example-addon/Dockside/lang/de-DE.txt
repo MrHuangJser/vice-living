@@ -1,0 +1,7 @@
+# Deutsch
+Wooden Barrel = Holzfass
+Dock Buoy = Hafenboje
+Hazard Buoy = Warnboje
+Beach Safety Sign = Strandschild
+Deckhand = Matrose
+Anchor T-Shirt = Anker-T-Shirt

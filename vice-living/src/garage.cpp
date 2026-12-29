@@ -18,6 +18,7 @@
 //  * Workshop (v1.21): engine, brakes, tires and body of a road car of yours, while you're beside it or it's kept in a garage of
 //    yours. The game's own power, top speed, tire and body natives, set again whenever you drive it; braking is ours (Kerosene's
 //    Brake Power, MIT, see LICENSE-Kerosene).
+#include "addons.h"
 #include "career.h"
 #include "kerosene.h"
 #include "lang.h"
@@ -52,6 +53,7 @@ std::string useKey();
 bool workHere(const char* name, const uint32_t (&scenarios)[3], float heading, double secs);  // homes.cpp, worker: a job of work where you stand; false: you walked off
 }
 
+namespace skills { void did(const std::string& kind); int worth(const char* key); }  // skills.cpp (v1.26)
 namespace garage {
 namespace {
 
@@ -156,9 +158,11 @@ void save() {
 }
 
 std::string modelName(uint64_t key) {
+    if (const std::string own = addon::carName(key); !own.empty()) return own;  // (v1.26)
     const std::string n = models::vehicleName(key);  // the game's own name for it (v1.22): "Blista (1985)", it said "Blista2" before
     return !n.empty() ? n : util::fmt("0x%016llX", (unsigned long long)key);
 }
+std::string modelName(const models::Model& m) { const std::string own = addon::carName(m.key); return own.empty() ? models::vehicleName(m) : own; }
 // A name none of your others has (v1.22): two of one model were the same line twice in My Garage. "Willard", "Willard 2"...
 std::string freshName(const std::string& want, int but = -1) {
     for (int n = 1; n < 100; ++n) {
@@ -319,9 +323,11 @@ const Band* bandOf(const std::string& cat) {
 }
 // What the shop asks; 0: not for sale.
 int64_t priceOf(const models::Model& m, bool own = true) {
+    if (addon::gone(m.name)) return 0;
     const Band* b = bandOf(m.category);
-    if (!b) return 0;
+    if (!b) return addon::carPrice(m.name);  // (police and military: only when an add-on sells one)
     if (const int64_t p = setPrice(m.name, own); p >= 0) return p;
+    if (const int64_t p = addon::carPrice(m.name); p > 0) return p;  // (v1.26) an add-on's
     // A boat by its length (v1.16), $900 a square metre of length: a jet ski about $9,000, an 8 m dinghy $60,000, a 25 m
     // yacht $560,000.
     if (m.category == "Boats") {
@@ -678,9 +684,9 @@ void buy(const models::Model& m, const Project* pr = nullptr) {  // pr: that pro
     const int64_t price = pr ? pr->ask : priceOf(m);
     const int fix = pr ? pr->fix : 0;
     const int64_t flip = pr ? pr->sells : 0;
-    if (price <= 0) return util::notify("%s isn't for sale", models::vehicleName(m).c_str());  // police, military, trailers, trains
+    if (price <= 0) return util::notify("%s isn't for sale", modelName(m).c_str());  // police, military, trailers, trains
     const uint64_t key = m.key;
-    const std::string name = models::vehicleName(m);
+    const std::string name = modelName(m);
     jobs::post("Buying a car", [key, name, price, fix, flip, raw = util::lower(m.name)] {
         Vector3 at; float hd;
         std::string place, why;
@@ -817,7 +823,7 @@ int buildMenu() {
         for (int i : cats[size_t(g_curCat)].items) {
             const models::Model& md = all[size_t(i)];
             if (!md.setup.empty() || md.state < 0 || priceOf(md) <= 0 || std::find(seen.begin(), seen.end(), md.key) != seen.end()) continue;  // 0: not for sale
-            const std::string pretty = models::vehicleName(md);
+            const std::string pretty = modelName(md);
             if (!f.empty() && util::lower(pretty).find(f) == std::string::npos) continue;
             seen.push_back(md.key);
             const int64_t price = priceOf(md);
@@ -1179,9 +1185,11 @@ std::string lab(const std::string& sub, const std::string& arg) {
         for (const Project& p : projects()) s += util::fmt("%016llx %s %lld -> %lld fix %d; ", (unsigned long long)p.m->key, p.m->name.c_str(), (long long)p.ask, (long long)p.sells, p.fix);
         return s.empty() ? "none" : s;
     }
-    if (sub == "stand") {  // stand N 0|1|2|3 (tests): on foot at car N's hood, a front wheel, a door or the trunk, facing it
+    if (sub == "stand") {  // stand N 0|1|2|3 (tests; N -1: the car that came last): on foot at car N's hood, a front wheel, a door or the trunk, facing it
         int i = -1, w = 0;
-        if (sscanf(arg.c_str(), "%d %d", &i, &w) < 1 || i < 0 || i >= int(g_cars.size()) || !game::exists(g_cars[size_t(i)].v)) return "no such car here";
+        const int read = sscanf(arg.c_str(), "%d %d", &i, &w);
+        if (i < 0) i = int(g_cars.size()) - 1;
+        if (read < 1 || i < 0 || i >= int(g_cars.size()) || !game::exists(g_cars[size_t(i)].v)) return "no such car here";
         const Car& c = g_cars[size_t(i)];
         const float l = vehicles::lengthOf(c.key) / 2, r = vehicles::reachOf(c.key), side = std::clamp(std::sqrt(std::max(0.f, r * r - l * l)), 0.7f, 1.5f) + 0.6f, h = game::heading(c.v);
         const float x = w == 0 || w == 3 ? 0.f : -side, y = w == 0 ? l + 0.6f : w == 1 ? l * 0.6f : w == 2 ? 0.f : -l - 0.6f;
@@ -1220,7 +1228,7 @@ std::string lab(const std::string& sub, const std::string& arg) {
         for (const models::Model& m : models::list(models::VEHICLES))
             if (m.name == arg && m.setup.empty()) {
                 const uint64_t key = m.key;
-                const std::string name = models::vehicleName(m);
+                const std::string name = modelName(m);
                 const int64_t price = priceOf(m);
                 jobs::post("Test delivery", [key, name, price] {
                     Vector3 at; float hd;
@@ -1533,8 +1541,26 @@ std::string mend(int i, const std::string& what) {  // a repair on a project car
 
 // Done yourself (v1.23): on foot beside it, E does the job you stand at (the hood for the engine, a corner for the tires, the doors for
 // the body, anywhere for a wash) and hold E goes to the next one. You pay for the parts only: 60% of what the workshop asks.
-int64_t partsCost(uint64_t key, int k) { return (repairCost(key, k) * 6 / 10 + 5) / 10 * 10; }
+int64_t partsCost(uint64_t key, int k) { return (repairCost(key, k) * 6 * (100 - skills::worth("handy")) / 1000 + 5) / 10 * 10; }  // (good hands waste less)
 std::atomic<bool> g_mending{false};
+// (v1.26) The trunk of a car of yours that you stand behind: on foot, the car still, upright and whole. AT: the lid's middle.
+bool trunkNear(const Vector3& me, Entity* car, Vector3* at, std::string* name) {
+    if (!g_loaded || g_mending || PED::IS_PED_IN_ANY_VEHICLE(game::me(), TRUE, FALSE, FALSE)) return false;
+    for (Car& c : g_cars) {
+        if (c.wrecked || (c.flip && c.fix) || !c.v.valid() || !game::exists(c.v) || kindOf(c) != 0) continue;
+        const Vector3 o = game::coords(c.v);
+        if (std::hypot(o.x - me.x, o.y - me.y) > 6.f || std::fabs(o.z - me.z) > 1.6f || ENTITY::GET_ENTITY_SPEED(c.v) > 0.2f) continue;
+        const float l = vehicles::lengthOf(c.key) / 2;
+        if (l < 1.5f) continue;  // a motorcycle
+        const float h = game::heading(c.v), dx = me.x - o.x, dy = me.y - o.y;
+        const float x = dx * std::cos(h) + dy * std::sin(h), y = -dx * std::sin(h) + dy * std::cos(h);  // right of it, ahead of it
+        if (std::fabs(x) > 0.75f || y > -l + 0.15f || y < -l - 1.1f) continue;
+        *car = c.v, *name = c.name;
+        *at = game::vec(o.x + l * std::sin(h), o.y - l * std::cos(h), me.z);
+        return true;
+    }
+    return false;
+}
 int g_turn = 0;  // hold E: the job after that one
 bool workFrame(double now) {
     if (g_mending) return true;
@@ -1595,6 +1621,7 @@ void workUse(bool tap, bool hold) {
         if (!homes::workHere(kFaults[k].doing, kFaults[k].scenarios, heading, 9.0)) return util::notify("You left it half done");
         std::string how;
         if (!still() || !homes::charge(cost, &how)) return util::notify("%s", how.empty() ? "That car is gone" : how.c_str());
+        skills::did("carfix");
         mended(g_cars[size_t(i)], k, cost, how);
         g_turn = 0;
     });
@@ -1614,7 +1641,7 @@ std::string phoneJson() {
             if (!md.setup.empty() || md.state < 0 || priceOf(md) <= 0 || std::find(seen.begin(), seen.end(), md.key) != seen.end()) continue;  // 0: not for sale
             seen.push_back(md.key);
             s += util::fmt("%s{\"id\":\"%016llx\",\"name\":%s,\"cat\":%s,\"price\":%lld}", first ? "" : ",", (unsigned long long)md.key,
-                           phone::js(models::vehicleName(md)).c_str(), phone::js(cat.name).c_str(), (long long)priceOf(md));
+                           phone::js(modelName(md)).c_str(), phone::js(cat.name).c_str(), (long long)priceOf(md));
             first = false;
         }
     s += "],\"cars\":[";
@@ -1637,7 +1664,7 @@ std::string phoneJson() {
     s += "],\"projects\":[";
     first = true;
     for (const Project& p : projects()) {
-        s += util::fmt("%s{\"id\":\"%016llx\",\"name\":%s,\"cat\":%s,\"ask\":%lld,\"flip\":%lld,\"broken\":%s}", first ? "" : ",", (unsigned long long)p.m->key, phone::js(models::vehicleName(*p.m)).c_str(),
+        s += util::fmt("%s{\"id\":\"%016llx\",\"name\":%s,\"cat\":%s,\"ask\":%lld,\"flip\":%lld,\"broken\":%s}", first ? "" : ",", (unsigned long long)p.m->key, phone::js(modelName(*p.m)).c_str(),
                        phone::js(p.m->category).c_str(), (long long)p.ask, (long long)p.sells, brokenJson(p.m->key, p.fix).c_str());
         first = false;
     }
@@ -1676,7 +1703,7 @@ std::string phoneAct(const std::string& act, const std::string& id) {
                 const std::string no = homes::cantAfford(priceOf(md));
                 if (!no.empty()) return no;
                 buy(md);
-                return "Buying " + models::vehicleName(md);
+                return "Buying " + modelName(md);
             }
         return "No such car";
     }
@@ -1687,7 +1714,7 @@ std::string phoneAct(const std::string& act, const std::string& id) {
                 const std::string no = homes::cantAfford(p.ask);
                 if (!no.empty()) return no;
                 buy(*p.m, &p);
-                return "Buying " + models::vehicleName(*p.m);
+                return "Buying " + modelName(*p.m);
             }
         return "Somebody else bought that one";
     }

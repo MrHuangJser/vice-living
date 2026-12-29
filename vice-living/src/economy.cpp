@@ -425,7 +425,7 @@ bool justFlipped(const std::string& id) { load(); return g_state.geti("flip." + 
 // ---- the phone and the lab -----------------------------------------------------------------------
 std::string phoneJson() {
     load();
-    std::string s = util::fmt("\"eco\":{\"fresh\":%s,\"aside\":%lld,\"homePrices\":%d,\"homeSale\":%d,\"mode\":%d,\"day\":%d,\"overdue\":%lld,\"canLoan\":%s,\"loans\":[", freshOn() ? "true" : "false", (long long)aside(), homePrices(), homeSale(), mode(), day(), (long long)overdue(), loansOn() ? "true" : "false");
+    std::string s = util::fmt("\"eco\":{\"fresh\":%s,\"aside\":%lld,\"homePrices\":%d,\"homeSale\":%d,\"mode\":%d,\"choose\":%d,\"day\":%d,\"overdue\":%lld,\"canLoan\":%s,\"loans\":[", freshOn() ? "true" : "false", (long long)aside(), homePrices(), homeSale(), mode(), tenantsOn() ? 1 : 0, day(), (long long)overdue(), loansOn() ? "true" : "false");
     for (size_t i = 0; i < g_loans.size(); ++i) {
         const Loan& l = g_loans[i];
         s += util::fmt("%s{\"kind\":%s,\"id\":%s,\"name\":%s,\"left\":%lld,\"daily\":%lld,\"days\":%d}", i ? "," : "", phone::js(l.kind).c_str(), phone::js(l.id).c_str(),

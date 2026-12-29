@@ -4,14 +4,14 @@ Buy homes, furniture, businesses, cars, clothes and pets from the game's own pho
 
 | Homes | Motel rooms | Garages | Businesses | Vehicles | Furniture | Clothes | Pets |
 |---|---|---|---|---|---|---|---|
-| 125 | 8 | 140 | 613 | 361 | 4,133 | 4,843 | 56 |
+| 125 | 8 | 140 | 613 | 361 | 4,588 | 4,843 | 56 |
 
 **[Install](#install)** · **[If something doesn't work](#if-something-doesnt-work)** · **[What's new](https://github.com/pictoe/vice-living/blob/main/CHANGELOG.md)**
 
 Vice Living adds nine apps to the iFruit phone's home screen: **Real Estate**, **Cars**, **Furniture**, **Businesses**, **Rearrange House**, **Boutique**, **Pets**, **Career** and **Underworld**. The first seven list what you can buy, with the price and the details. **Career** gives it all a goal, and **Underworld** is the other way to make money.
 
-- **Homes:** buy one outright, or as a cheaper fixer-upper. Buy it furnished, or [empty](#rearrange-house) for 10% less and fill it yourself. You can look inside before you buy, go there, go inside once it's yours, and sell it for 80% of what it's worth that day. A trip from the phone starts when you put the phone away.
-- **Furniture:** over 4,100 pieces in 20 departments, **Treasures** among them (gold, jewels, curiosities, roadside signs and figures), bought inside a home you own. A piece that comes in several colors is one entry, with the colors on its page. **See It in the Room** sets it down in front of you before you pay. What you buy goes into that home's storage until you place it with Rearrange House.
+- **Homes:** buy one outright, or as a cheaper fixer-upper. Buy it furnished, or [empty](#rearrange-house) for 10% less and fill it yourself. You can look inside before you buy, go there, go inside once it's yours, and sell it for 80% of what it's worth that day. Each home's page has its **Floor plan**, with the rooms and their sizes. A trip from the phone starts when you put the phone away.
+- **Furniture:** over 4,400 pieces in 21 departments, **Building** (walls, doors, floors, fences) and **Treasures** among them (gold, jewels, curiosities, roadside signs and figures), bought inside a home you own. A piece that comes in several colors is one entry, with the colors on its page. **See It in the Room** sets it down in front of you before you pay. What you buy goes into that home's storage until you place it with Rearrange House.
 - **Cars, boats and aircraft:** a car is delivered beside you (or to the road outside when you're indoors), a boat onto the water, a helicopter or plane onto open ground near you. Each is kept with its paint and parts, and each one left out in the world has a marker on the map. Bring any of them to you, go to them, or sell them: 60% of what you paid, or 10% of its price for one taken off the street (at most $100,000). The [Mod Shop](#mod-shop) changes paint and parts on any of them.
 - **Garages:** about 140 house garages across the map that no mission uses, for sale under Real Estate > Garages. A garage on a home's lot comes with that home.
 - **Businesses:** shops, restaurants, gas stations, motels and clubs. Each pays what it made into BuckMe every in-game day. Upgrade one three times, for 20% more income each time, or do a restock run for 50% more over the next three days (see below).
@@ -25,6 +25,8 @@ Vice Living adds nine apps to the iFruit phone's home screen: **Real Estate**, *
 - **Pets:** 56 animals: 31 dogs, a cat, parrots, rabbits, iguanas, tortoises and a box turtle, and farm animals (chickens, ducks, turkeys, a goat, a sheep, a pig, a cow and a bull). Each has a photo. See [Pets](#pets).
 - **Career:** eight chapters from a bag and $500 to the whole city, with goals, pay and a rival. See [Career](#career).
 - **Underworld:** gang hideouts to take over, cars to steal to order, and shops that pay for protection. See [Underworld](#underworld).
+- **Empty lots:** buy the open land you're standing on and build on it. See [Empty lots](#empty-lots).
+- **Add-ons:** furniture, clothes, home designs, businesses and cars that other players made, or that you make yourself in the game. See [Add-ons](#add-ons).
 
 You pay with pocket cash when it covers the price, else from BuckMe (the bank), else with both together. Either way the money is taken through the game's own spending, as in a store. Homes and businesses can also be bought [with a loan](#the-economy). With [Leonida Account](#leonida-account) installed, its bank account covers what those two can't.
 
@@ -143,14 +145,15 @@ You don't need phone-kit. If you have it for other mods, leave it: the two run s
 |---|---|
 | VODKA (no longer made since December 24) | 0.7.7, 0.8.1 |
 | [larp-more-better](https://github.com/larp-more-better/larp-more-better) | 0.8.1, 0.9.1 (homes, the phone apps, money and menus; not our whole test) |
-| Tequila | 0.7.1, with its classic and its native engine (the phone apps and homes, not our whole test) |
+| Tequila | 0.7.1 and 0.8.1, each with its classic and its native engine (the phone apps and homes, not our whole test) |
+| VODKA Continued | 1.1.3 with its normal renderer (the phone apps and homes, not our whole test) |
 | VISE | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9, 0.9.10, 1.0.1, 1.1.0, 1.2.0, 1.2.1 |
 
 Others will most likely work. The installer says so when yours isn't on the list.
 
 - **On larp-more-better 0.8,** drop its main folder onto Install.cmd. VISE belongs in its `bin` folder, beside `larp.exe`.
 - **larp-more-better 0.9** needs VISE 1.1.0 or newer: older ones can't show the phone apps of any mod there. Other than in 0.8, VISE goes into the main folder, next to `larp.exe`. Vice Living 1.22.1 and older can't read your money there ("needs game build 1.0.2.1"); 1.23 can.
-- **Tequila and Darner have two engines, and each has mods of its own:** the main folder's with the classic engine, those in `native` with the native one. If you play with the native engine, drop the `native` folder onto VISE's installer and onto ours.
+- **Tequila has two engines, and since 0.7.2 both use the main folder's mods:** install VISE and Vice Living once, into the main folder. If you put a second copy in `native` because we said so in 1.25, run Install.cmd on the main folder: both copies ran at once, and it keeps one, with your homes. With the native engine, pictures on the mod's own shirts don't load yet. Tequila 0.7.1 and Darner keep a second set in `native` for their native engine: if you play with that one, drop the `native` folder onto VISE's installer and onto ours too.
 - **Coroq and VIctory-Bogdy for NVIDIA cards** load VISE from a folder of VISE's own (its Kelvaroq package), which you add in their Mods tab. Drop that folder onto Install.cmd, not the runner's. We haven't played with these two yet.
 - **Don't mix VODKA versions in one folder.** Unpack a new one into a new, empty folder. The installer warns you when `vodka.exe` and its launcher are different versions.
 - **Skip VISE 0.9.0.** Other mods have trouble with it.
@@ -218,7 +221,7 @@ Open the phone (D-pad up, or the Up arrow on a keyboard). With VISE 0.9.5 or new
 
 Inside an app, use the D-pad (or the arrows), A (or Enter or Space) and B (or R or Ctrl on a keyboard; R is the key the phone itself uses for Back). B or R on an app's first page goes back to the home screen.
 
-**Your language.** The phone apps and the texts in the world come in English, Portuguese (Brazil), Spanish (Latin America), German, French, Turkish and Simplified Chinese. Vice Living takes the language of your Windows; at the bottom of Real Estate, **Language** changes it. The Chinese one was written by Feng-hua-A; the others were made by machine to begin with, so better words are welcome: each language is one plain text file in `ViceLiving\phone\app\lang`, with a line for each text, and another language is a copy of such a file with a new name (`it-IT.txt`, `ru-RU.txt`, `ja-JP.txt`: Cyrillic, Japanese and Korean show correctly in the game too). The names of clothes, cars, furniture and places stay as the game has them.
+**Your language.** The phone apps and the texts in the world come in English, Portuguese (Brazil), Spanish (Latin America), German, French, Turkish, Russian and Simplified Chinese. Vice Living takes the language of your Windows; at the bottom of Real Estate, **Language** changes it. The Chinese one was written by Feng-hua-A; the others were made by machine to begin with, so better words are welcome: each language is one plain text file in `ViceLiving\phone\app\lang`, with a line for each text, and another language is a copy of such a file with a new name (`it-IT.txt`, `ru-RU.txt`, `ja-JP.txt`: Cyrillic, Japanese and Korean show correctly in the game too). The names of clothes, cars, furniture and places stay as the game has them.
 
 With VISE 0.9.8, news about your homes, tenants and businesses comes as a message on the phone, and the app it's about gets a dot. With other versions it shows in the corner of the screen.
 
@@ -252,6 +255,26 @@ Everything else happens in the world, with no menu. Look at something and its na
 
 The button does nothing while LB or RB is held, while the phone is out, or while Kerosene's, ViceMenu's or Character Creator's menu is open. So their button combinations never trigger it.
 
+## Empty lots
+
+Stand anywhere open and level, and choose **Empty Lots** in Real Estate. **Show Me Where** sets four cones where the land would be: small (10 x 10 m), medium (16 x 16 m) or large (24 x 24 m). Buy it there, and it's yours, at a price that goes by the homes around it. You can have six. A fence, a wall, a road or parked cars on it, and it isn't for sale: walk on a little. Street cars don't park on land that's yours.
+
+**A finished house at once:** stand on your land and open **Rearrange House > Home Designs**. There's one for each size of lot: a **Starter House** (59 pieces, about $24,000), a **Family House** with a bathroom, a back door and a fence (101 pieces, about $38,000) and a **House with a Garden** with a bedroom of its own and a covered patio (147 pieces, about $53,000). You only pay for pieces you don't have yet, and everything in it can be moved, sold or changed afterwards. A house you built yourself can be saved there too, and put up on another lot of the same size.
+
+Or build your own with [Rearrange House](#rearrange-house). The Furniture app's **Building** department has 454 pieces: walls, windows, panels, doorframes, doors, floors, fences, gates, railings, stairs, columns, roofs, and whole cabins and huts. They click together edge to edge, **R** / **F** (hold Y and D-pad up / down) raise and lower a piece, and Up / Down make it larger or smaller: a small wall fills the space over a door. A door goes into its doorframe by itself, and opens with **E** once it's up. All the other furniture works there too.
+
+**How much you can put up:** the game holds 400 things made by mods and missions at a time, and stops when they run out. So Vice Living shows about 300 of yours at once, the nearest first. The rest comes back as you get closer.
+
+## Neighbors
+
+Now and then somebody knocks while you're at home by day: your neighbor, always the same one at each home. The first time to say welcome, later to borrow a little money (and to bring it back), with a parcel they took in for you, or about last night's party. **E** at the front door answers it. They leave after a while if you don't. **Visits From Neighbors** in Real Estate turns it off.
+
+## Tenants
+
+Put a home up for rent, and three people want it. Their page says what they do, what they would pay and what their last landlord thinks of them. You choose. Good ones pay on time and stay; others pay late, or get tired of a home where nothing gets fixed.
+
+When something breaks they tell you. Send somebody, or go there and mend it yourself with the tool that's standing in the room, which they like better. With the Relaxed economy there are no tenants to look after: the rent just comes in.
+
 ## Living together
 
 The one you aren't playing can live with you. On a home's page in Real Estate, ask Jason or Lucia to **move in**. Their day follows the game's clock:
@@ -282,7 +305,18 @@ Jason and Lucia each have four needs. Only those of the lead you're playing fall
 
 The prompt shows where you stand, like "Fridge (Food 15%)". Nothing bad happens when a need runs low; you only get a message now and then. With all four well filled (70% on average) you feel great, and deliveries for your businesses pay 10% more.
 
-To turn needs off, press **Turn Needs Off** at the bottom of the Real Estate app's first page.
+### Skills
+
+Jason and Lucia each get better at what they do. **Needs and Skills** in Real Estate shows how far they are, five levels each:
+
+| Skill | Grows when you | Each level |
+|---|---|---|
+| Cooking | cook at a stove | food lasts 8% longer |
+| Fitness | work out at home | sleep lasts 8% longer |
+| Handiness | repair a home, or a project car yourself | parts for project cars cost 5% less, and repairs go quicker |
+| People | chat with your neighbor, throw a party, bring customers their orders | shifts pay 2% more |
+
+To turn both off, press **Turn Needs and Skills Off** on that page.
 
 ## Parties
 
@@ -408,6 +442,19 @@ A free camera over the home you're in, as in The Sims. Open the app and choose *
 - **Ready-made homes:** under Home Designs, **Ready-Made** has two finished designs for each of the three floor plans most homes have, 45 homes in all: two for the long trailers, four for the houses. They empty the rooms first (your things go to storage, the kitchen and bathroom stay as they are), and "How it was before" brings everything back.
 - **Homes from Players:** under Home Designs too: homes other players furnished, for the same floor plan as the one you're in, with a picture of each. **Get This Home** puts it among your own designs, and from there you furnish your home with it like with any other. The page is read from this mod's GitHub page when you press **Show Them**, and nothing is sent. To share yours, see [shared-homes](https://github.com/pictoe/vice-living/tree/main/shared-homes).
 - Selling the home brings all of the house's own furniture back. Your own furniture sells with it, for half of what it cost: the phone's Sell button shows the total.
+
+## Add-ons
+
+An add-on is a folder of lists and pictures in `ViceLiving\addons`. It can bring in furniture, clothes, outfits, home designs, businesses, cars and texts in your language. It never contains a program. To use one, unzip it there and start the game. **Real Estate > Add-ons** shows what each one adds and what it couldn't use, and switches it on or off.
+
+**Make your own in the game:** choose **Make an Add-on** and give it a name.
+
+- **Pick Things in the World:** walk up to anything in the world and press **E**. It's in the Furniture app then, with a name, a price and a photo.
+- **This Home, As It Is:** how your home is furnished, as a design.
+- **What You Wear:** an outfit for the Boutique.
+- **A Business Where You Stand:** a place of your own, for sale in the Businesses app.
+
+Then zip the folder and give it to anyone. Clothes with your own pictures, and cars that a car loader brings into the game, go in by hand: [Make your own add-on](MAKE-YOUR-OWN-ADDON.md) explains every file, and `example-addon` in the download is one to copy from.
 
 ## Leonida Account
 

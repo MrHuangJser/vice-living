@@ -2,6 +2,44 @@
 
 Each version's zips are on the [Releases](../../releases) page. Updating keeps your homes, furniture, cars and garages: they live in files the release doesn't have.
 
+## v1.26: build your own, and people next door
+
+### New
+
+- **Empty lots.** Stand anywhere open and level, open Real Estate > Empty Lots, and buy the land you stand on: small, medium or large (10, 16 or 24 meters a side), six at most. Four cones show you the edges first. Then put up one of three **finished houses** in one press (Rearrange House > Home Designs), or build your own. A house you built can be saved and put up on another lot.
+- **454 building pieces.** A new department in the Furniture app: walls, windows, panels, doorframes, doors, floors, fences, gates, railings, stairs, columns, roofs, and whole cabins. In Rearrange House they click together edge to edge, and any piece goes up and down (R / F, or hold Y and D-pad up / down). Doors you put up open and shut with E.
+- **Choose your tenants.** Put a home up for rent and three people apply: who they are, what they pay, and what their last landlord says. Look after them and they stay. When something breaks, send somebody or go in and fix it yourself. (Not on Relaxed: rent there works as before.)
+- **The people next door.** Now and then somebody knocks: a welcome when you move in, a parcel they took in for you, a loan they'd like, a word about last night's party. Answer the door, or don't.
+- **Skills.** Cooking, fitness, handiness and people skills grow by doing. Better meals, cheaper repairs, better pay on shifts.
+- **Your outfits in the trunk** of your own car, away from home.
+- **Add-ons.** A folder in `ViceLiving\addons` can bring in somebody's furniture, clothes, outfits, home designs, businesses and cars. It's lists and pictures, never a program. Real Estate > Add-ons shows what each one adds, names every line it couldn't use, and has a switch.
+- **Make your own add-on in the game.** Choose "Make an Add-on", walk up to anything in the world and press E: it's in the Furniture app, with a name, a price and a photo. Save your home, your outfit or a business where you stand the same way. Then zip the folder and pass it on. Clothes with your own pictures and cars from a car loader go in too: `MAKE-YOUR-OWN-ADDON.md` in the download explains every file, and `example-addon` is one to copy from.
+- **Room Viewer**, a separate download for people who build: every layout the mod sells in 3D, in your browser. Walk through it, arrange furniture, open a home design and see what's stuck in a wall or in a door's way. The empty lots are in it too: plan your house there with all 454 building pieces, save it, and put it up in the game.
+- **Floor plans.** Every home's page in Real Estate has a drawn plan of its real rooms: walls, doors, where the bed and the kitchen are.
+- **Russian** ([#39](https://github.com/pictoe/vice-living/issues/39)), in the apps and in the world. It's machine-translated: corrections are welcome.
+- **The installer speaks Chinese** on a Chinese Windows once its window is open, keeps language files you changed yourself, and more of the apps are in Chinese, by MrHuangJser ([#38](https://github.com/pictoe/vice-living/pull/38)).
+
+- **Messages you can read.** The mod's messages in the corner have a box of their own: long ones go onto a second line instead of running out of it, they stay as long as the text takes to read, and when a lot happens at once the rest wait their turn.
+- **Tried on two more runners:** Tequila 0.8.1 with both of its engines, and VODKA Continued 1.1.3. The installer knows both.
+
+### Fixed
+- **The game could stop with a lot of furniture around you.** It has room for 400 things made by mods and missions together, and stops without a word when they run out. The mod always leaves 80 of them free now: the nearest pieces stand, the farthest wait till you come closer, and a home you've left doesn't keep its furniture loaded.
+- **Your things are there sooner.** When you come home or load a save, pieces come back many at a time, the nearest first, instead of one after the other.
+- **Furniture you could only see from some sides.** In homes whose floor lies a hair higher than their layout says (many trailers), the game took a sofa, table or rug on the floor for something outdoors and drew it only through a door or window. Every piece knows its room now, the ones you already own too.
+- **Home designs** clear away all of the last owner's trash and rugs first: some of it was part of the building and used to stay under your new furniture. Old posters go where the design hangs its own pictures.
+- **Things that stayed after you put them away.** The game has some TV stands, shelves and wardrobes twice in exactly the same spot, in 16 of our 21 layouts. Both go now, and both come back.
+- **The top floor of Mansion 1** counts as part of the home. Up there you couldn't rearrange or use anything.
+- **The six ready-made homes** were checked against the real walls and doors of their houses: seven pieces that stood partly in a wall or in a door's way have moved, and the arcade machines work.
+- **Clothes you chose stay on.** The game keeps an outfit of its own for each lead and dresses them from it again, for example when a mask comes down to eat or smoke, and what you'd bought in the Boutique never got into it. Now it does, right after you choose something and never during a mission. Found and fixed by yBRONZ3 ([#36](https://github.com/pictoe/vice-living/issues/36), [#43](https://github.com/pictoe/vice-living/pull/43)).
+- **The note at the end of the day** (rent, bills, loans) is in your language, reported by BariSkrktk ([#46](https://github.com/pictoe/vice-living/issues/46)).
+- **Prompts and messages keep their width** when another program is in front of the game: their text was measured for that window's shape. Found by yBRONZ3 ([#44](https://github.com/pictoe/vice-living/pull/44)).
+- **Two copies of the mod at once** on Tequila since 0.7.2, if you put one in its `native` folder as 1.25 said to: every prompt and payment came twice. Only one runs now, and Install.cmd keeps the one with your homes in it.
+- **"Waiting for Vice Living…"** on the phone says what is wrong and which folder it looks in ([#42](https://github.com/pictoe/vice-living/issues/42)). When the mod can't save in its own folder, it tries again and tells you.
+- **A dress over leggings** no longer costs Lucia her earrings and bracelet: only what makes way comes off.
+- **Small things in Rearrange House** are easier to pick up: a thin lamp on a side table was missed by a hair, and the table went into storage instead.
+- **Your staff** stand by the door of your business more reliably: when the building wasn't there yet as you arrived, they stayed away for the whole visit.
+- **The prompt at a door** shows when you stand right in front of it, too. In narrow hallways the camera is so close that the door's handle is below the picture, and nothing came up.
+
 ## v1.25: a livelier home, and nights outside
 
 Buy a home without its furniture and fill it your way, turn the TV on, make any piece the size you want, and spend a night outside.

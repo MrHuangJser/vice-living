@@ -10,6 +10,7 @@
 // furniture is made in front of a scripted camera, every home is seen from a drone's height, every business from the
 // street out front. Pictures go to Kerosene\phone\<cars|furniture|homes|biz>\ as JPEGs (the middle of the game window).
 
+#include "addons.h"
 #include <deque>
 #include <fstream>
 #include <iterator>
@@ -42,10 +43,11 @@ namespace garages { std::string phoneJson(); std::string phoneAct(const std::str
 int count(); std::string idOf(int i); Vector3 nearOf(int i, int k); bool photoView(int i, bool find, Vector3* stand, Vector3* cam, Vector3* look); }
 
 namespace needs { std::string phoneJson(); }
-namespace homes { void dropRearrangeWait(); bool fixersOn(); bool worldSeatsOn(); }
+namespace homes { void dropRearrangeWait(); bool fixersOn(); bool worldSeatsOn(); bool visitsOn(); }
 namespace fitting { void drop(); }
 namespace biz { int64_t held(); }  // businesses.cpp: your savings
 namespace bank { int64_t balance(); }  // bank.cpp: Leonida Account's balance, -1 without it
+std::wstring anotherCopy();  // main.cpp: a second Vice Living in this game
 namespace phone {
 namespace {
 
@@ -146,6 +148,16 @@ bool grab(const std::wstring& path, std::string* why) {
     return ok;
 }
 
+}  // namespace
+std::wstring shopPhoto(const std::string& model) {  // (v1.26) an add-on's piece, where it was found
+    const std::wstring to = util::dataDir() + L"phone\\furniture\\" + util::toWide(model) + L".jpg";
+    CreateDirectoryW((util::dataDir() + L"phone\\furniture").c_str(), nullptr);
+    std::string why;
+    if (grab(to, &why)) return to;
+    util::log("add-ons: no picture of %s: %s", model.c_str(), why.c_str());
+    return L"";
+}
+namespace {
 // ---- the photo studio (lab) ----
 std::atomic<bool> g_stop{false};
 bool g_on = false;
@@ -1287,9 +1299,9 @@ long long g_lastSeq = 0;
 void writeCatalog() {
     int64_t b[4] = {};
     const bool money = wallet::balances(b) == wallet::Result::Ok;
-    const std::string s = "{" + homes::phoneJson() + "," + garage::phoneJson() + "," + biz::phoneJson() + "," + clothes::phoneJson() + "," + getlook::json() + "," + garages::phoneJson() + "," + career::phoneJson() + "," + crime::phoneJson() + "," + pets::phoneJson() + "," + economy::phoneJson() + "," + needs::phoneJson() +
+    const std::string s = "{" + homes::phoneJson() + "," + garage::phoneJson() + "," + biz::phoneJson() + "," + clothes::phoneJson() + "," + getlook::json() + "," + garages::phoneJson() + "," + career::phoneJson() + "," + crime::phoneJson() + "," + addon::phoneJson() + "," + pets::phoneJson() + "," + economy::phoneJson() + "," + needs::phoneJson() +
                           ",\"lang\":" + js(lang::code()) + ",\"langRow\":" + js(lang::row()) +
-                          util::fmt(",\"fixers\":%s,\"seats\":%s,\"savings\":%lld,\"waits\":%lld,\"cash\":%lld,\"bank\":%lld,\"leonida\":%lld}", homes::fixersOn() ? "true" : "false", homes::worldSeatsOn() ? "true" : "false", (long long)economy::savings(), (long long)(biz::held() - economy::savings()), money ? (long long)b[0] : -1LL, money ? (long long)b[1] : -1LL,
+                          util::fmt(",\"knocks\":%s,\"fixers\":%s,\"seats\":%s,\"savings\":%lld,\"waits\":%lld,\"cash\":%lld,\"bank\":%lld,\"leonida\":%lld}", homes::visitsOn() ? "true" : "false", homes::fixersOn() ? "true" : "false", homes::worldSeatsOn() ? "true" : "false", (long long)economy::savings(), (long long)(biz::held() - economy::savings()), money ? (long long)b[0] : -1LL, money ? (long long)b[1] : -1LL,
                                     (long long)bank::balance());  // Leonida Account's balance, -1 without it (bank.cpp)
     static bool s_shopFile = false;  // the Mod Shop's list (v1.16) is there from the start: written when it opens
     if (!s_shopFile) {
@@ -1298,9 +1310,13 @@ void writeCatalog() {
         if (!util::fileExists(file("phone\\modshop.json"))) util::writeFile(file("phone\\modshop.json"), "{\"seq\":0,\"kinds\":[]}");
     }
     if (s == g_lastCatalog) return;
-    g_lastCatalog = s;
     dirs();
-    util::writeFile(file("phone\\catalog.json"), s);
+    // Without this file every app only says it is waiting (issue #42). A failed write was neither tried again nor told.
+    static int s_failed = 0;
+    if (util::writeFile(file("phone\\catalog.json"), s)) { g_lastCatalog = s, s_failed = 0; return; }
+    const unsigned long why = GetLastError();
+    if (++s_failed == 1) util::log("could not write %s (Windows error %lu): the phone's apps have nothing to show", util::toUtf8(file("phone\\catalog.json")).c_str(), why);
+    if (s_failed == 3) util::notify("Vice Living can't save in its own folder, so its phone apps stay empty. Move the game out of Program Files, or allow it in your antivirus.");
 }
 // Going somewhere waits until the phone is put away (issue #2, v1.11.1): a teleport with the phone in your hand takes it out
 // of the hand, the phone closes its app ("the phone is not in the player's hand") and the game's phone stays on screen and
@@ -1323,7 +1339,7 @@ std::string dispatch(const std::string& what, const std::string& act, const std:
     return what == "homes" ? homes::phoneAct(act, id) : what == "garage" ? garage::phoneAct(act, id)
          : what == "biz" ? biz::phoneAct(act, id) : what == "clothes" ? clothes::phoneAct(act, id)
          : what == "garages" ? garages::phoneAct(act, id) : what == "pets" ? pets::phoneAct(act, id)
-         : what == "eco" ? economy::phoneAct(act, id) : what == "shop" ? modshop::phoneAct(act, id) : what == "career" ? career::phoneAct(act, id) : what == "crime" ? crime::phoneAct(act, id) : std::string("Unknown request");
+         : what == "eco" ? economy::phoneAct(act, id) : what == "shop" ? modshop::phoneAct(act, id) : what == "career" ? career::phoneAct(act, id) : what == "crime" ? crime::phoneAct(act, id) : what == "addons" ? addon::phoneAct(act, id) : std::string("Unknown request");
 }
 bool phoneOut() { return PED::IS_PED_RUNNING_MOBILE_PHONE_TASK(game::me(), FALSE) != FALSE; }
 void tripTick(double now) {
@@ -1367,7 +1383,9 @@ bool handleRequest(const std::string& raw, double now) {
     const long long seq = _atoi64(f[0].c_str());
     if (seq <= g_lastSeq) return false;
     g_lastSeq = seq;
-    const std::string what = f[1], act = f[2], id = f[3];
+    const std::string what = f[1], act = f[2];
+    std::string id = f[3];
+    if (what == "addons") for (size_t k = 4; k < f.size(); ++k) id += "|" + f[k];  // FOLDER|NAME|KIND
     std::string r;
     // One thing waits for the phone to go away (2026-12-19): a trip and a Rearrange House start both did, and both ran
     // (v1.21: the fitting room and See It in the Room wait the same way)
@@ -1506,6 +1524,10 @@ void checkSetup(double now) {
     if (!runner.empty() && !util::fileExists(runner + L"\\scripts\\vice_living_phone.luau")) miss.push_back("scripts\\vice_living_phone.luau");
     if (!util::fileExists(file("phone\\ViceLivingPhone.exe"))) miss.push_back("ViceLiving\\phone\\ViceLivingPhone.exe");
     if (!util::fileExists(file("phone\\app\\index.html"))) miss.push_back("ViceLiving\\phone\\app\\");
+    if (const std::wstring twin = anotherCopy(); !twin.empty()) {
+        util::log("two copies of Vice Living are in this game: this one runs, not %s (a copy older than 1.26 runs all the same)", util::toUtf8(twin).c_str());
+        util::notify("There are two copies of Vice Living in this game. Close it and run Install.cmd once: it keeps one, with your homes.");
+    }
     if (miss.empty()) { util::log("phone apps: everything they need is in place"); return; }
     std::string list;
     for (const std::string& m : miss) list += (list.empty() ? "" : ", ") + m;

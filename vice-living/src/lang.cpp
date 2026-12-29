@@ -2,6 +2,7 @@
 // what changes in it (a price, a name). The phone page reads the same file (app\lang.js). What the mod shows in the world is put
 // together in English and translated here, right before it's drawn: the log, the saves and the phone's requests stay as they were,
 // and a text nobody has translated yet shows in English. Names of cars, clothes and furniture are the game's own.
+#include "addons.h"
 #include "lang.h"
 #include "kerosene.h"
 
@@ -111,14 +112,23 @@ void read(const std::string& code) {
     util::writeFile(util::dataDir() + L"phone\\lang.txt", code);  // (the phone host names the app tiles by it, from the next start on)
     if (code.empty()) return;
     int n = 0;
-    for (const std::string& raw : util::readLines(folder() + util::toWide(code) + L".txt")) {
-        const std::string l = util::trim(raw);
+    std::vector<std::string> all = util::readLines(folder() + util::toWide(code) + L".txt");
+    const size_t ours = all.size();
+    std::string theirs;
+    for (const addon::Folder& a : addon::on()) {  // (v1.26) an add-on's own texts; what the mod itself says stays as it is
+        const std::vector<std::string> its = util::readLines(a.dir + L"lang\\" + util::toWide(code) + L".txt");
+        all.insert(all.end(), its.begin(), its.begin() + std::ptrdiff_t(std::min<size_t>(its.size(), 2000)));
+    }
+    for (size_t i = 0; i < all.size(); ++i) {
+        const std::string l = util::trim(all[i]);
+        if (i >= ours && (l.empty() || l[0] == '#')) continue;
         if (l.empty()) continue;
         if (l[0] == '#') { if (g_name.empty() && l.size() > 2) g_name = util::trim(l.substr(1)); continue; }
         const size_t eq = l.find(" = ");
         if (eq == std::string::npos) continue;
         const std::string en = util::trim(l.substr(0, eq)), to = util::trim(l.substr(eq + 3));
         if (en.empty() || to.empty()) continue;
+        if (i >= ours) { if (g_exact.count(en)) continue; theirs += en + " = " + to + "\n"; }
         ++n;
         Shape s;
         if (split(en, s)) s.to = to, g_shapes.push_back(std::move(s));
@@ -127,6 +137,7 @@ void read(const std::string& code) {
     // the longest first: "{0} homes for sale" before "{0} homes"
     std::stable_sort(g_shapes.begin(), g_shapes.end(), [](const Shape& a, const Shape& b) { return a.len > b.len; });
     if (!n) g_code.clear();
+    util::writeFile(util::dataDir() + L"phone\\app\\lang-addons.txt", theirs);  // (the apps read it after the mod's own file)
     util::log("language: %s, %d texts", n ? code.c_str() : "English (no file for the one chosen)", n);
 }
 std::string shown(const char* text) { return show(text ? text : ""); }
@@ -168,6 +179,7 @@ std::string next() {
 std::string lab(const std::string& sub, const std::string& arg) {
     if (sub == "next") return next();
     if (sub == "show") return show(arg);
+    if (sub == "say") { util::notify("%s", arg.c_str()); return "said"; }  // a message in the corner (tests of notes.cpp)
     if (sub == "set") { g_choice = arg; read(arg == "auto" ? automatic() : arg == "en" ? "" : arg); return row(); }  // (not kept)
     return util::fmt("%s; %zu texts, %zu with parts", row().c_str(), g_exact.size(), g_shapes.size());
 }

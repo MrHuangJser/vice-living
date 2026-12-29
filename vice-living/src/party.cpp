@@ -25,6 +25,8 @@ bool insideOf(const std::string& id, const Vector3& p);
 }
 namespace phone { void touch(); }
 namespace needs { void fun(int by); }
+namespace skills { void did(const std::string& kind); }  // skills.cpp (v1.26)
+namespace neighbours { void heardParty(const std::string& id); const char* comesToo(const std::string& id, const char** name); }
 
 namespace party {
 namespace {
@@ -126,10 +128,12 @@ void remove(Guest& g) {
     g.e = Ped{}, g.prop = Entity{};
 }
 void over(const char* why) {
+    const std::string where = g_id;
     util::log("party: over at %s (%s), %d came", g_label.c_str(), why, g_came);
     for (Guest& g : g_guests) remove(g);
     g_guests.clear(), g_spots.clear(), g_id.clear(), g_ending = false;
     if (!g_came) g_refund = true;  // nobody was there yet, whatever ended it
+    else skills::did("party"), neighbours::heardParty(where);
     note();
     phone::touch();
 }
@@ -163,7 +167,8 @@ void bringOne(double now) {
         if (now - g_started < 8) { g_next = now + 1; return; }
         from = spot;
     }
-    const std::string look = kLook[g_look++ % kLooks];
+    const char *who = nullptr, *next = g_come == 0 ? neighbours::comesToo(g_id, &who) : nullptr;  // (v1.26) the first one is from next door, when you get along
+    const std::string look = next ? next : kLook[g_look++ % kLooks], nextName = next ? who : "";
     const unsigned number = g_number;
     const float heading = std::atan2(-(spot.x - from.x), spot.y - from.y);
     g_making = true;
@@ -185,6 +190,7 @@ void bringOne(double now) {
         engine::ped::ignoreEvents(H(e));
         intoYourRoom(e);
         util::log("party: %s is made", look.c_str());
+        if (!nextName.empty()) util::notify("%s from next door came too", nextName.c_str());
         Guest g;
         g.e = e, g.spot = spot, g.doing = int(g_guests.size()) * 5 + int(number) * 3;
         // They face the middle of the floor, each a little off.

@@ -1,0 +1,11 @@
+# Your own clothes: every line is explained in MAKE-YOUR-OWN-CLOTHES.md
+[anchor_tee]
+name = Anchor T-Shirt
+for = Jason
+copy = 6042DF35
+group = T-Shirts & Tops
+price = 45
+about = Straight from the harbor
+like = C86EEA63
+place = 0.46367 0.54679 0.057147 0.057147
+picture = anchor.png

@@ -65,6 +65,7 @@ std::string fmt(const char* f, ...);
 void notify(const char* f, ...);  // corner notification (skipped in clean recording mode) + one log line
 extern std::string (*g_show)(const char* text);    // what the game's corner shows instead (Vice Living: translated)
 extern void (*g_onNotify)(const char* text);  // also told each one (Vice Living's phone shows it on its page)
+extern bool (*g_draw)(const char* text);      // draws it instead of ViceHook's box; false: it can't just now (Vice Living 1.26: src/notes.cpp)
 void toast(const char* f, ...);   // corner notification only: for when the same event already has its own log line
 void log(const char* f, ...);     // ViceHook.log, prefixed "[Kerosene]"
 std::string upper(std::string s);

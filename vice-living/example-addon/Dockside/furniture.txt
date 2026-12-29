@@ -1,0 +1,6 @@
+# department|model|name|price|kind|design
+# The department can be one the shop has, or a new one like this. "design" puts several looks of one thing into one entry: see Dock Buoy.
+Dockside|prop_am_barrel_wood_01a|Wooden Barrel|60|Barrels
+Dockside|prop_am_buoy_dock_02a|Dock Buoy|45|Buoys
+Dockside|prop_am_buoy_hazard_01a|Hazard Buoy|75|Buoys
+Decor|prop_am_beach_safety_sign_01a|Beach Safety Sign|35

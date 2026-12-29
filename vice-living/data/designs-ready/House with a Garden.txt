@@ -1,0 +1,151 @@
+# Vice Living home design: a whole house for an empty lot. Made by homes\make_houses.py
+name = House with a Garden
+plan = lot24
+floor = -6.62,-3.53,6.62,7.23
+piece|prop_am_code_block_5x5|Dark Floor Slab, 5 x 5 m|-3.295|0.695|0.000|0.0000|0|1.33
+piece|prop_am_code_block_5x5|Dark Floor Slab, 5 x 5 m|-3.295|3.305|-0.006|0.0000|0|1.33
+piece|prop_am_code_block_5x5|Dark Floor Slab, 5 x 5 m|3.295|0.695|-0.012|0.0000|0|1.33
+piece|prop_am_code_block_5x5|Dark Floor Slab, 5 x 5 m|3.295|3.305|-0.018|0.0000|0|1.33
+piece|prop_am_code_block_5x5|Dark Floor Slab, 5 x 5 m|-3.420|0.570|3.145|0.0000|0|1.38
+piece|prop_am_code_block_5x5|Dark Floor Slab, 5 x 5 m|-3.420|3.430|3.139|0.0000|0|1.38
+piece|prop_am_code_block_5x5|Dark Floor Slab, 5 x 5 m|3.420|0.570|3.133|0.0000|0|1.38
+piece|prop_am_code_block_5x5|Dark Floor Slab, 5 x 5 m|3.420|3.430|3.127|0.0000|0|1.38
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|-5.330|-0.278|0.133|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|-5.330|4.137|0.135|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|-3.198|-0.278|0.135|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|-3.198|4.137|0.133|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|-1.066|-0.278|0.133|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|-1.066|4.137|0.135|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|1.066|-0.278|0.135|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|1.066|4.137|0.133|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|3.198|-0.278|0.133|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|3.198|4.137|0.135|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|5.330|-0.278|0.135|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|5.330|4.137|0.133|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|-5.330|-0.278|3.098|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|-5.330|4.137|3.100|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|-3.198|-0.278|3.100|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|-3.198|4.137|3.098|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|-1.066|-0.278|3.098|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|-1.066|4.137|3.100|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|1.066|-0.278|3.100|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|1.066|4.137|3.098|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|3.198|-0.278|3.098|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|3.198|4.137|3.100|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|5.330|-0.278|3.100|0.0000|0|1.77
+piece|prop_am_plywood_01a|Plywood Sheet, 1.2 x 2.5 m|5.330|4.137|3.098|0.0000|0|1.77
+piece|td_resi_wall_windows_b_2f|Stucco Wall with Three Windows, 6 m|-5.120|-1.880|0.133|0.0000|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|-5.120|-3.120|0.133|3.1416|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|-2.120|-3.120|0.133|3.1416|0|1.00
+piece|mint_bk04_penthouse_doorframe_01a|Tall Black Doorframe, 1.2 m|0.000|-2.480|0.133|0.0000|0|1.00
+piece|mint_bk04_penthouse_door_01c|Tall Dark Wood Door|-0.550|-2.480|0.133|0.0000|0|1.00
+piece|td_resi_wall_windows_b_2f|Stucco Wall with Three Windows, 6 m|2.120|-1.880|0.133|0.0000|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|2.120|-3.120|0.133|3.1416|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|5.120|-3.120|0.133|3.1416|0|1.00
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|-3.310|-2.416|-2.180|1.5708|0|1.56
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|3.310|-2.416|-2.184|1.5708|0|1.56
+piece|td_resi_wall_windows_b_1f|Stucco Wall with a Window, 3 m|5.120|6.500|0.133|3.1416|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|5.120|7.120|0.133|-0.0000|0|1.00
+piece|prop_am_bk04_wood_04a|Dark Wood Panel, 0.5 m|3.135|6.600|0.151|3.1416|0|1.02
+piece|prop_am_bk04_wood_04a|Dark Wood Panel, 0.5 m|3.645|6.400|0.151|-0.0000|0|1.02
+piece|mint_bk04_penthouse_doorframe_01a|Tall Black Doorframe, 1.2 m|2.540|6.480|0.133|3.1416|0|1.00
+piece|mint_bk04_penthouse_door_01c|Tall Dark Wood Door|3.090|6.480|0.133|3.1416|0|1.00
+piece|mint_bk04_penthouse_sliding_door_04|Tall Glass Panel, 1.6 m|0.294|6.500|0.133|3.1416|0|1.02
+piece|mint_bk04_penthouse_sliding_door_03|Tall Glass Panel, 0.9 m|0.294|6.500|0.133|3.1416|0|1.02
+piece|td_resi_wall_windows_b_2f|Stucco Wall with Three Windows, 6 m|-2.120|5.880|0.133|3.1416|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|-2.120|7.120|0.133|-0.0000|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|-5.120|7.120|0.133|-0.0000|0|1.00
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|3.310|6.416|-2.180|-1.5708|0|1.56
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|-3.310|6.416|-2.184|-1.5708|0|1.56
+piece|td_resi_wall_windows_b_3f|Stucco Wall with Five Windows, 9 m|-6.490|5.000|0.133|-1.5708|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|-7.110|5.000|0.133|1.5708|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|-7.110|2.000|0.133|1.5708|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|-7.110|-1.000|0.133|1.5708|0|1.00
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|-6.481|4.250|-1.475|0.0000|0|1.06
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|-6.481|-0.250|-1.479|0.0000|0|1.06
+piece|td_resi_wall_windows_b_3f|Stucco Wall with Five Windows, 9 m|6.490|-1.000|0.133|1.5708|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|7.110|-1.000|0.133|-1.5708|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|7.110|2.000|0.133|-1.5708|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|7.110|5.000|0.133|-1.5708|0|1.00
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|6.481|-0.250|-1.475|3.1416|0|1.06
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|6.481|4.250|-1.479|3.1416|0|1.06
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|0.000|-2.780|-0.873|1.5708|0|0.60
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|0.000|-2.680|-0.876|1.5708|0|0.60
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|0.000|-3.080|-1.033|1.5708|0|0.60
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|0.000|-2.980|-1.036|1.5708|0|0.60
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|0.000|-3.380|-1.193|1.5708|0|0.60
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|0.000|-3.280|-1.196|1.5708|0|0.60
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|2.540|6.780|-0.873|1.5708|0|0.60
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|2.540|6.680|-0.876|1.5708|0|0.60
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|2.540|7.080|-1.033|1.5708|0|0.60
+piece|prefab_sqr_concretewall_half|Low Concrete Wall, 4 m|2.540|6.980|-1.036|1.5708|0|0.60
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|11.650|-11.650|0.000|1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|-11.650|11.650|0.000|-1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|11.650|11.650|0.000|3.1416|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|-11.650|-11.650|0.000|0.0000|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|11.650|-8.738|0.000|1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|-11.650|8.738|0.000|-1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|8.738|11.650|0.000|3.1416|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|-8.738|-11.650|0.000|0.0000|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|11.650|-5.825|0.000|1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|-11.650|5.825|0.000|-1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|5.825|11.650|0.000|3.1416|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|-5.825|-11.650|0.000|0.0000|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|11.650|-2.912|0.000|1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|-11.650|2.912|0.000|-1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|2.912|11.650|0.000|3.1416|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|11.650|0.000|0.000|1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|-11.650|0.000|0.000|-1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|0.000|11.650|0.000|3.1416|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|11.650|2.912|0.000|1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|-11.650|-2.912|0.000|-1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|-2.912|11.650|0.000|3.1416|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|2.912|-11.650|0.000|0.0000|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|11.650|5.825|0.000|1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|-11.650|-5.825|0.000|-1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|-5.825|11.650|0.000|3.1416|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|5.825|-11.650|0.000|0.0000|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|11.650|8.737|0.000|1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|-11.650|-8.737|0.000|-1.5708|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|-8.737|11.650|0.000|3.1416|0|1.46
+piece|prop_am_fencetech_picket_02_2m|Round-Top Picket Fence, 2 m|8.737|-11.650|0.000|0.0000|0|1.46
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|2.668|4.870|0.133|1.5708|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|3.908|4.870|0.133|-1.5708|0|1.00
+piece|mint_bk04_penthouse_doorframe_01a|Tall Black Doorframe, 1.2 m|4.038|3.455|0.133|0.0000|0|1.00
+piece|mint_bk04_penthouse_door_01c|Tall Dark Wood Door|3.488|3.455|0.133|0.0000|0|1.00
+piece|prop_am_wall_glass_blocks_mid_piece|Blue Glass Block Wall, 2 m|4.658|3.410|0.133|1.5708|0|0.92
+piece|mint_toilet_01a|Kumquat Toilet, Gray|4.060|6.350|0.151|0.0000|0|1.00
+piece|mint_sink_unit_01a|Flamingo Sink|5.010|6.350|0.151|0.0000|0|1.00
+piece|mint_bath_01a|Bath, Light Gray|6.330|4.770|0.151|-1.5708|0|1.00
+piece|prop_am_light_semiflush_drum_02a|Dragonfly Semi-flush Drum Ceiling Light|4.889|4.870|3.098|0.0000|0|1.00
+piece|prop_am_fridge_01b|Quince Fridge, Charcoal (2)|-5.810|6.350|0.151|0.0000|0|1.00
+piece|prop_am_cooker_01b|Cattail Stove, Gray (2)|-5.000|6.350|0.151|0.0000|0|1.00
+piece|prop_am_kitchen_cupboard_ky35_sink_01a|Cardinal Kitchen Unit|-4.160|6.350|0.151|0.0000|0|1.00
+piece|prop_am_table_wood_01a|Junonia Wooden Dining Table|-3.000|4.000|0.151|0.0000|0|1.00
+piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|-3.000|3.280|0.151|3.1416|0|1.00
+piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|-3.000|4.720|0.151|0.0000|0|1.00
+piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|-3.720|4.000|0.151|1.5708|0|1.00
+piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|-2.280|4.000|0.151|-1.5708|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|1.380|-0.870|0.133|1.5708|0|1.00
+piece|td_resi_wall_windows_a_0f|Stucco Wall, 3 m|2.620|-0.870|0.133|-1.5708|0|1.00
+piece|prop_am_bed_king_02a|Gardenia King Size Bed|6.340|-0.030|0.151|-1.5708|0|1.00
+piece|prop_am_cabinet_drawers_03a|Cypress Dresser|6.060|-1.580|0.151|-1.5708|0|1.00
+piece|prop_am_cabinet_drawers_03a|Cypress Dresser|6.060|1.570|0.151|-1.5708|0|1.00
+piece|prop_am_wardrobe_01a|Buttonwood Wardrobe|3.060|-2.350|0.151|3.1416|0|1.00
+piece|mint_rug_03a|Honeybell Rug, Cream|4.200|0.000|0.151|1.5708|0|1.00
+piece|mint_rug_05b|Jellyfish Rug, Light Gray|-4.000|-0.100|0.151|0.0000|0|1.00
+piece|prop_am_sofa_modern_01a|Honeybell Sofa|-5.790|-0.070|0.151|1.5708|0|1.00
+piece|prop_am_table_coffee_12a|Laurel Coffee Table, White|-4.300|-0.100|0.151|0.0000|0|1.00
+piece|prop_am_light_floor_palm_lamp_01a|Mangrove Floor Lamp|-6.000|-2.000|0.151|0.0000|0|1.00
+piece|mint_sideboard_01a|Sundial Console|1.510|-0.600|0.151|-1.5708|0|1.00
+piece|prop_am_tv_10a|Vanilla TV|1.570|-0.600|0.941|-1.5708|0|1.00
+piece|prop_am_light_semiflush_drum_02a|Dragonfly Semi-flush Drum Ceiling Light|-3.600|0.200|3.098|0.0000|0|1.00
+piece|prop_am_light_semiflush_drum_02a|Dragonfly Semi-flush Drum Ceiling Light|-3.000|4.200|3.098|0.0000|0|1.00
+piece|prop_am_light_semiflush_drum_02a|Dragonfly Semi-flush Drum Ceiling Light|4.200|0.400|3.098|0.0000|0|1.00
+piece|prop_am_mission_pergola_bk04_01a|Modern Pergola, 4 x 7.5 m|1.000|9.450|0.000|1.5708|0|1.00
+piece|prop_am_table_wicker_01c|Flamingo Wicker Patio Table, Black (3)|2.600|9.500|0.000|0.0000|0|1.00
+piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|2.200|8.700|0.000|3.1416|0|1.00
+piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|3.000|8.700|0.000|3.1416|0|1.00
+piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|2.200|10.300|0.000|0.0000|0|1.00
+piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|3.000|10.300|0.000|0.0000|0|1.00
+piece|prop_am_table_picnic_02b|Citrus Picnic Patio Table, White and Charcoal|-8.500|8.000|0.000|0.0000|0|1.00

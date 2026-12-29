@@ -1,0 +1,7 @@
+# An example. To try it, copy the folder "Dockside" into ViceLiving\addons and start the game: Real Estate > Add-ons.
+# To make your own, copy it, rename the folder and change what's in it. Lines that start with # are notes.
+name = Dockside
+author = Vice Living
+version = 1.0
+about = Things from the harbor: buoys, a barrel, a sign, a deckhand's outfit and a T-shirt with an anchor on it.
+needs = 1.26

@@ -9,6 +9,7 @@
 #include <cmath>
 
 namespace homes { bool anyHome(); bool seated(); bool watching(); }
+namespace skills { int worth(const char* key); std::string json(); void did(const std::string& kind); }  // skills.cpp (v1.26)
 namespace bank { void tell(const std::string& from, const std::string& plain, const std::string& text, bool first); }
 
 namespace needs {
@@ -86,7 +87,8 @@ void countTime(const std::string& who, Lead& l) {
     if (gone >= kSkip) return;
     const double h = gone / 60.0;
     const bool rest = homes::seated();
-    for (int i = 0; i < kNeeds; ++i) change(l, i, i == Fun && rest ? (homes::watching() ? 45 : 20) * h : -100.0 / kInfo[i].hours * h);  // feet up
+    const double lasts[kNeeds] = {1 + skills::worth("cooking") / 100.0, 1 + skills::worth("fitness") / 100.0, 1, 1};
+    for (int i = 0; i < kNeeds; ++i) change(l, i, i == Fun && rest ? (homes::watching() ? 45 : 20) * h : -100.0 / kInfo[i].hours * h / lasts[i]);  // feet up
 }
 double mean(const Lead& l) {
     double s = 0;
@@ -112,6 +114,7 @@ int needOf(const std::string& kind) {  // the need a thing at home is mostly for
 }
 
 bool on() { load(); return g_on; }
+std::string who() { return whoNow(); }
 void set(bool to) {
     load();
     g_on = to, g_clock = -1;
@@ -143,6 +146,7 @@ std::string used(const std::string& kind, bool held) {
     else if (kind == "bath") change(*l, Hygiene, 100), change(*l, Fun, 15);
     else change(*l, Fun, 25), change(*l, Hygiene, -15), change(*l, Sleep, -5);
     save();
+    skills::did(kind);
     util::log("needs: %s: %s", kind.c_str(), all(*l).c_str());
     return util::fmt(". %s %d%%", kInfo[n].label, percent(l->v[n]));
 }
@@ -168,7 +172,11 @@ bool great() {
 }
 std::string phoneJson() {
     const Lead* l = lead();
-    return util::fmt("\"needs\":%s,\"feel\":\"%s\"", on() ? "true" : "false", l ? line().c_str() : "");  // plain words of ours: nothing to escape
+    std::string bars;
+    for (int i = 0; l && i < kNeeds; ++i) bars += util::fmt("%s[\"%s\",%d]", i ? "," : "", kInfo[i].label, percent(l->v[i]));
+    const std::string w = whoNow();
+    return util::fmt("\"needs\":%s,\"feel\":\"%s\",\"me\":{\"who\":\"%s\",\"needs\":[%s],\"skills\":%s}", on() ? "true" : "false", l ? line().c_str() : "",
+                     w == "jason" ? "Jason" : w == "lucia" ? "Lucia" : "", bars.c_str(), skills::json().c_str());  // plain words of ours: nothing to escape
 }
 void tick(double now) {
     if (now < g_nextLook) return;

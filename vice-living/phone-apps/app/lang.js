@@ -40,10 +40,12 @@ function langSet(code) {
   if (!code) return document.documentElement.lang = 'en', true;
   let list = '';
   try { const x = new XMLHttpRequest(); x.open('GET', 'lang/' + code + '.txt', false); x.send(); if (x.status < 400) list = x.responseText; } catch (e) { phone.log('language ' + code + ': ' + e); }
+  // what add-ons brought for their own names and texts (the mod writes it, src/lang.cpp); the mod's own texts stay as they are
+  try { const x = new XMLHttpRequest(); x.open('GET', 'lang-addons.txt', false); x.send(); if (x.status < 400) list += '\n' + x.responseText; } catch (e) {}
   for (const l of list.split(/\r?\n/)) {
     const k = l.indexOf(' = '), en = l.slice(0, k).trim(), to = l.slice(k + 3).trim();
     if (k < 1 || l[0] === '#' || !to) continue;
-    if (!/\{\d#?\}/.test(en)) { LANG.exact.set(en, to); continue; }
+    if (!/\{\d#?\}/.test(en)) { if (!LANG.exact.has(en)) LANG.exact.set(en, to); continue; }
     const at = [];
     const re = en.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(\d)(#?)\}/g, (_, n, num) => (at.push(n), num ? '([$+-]?\\d[\\d.,]*)' : '([\\s\\S]*?)'));
     LANG.shapes.push({ re: new RegExp('^' + re + '$'), to, at, min: en.replace(/\{\d#?\}/g, '').length });

@@ -1,0 +1,2 @@
+# key|M or F|name|where it's worn|the game's numbers for the clothes ("What You Wear" on an add-on's page writes such a line for you)
+deckhand|M|Deckhand|Harbor|EE9FE66F,2E5B0923,94CE1368,70B51445,4493B656,63BDDA43,18A6901C

@@ -1,5 +1,6 @@
 // Vice Living: homes, furniture, businesses and cars you buy, run from the phone's own apps (Vice Living's phone, v1.16).
 // A mod of its own. It is built with Kerosene's shared helpers (MIT, see LICENSE-Kerosene), not inside Kerosene.
+#include "src/addons.h"
 #include "kerosene.h"
 #include "src/face.h"
 #include "src/fitting.h"
@@ -13,15 +14,21 @@
 #include "src/salon.h"
 #include "src/story.h"
 
+#include <psapi.h>  // K32EnumProcessModules
+
 HMODULE g_module = nullptr;
 namespace bank { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }
 namespace needs { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // needs.cpp: how Jason and Lucia are doing
 namespace trouble { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // trouble.cpp: trouble at your place
+namespace skills { std::string lab(const std::string& sub, const std::string& arg); }  // skills.cpp: what they get better at
+namespace tenants { std::string lab(const std::string& arg); }  // tenants.cpp: who rents your homes
+namespace neighbours { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // neighbours.cpp: the people next door
 namespace crew { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // crew.cpp: your staff in person
 namespace party { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // party.cpp: house parties
 namespace economy { std::string lab(const std::string& sub, const std::string& arg); }  // economy.cpp: prices, loans, the books
 namespace career { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // career.cpp: from $500 to the city
 namespace crime { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // crime.cpp: the Underworld app
+namespace notes { void begin(); void tick(double now); }  // notes.cpp: the mod's messages in the corner
 namespace welcome { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // welcome.cpp: the first words
 namespace doors { std::string lab(const std::string& sub, const std::string& arg); }  // doors.cpp: the game's own doors
 namespace uiguard { void start(bool on); }  // uiguard.cpp: a hole in the game's own interface code, closed
@@ -55,10 +62,30 @@ void commands() {
         for (size_t i = 2; i < w.size(); ++i) rest += (rest.empty() ? "" : " ") + w[i];
         const std::string r = at(0) == "phone" ? phone::lab(at(1), rest) : at(0) == "homes" ? homes::lab(at(1), rest)
                             : at(0) == "garage" ? garage::lab(at(1), rest) : at(0) == "biz" ? biz::lab(at(1), rest)
-                            : at(0) == "fit" ? fitting::lab(at(1), rest) : at(0) == "crew" ? crew::lab(at(1), rest) : at(0) == "trouble" ? trouble::lab(at(1), rest) : at(0) == "look" ? getlook::lab(at(1), rest) : at(0) == "live" ? livein::lab(at(1), rest) : at(0) == "part" ? parts::lab(at(1), rest) : at(0) == "face" ? face::lab(at(1), rest) : at(0) == "eco" ? economy::lab(at(1), rest) : at(0) == "story" ? story::lab(at(1), rest) : at(0) == "needs" ? needs::lab(at(1), rest) : at(0) == "party" ? party::lab(at(1), rest) : at(0) == "own" ? own::lab(at(1), rest) : at(0) == "clothes" ? clothes::lab(at(1), rest) : at(0) == "bank" ? bank::lab(at(1), rest) : at(0) == "garages" ? garages::lab(at(1), rest) : at(0) == "pets" ? pets::lab(at(1), rest) : at(0) == "shop" ? modshop::lab(at(1), rest) : at(0) == "doors" ? doors::lab(at(1), rest)
-                            : at(0) == "lang" ? lang::lab(at(1), rest) : at(0) == "welcome" ? welcome::lab(at(1), rest) : at(0) == "career" ? career::lab(at(1), rest) : at(0) == "crime" ? crime::lab(at(1), rest) : "unknown command";
+                            : at(0) == "fit" ? fitting::lab(at(1), rest) : at(0) == "crew" ? crew::lab(at(1), rest) : at(0) == "trouble" ? trouble::lab(at(1), rest) : at(0) == "tenants" ? tenants::lab(at(1) + (rest.empty() ? "" : " " + rest)) : at(0) == "next" ? neighbours::lab(at(1), rest) : at(0) == "skills" ? skills::lab(at(1), rest) : at(0) == "look" ? getlook::lab(at(1), rest) : at(0) == "live" ? livein::lab(at(1), rest) : at(0) == "part" ? parts::lab(at(1), rest) : at(0) == "face" ? face::lab(at(1), rest) : at(0) == "eco" ? economy::lab(at(1), rest) : at(0) == "story" ? story::lab(at(1), rest) : at(0) == "needs" ? needs::lab(at(1), rest) : at(0) == "party" ? party::lab(at(1), rest) : at(0) == "own" ? own::lab(at(1), rest) : at(0) == "clothes" ? clothes::lab(at(1), rest) : at(0) == "bank" ? bank::lab(at(1), rest) : at(0) == "garages" ? garages::lab(at(1), rest) : at(0) == "pets" ? pets::lab(at(1), rest) : at(0) == "shop" ? modshop::lab(at(1), rest) : at(0) == "doors" ? doors::lab(at(1), rest)
+                            : at(0) == "lang" ? lang::lab(at(1), rest) : at(0) == "welcome" ? welcome::lab(at(1), rest) : at(0) == "career" ? career::lab(at(1), rest) : at(0) == "crime" ? crime::lab(at(1), rest) : at(0) == "addons" ? addon::command(at(1) + (rest.empty() ? "" : " " + rest)) : "unknown command";
         util::log("command %s: %s", line.c_str(), r.c_str());
     }
+}
+
+// Two copies of Vice Living in one game: every sign, prompt and payment came twice (Tequila's native engine loads native\mods beside the main
+// folder's mods: issue #42). The one loaded first runs. Compared by where the file is: a reload loads the same file again.
+static std::wstring otherCopy(HMODULE self) {
+    wchar_t mine[MAX_PATH * 2], path[MAX_PATH * 2];
+    std::vector<HMODULE> all(2048);
+    DWORD need = 0;
+    if (!GetModuleFileNameW(self, mine, DWORD(std::size(mine))) || !K32EnumProcessModules(GetCurrentProcess(), all.data(), DWORD(all.size() * sizeof(HMODULE)), &need)) return std::wstring();
+    for (size_t i = 0; i < all.size() && i < need / sizeof(HMODULE); ++i) {
+        const DWORD n = all[i] == self ? 0 : GetModuleFileNameW(all[i], path, DWORD(std::size(path)));
+        const wchar_t* name = n && n < std::size(path) ? wcsrchr(path, L'\\') : nullptr;
+        if (name && !_wcsicmp(name + 1, L"ViceLiving.asi") && _wcsicmp(path, mine)) return path;
+    }
+    return std::wstring();
+}
+static bool g_spare = false;
+static void spareScript() {
+    util::log("another copy of Vice Living runs already (%s): this one stays off. Run Install.cmd once: it keeps one", util::toUtf8(otherCopy(g_module)).c_str());
+    for (;;) WAIT(60000);
 }
 
 void mainScript() {
@@ -76,7 +103,9 @@ void mainScript() {
         ini.load(util::dataDir() + L"homes.ini");
         uiguard::start(ini.geti("ui_guard", 1) == 1);
     }
+    addon::load();  // before the lists it adds to
     lang::begin();
+    notes::begin();
     models::load();
     homes::buildMenu();  // the features' own state; their pages aren't shown (the phone apps are)
     garage::buildMenu();
@@ -104,6 +133,7 @@ void mainScript() {
         parts::run("garages", garages::tick, now);
         parts::run("businesses", biz::tick, now);
         parts::run("mission check", story::tick, now);
+        parts::run("add-ons", addon::tick, now);
         parts::run("originals", own::tick, now);
         parts::run("salon", salon::tick, now);
         parts::run("own face", face::tick, now);
@@ -111,6 +141,7 @@ void mainScript() {
         parts::run("parties", party::tick, now);
         parts::run("staff by the door", crew::tick, now);
         parts::run("trouble at your place", trouble::tick, now);
+        parts::run("neighbours", neighbours::tick, now);
         parts::run("partner at home", livein::tick, now);
         parts::run("phone apps", phone::tick, now);
         parts::run("bank and messages", bank::tick, now);
@@ -118,6 +149,7 @@ void mainScript() {
         parts::run("career", career::tick, now);
         parts::run("underworld", crime::tick, now);
         parts::run("first words", welcome::tick, now);
+        parts::run("messages", notes::tick, now);
         if (now >= nextCmd) nextCmd = now + 0.25, parts::run("commands", [](double) { commands(); }, now);
         WAIT(0);
     }
@@ -131,15 +163,19 @@ void add(const char*, double) {}
 
 void onKeyEvent(DWORD key, WORD, BYTE, BOOL, BOOL, BOOL wasDown, BOOL isUp) { homes::onKey(key, wasDown, isUp); }
 
+std::wstring anotherCopy() { return otherCopy(g_module); }  // for phone.cpp's word to the player, 40 s after the start
+
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
     if (reason == DLL_PROCESS_ATTACH) {
         g_module = module;
         DisableThreadLibraryCalls(module);
+        if ((g_spare = !otherCopy(module).empty())) { scriptRegister(module, spareScript); return TRUE; }
         own::early(module);
         scriptRegister(module, mainScript);
         scriptRegister(module, jobs::workerMain);
         keyboardHandlerRegister(onKeyEvent);
     } else if (reason == DLL_PROCESS_DETACH) {
+        if (g_spare) { scriptUnregister(module); return TRUE; }
         pads::shutdown();
         keyboardHandlerUnregister(onKeyEvent);
         scriptUnregister(module);

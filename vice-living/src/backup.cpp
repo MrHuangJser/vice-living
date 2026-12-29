@@ -50,6 +50,7 @@ std::wstring folderName() {
     swprintf_s(four, L"-%04x", h & 0xFFFF);
     return leaf + four;
 }
+constexpr std::pair<const wchar_t*, const wchar_t*> kAddon[] = {{L"", L"*.txt"}, {L"designs\\", L"*.txt"}, {L"pictures\\", L"*.jpg"}};  // what the game writes into an add-on
 bool isDay(const std::wstring& n) { return n.size() == 10 && n[4] == L'-' && n[7] == L'-' && iswdigit(n[0]) && iswdigit(n[9]); }
 }  // namespace
 
@@ -75,6 +76,17 @@ void daily() {
     const std::vector<std::wstring> designs = list(from + L"designs\\*.txt", false);  // (v1.23) home designs, in a folder of their own
     if (!designs.empty()) CreateDirectoryW((to + L"\\designs").c_str(), nullptr);
     for (const std::wstring& n : designs) mine.push_back(L"designs\\" + n);
+    util::Ini made;  // (v1.26) the add-ons made here; those you got from somebody are theirs to give again
+    made.load(from + L"addons.ini");
+    for (const std::wstring& a : list(from + L"addons\\*", true)) {
+        if (made.geti("mine." + util::toUtf8(a), 0) != 1) continue;
+        CreateDirectoryW((to + L"\\addons").c_str(), nullptr), CreateDirectoryW((to + L"\\addons\\" + a).c_str(), nullptr);
+        for (const auto& [dir, files] : kAddon)
+            for (const std::wstring& n : list(from + L"addons\\" + a + L"\\" + dir + files, false)) {
+                if (*dir) CreateDirectoryW((to + L"\\addons\\" + a + L"\\" + dir).c_str(), nullptr);
+                mine.push_back(L"addons\\" + a + L"\\" + dir + n);
+            }
+    }
     int done = 0;
     for (const std::wstring& n : mine) done += CopyFileW((from + n).c_str(), (to + L"\\" + n).c_str(), TRUE) != 0;
     util::log("backup: %d of %d files of yours copied to Documents\\Vice Living\\backup\\%s", done, int(mine.size()), util::toUtf8(folderName() + L"\\" + day).c_str());
@@ -86,6 +98,15 @@ void daily() {
             if (theirs(n)) DeleteFileW((old + L"\\" + n).c_str());
         for (const std::wstring& n : list(old + L"\\designs\\*.txt", false)) DeleteFileW((old + L"\\designs\\" + n).c_str());
         RemoveDirectoryW((old + L"\\designs").c_str());
+        for (const std::wstring& a : list(old + L"\\addons\\*", true)) {
+            const std::wstring in = old + L"\\addons\\" + a + L"\\";
+            for (const auto& [dir, files] : kAddon) {
+                for (const std::wstring& n : list(in + dir + files, false)) DeleteFileW((in + dir + n).c_str());
+                if (*dir) RemoveDirectoryW((in + dir).c_str());
+            }
+            RemoveDirectoryW((old + L"\\addons\\" + a).c_str());
+        }
+        RemoveDirectoryW((old + L"\\addons").c_str());
         RemoveDirectoryW(old.c_str());
     }
 }

@@ -63,6 +63,11 @@ void log(const char* f, ...) {
 
 void (*g_onNotify)(const char* text) = nullptr;
 std::string (*g_show)(const char* text) = nullptr;
+bool (*g_draw)(const char* text) = nullptr;
+void corner(const char* text) {
+    const std::string t = g_show ? g_show(text) : std::string(text);
+    if (!g_draw || !g_draw(t.c_str())) showNotification(t.c_str());
+}
 void notify(const char* f, ...) {
     char buf[512];
     const std::string translated = i18n::tr(f ? f : "");
@@ -73,7 +78,7 @@ void notify(const char* f, ...) {
     logLine((std::string("[" KEROSENE_MOD_NAME "] ") + buf).c_str());
     if (g_onNotify) g_onNotify(buf);
     if (!ui::settings.cleanMode) {
-        showNotification(g_show ? g_show(buf).c_str() : buf);
+        corner(buf);
         wine::noteToast();
     }
 }
@@ -86,7 +91,8 @@ void toast(const char* f, ...) {
     va_start(ap, f);
     vsnprintf(buf, sizeof(buf), translated.c_str(), ap);
     va_end(ap);
-    showNotification(g_show ? g_show(buf).c_str() : buf);
+    if (g_draw) logLine((std::string("[" KEROSENE_MOD_NAME "] says: ") + buf).c_str());  // (ViceHook's own box logs it itself)
+    corner(buf);
     wine::noteToast();
 }
 

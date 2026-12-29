@@ -11,12 +11,12 @@ piece|prop_am_light_table_liquid_lamp_01a|Conch Table Lamp|0.470|-1.270|0.830|-1
 piece|prop_am_light_table_liquid_lamp_01a|Conch Table Lamp|0.470|-3.230|0.830|-1.5708|0
 piece|mint_lounge_ball_chair_01a_1s|Bonefish Armchair|-1.600|-0.100|0.000|0.0000|0
 piece|prop_am_arcade_game_04a|Arcade machine 4|-4.020|1.750|0.000|1.5708|0
-piece|prop_am_arcade_game_02a|Arcade machine 2|-4.010|2.490|0.000|1.5708|0
-piece|prop_am_arcade_game_01a|Arcade machine, Black|-4.010|3.190|0.000|1.5708|0
+piece|prop_am_arcade_game_hunting_01a|Hunting arcade machine|-3.660|2.470|0.000|1.5708|0
+piece|prop_am_arcade_game_faile_01a|Faile arcade machine|-4.010|3.240|0.000|1.5708|0
 piece|prop_am_dj_desk_01a|Keystone Desk|-1.200|3.650|0.000|3.1416|0
 piece|prop_am_turntable_03a|Turntable 3|-1.200|3.650|1.080|3.1416|0
 piece|prop_am_speaker_05a|Speaker 5|-2.600|3.995|0.000|0.0000|0
-piece|prop_am_speaker_05a|Speaker 5|0.150|3.995|0.000|0.0000|0
+piece|prop_am_speaker_05a|Speaker 5|0.139|3.978|0.000|0.0000|0
 piece|prop_am_sign_neon_pool_01a|Pool neon sign|-4.020|2.500|2.280|1.5708|0
 piece|mint_bed_love_hotel_01a|Flamingo Bed|-7.520|-3.195|0.000|1.5708|0
 piece|prop_am_cabinet_drawers_03a|Cypress Dresser|-8.190|-1.750|0.000|1.5708|0

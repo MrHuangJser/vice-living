@@ -30,7 +30,7 @@ local D = require("ui_kit_draw")
 local N = vise.native
 local phone = vise.gameui.phone
 
-local VERSION = "1.25"
+local VERSION = "1.26"
 local W, H = 690, 1206
 local RT_FORMAT = 28 -- what Palmshift and vise-trailer allocate with
 local FRAME_COUNT = "0x030EFF3E882056A7" -- MISC::GET_FRAME_COUNT: stands still while the game is paused
@@ -369,6 +369,11 @@ local function on_call(msg)
 	if fn == "notify" then
 		notice(tostring((msg.args or {})[1] or ""))
 		to_host({ t = "reply", id = id, ok = true, v = true })
+		return
+	end
+	if fn == "why" then -- the page has nothing to show yet: what we know about ViceLiving.asi and its folder (issue #42)
+		local s = status or { asi = nil, data = "", advice = "" }
+		to_host({ t = "reply", id = id, ok = true, v = { asi = s.asi, data = s.data, advice = s.advice } })
 		return
 	end
 	-- anything else goes to Vice Living's own scripts (none today), and times out with a clear answer

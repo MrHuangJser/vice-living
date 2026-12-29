@@ -3,10 +3,12 @@
 // (GAME-INTERNALS.md 7), so this is our own: the places come from Kerosene\locations.txt (named, with their district),
 // prices and income are ours, steady per place. Income is paid at midnight (game clock) into BuckMe; what BuckMe can't
 // hold goes to your savings. Kept in Kerosene\businesses.ini: own.<id>=1, paid.<id>, uncollected, lastday.
+#include "addons.h"
 #include <utility>
 #include <set>
 #include "kerosene.h"
 #include "labels.h"
+#include "lang.h"
 #include "staff.h"
 #include "career.h"
 #include "crime.h"
@@ -30,6 +32,7 @@ bool introduced(); void setIntroduced();
 }
 namespace phone { void touch(); }
 namespace needs { bool great(); }  // needs.cpp
+namespace skills { void did(const std::string& kind); int worth(const char* key); }  // skills.cpp (v1.26)
 namespace trouble { int placeNow(); }  // trouble.cpp
 namespace garages { std::vector<std::pair<Vector3, std::string>> houseFronts(); }  // garages.cpp: customers' driveways
 namespace homes {  // homes.cpp: the most open flat ground near a place
@@ -96,6 +99,7 @@ std::string unquote(std::string s) {
 std::wstring iniPath() { return util::dataDir() + L"businesses.ini"; }
 void saveIni() { g_ini.save(iniPath(), "Vice Living: your businesses (Businesses page). own.<place id>=1, paid.<id>: price paid, uncollected: your savings, money BuckMe had no room for"); }
 bool owned(const Place& p) { return g_ini.geti("own." + p.id, 0) == 1; }
+std::map<std::string, std::string> g_lines;  // an add-on's places for sale, as they're written down when you buy one (place.<id>)
 
 void load() {
     g_loaded = true;
@@ -124,6 +128,53 @@ void load() {
         if (std::find(g_cats.begin(), g_cats.end(), p.category) == g_cats.end()) g_cats.push_back(p.category);
         g_all.push_back(p);
     }
+    bool kept = false;
+    g_lines.clear();
+    for (const addon::Folder& a : addon::on())  // (v1.26) add-ons': name|kind|x|y|z|area|price|income
+        for (const addon::Line& l : addon::lines(a, "businesses.txt", 7)) {
+            Place p;
+            p.name = addon::clean(l.f[0], 40), p.district = p.region = addon::clean(l.f[5], 30);
+            const Band* b = nullptr;
+            for (const Band& k : kBands) if (l.f[1] == k.cat || l.f[1] == k.shown) b = &k;
+            char *ex = nullptr, *ey = nullptr, *ez = nullptr;
+            p.at = game::vec(strtof(l.f[2].c_str(), &ex), strtof(l.f[3].c_str(), &ey), strtof(l.f[4].c_str(), &ez));
+            const auto wrong = [&](const char* what) { addon::bad(a.name, "businesses.txt", l.nr, what); };
+            if (!b) { wrong("there's no such kind of business"); continue; }
+            if (p.name.empty() || p.district.empty()) { wrong("it needs a name and an area"); continue; }
+            if (*ex || *ey || *ez || l.f[2].empty() || l.f[3].empty() || l.f[4].empty() || !(std::fabs(p.at.x) < 14000.f && std::fabs(p.at.y) < 14000.f && p.at.z > -60.f && p.at.z < 1500.f)) { wrong("that place isn't on the map"); continue; }
+            p.price = addon::price(l.f[6]), p.income = l.f.size() > 7 && !l.f[7].empty() ? addon::price(l.f[7]) : std::max<int64_t>(100, (p.price / 40 + 50) / 100 * 100);
+            if (p.price < 1000 || p.income <= 0 || p.income > p.price / 10) { wrong("a price of $1,000 or more, and at most a tenth of it as income"); continue; }
+            p.id = util::fmt("AD%08X", util::joaat((a.name + "/" + p.name).c_str())), p.category = b->cat;
+            if (!seen.insert(p.id).second) { wrong("that name is there twice"); continue; }
+            const std::string line = util::fmt("%s|%s|%.3f|%.3f|%.3f|%s|%lld|%lld", p.name.c_str(), b->cat, p.at.x, p.at.y, p.at.z, p.district.c_str(), (long long)p.price, (long long)p.income);
+            if (owned(p)) { if (g_ini.get("place." + p.id) != line) g_ini.set("place." + p.id, line), kept = true; }
+            else if (std::any_of(g_ini.kv.begin(), g_ini.kv.end(), [&](const auto& k) {  // yours already, from that add-on under another folder name
+                         if (k.first.rfind("place.AD", 0) != 0 || g_ini.geti("own." + k.first.substr(6), 0) != 1) return false;
+                         const std::vector<std::string> f = util::split(k.second, '|');
+                         return f.size() >= 5 && f[0] == p.name && std::hypot(strtof(f[2].c_str(), nullptr) - p.at.x, strtof(f[3].c_str(), nullptr) - p.at.y) < 5.f;
+                     })) { seen.erase(p.id); addon::added(a.name, "places"); continue; }
+            g_lines[p.id] = line;
+            if (std::find(g_cats.begin(), g_cats.end(), p.category) == g_cats.end()) g_cats.push_back(p.category);
+            addon::photo(a, l.f[0], util::dataDir() + L"phone\\biz\\" + util::toWide(p.id) + L".jpg");
+            g_all.push_back(p), addon::added(a.name, "places");
+        }
+    // One you own whose add-on is switched off or gone: yours as it was (what it is was written down when you bought it)
+    for (const auto& k : g_ini.kv) {
+        if (k.first.rfind("place.AD", 0) != 0) continue;
+        Place p;
+        p.id = k.first.substr(6);
+        const std::vector<std::string> f = util::split(k.second, '|');
+        const Band* b = nullptr;
+        if (f.size() >= 8) for (const Band& x : kBands) if (f[1] == x.cat) b = &x;
+        if (!b || !owned(p) || !seen.insert(p.id).second) continue;
+        p.name = f[0], p.category = b->cat, p.district = p.region = f[5];
+        p.at = game::vec(strtof(f[2].c_str(), nullptr), strtof(f[3].c_str(), nullptr), strtof(f[4].c_str(), nullptr));
+        p.price = atoll(f[6].c_str()), p.income = atoll(f[7].c_str());
+        if (std::find(g_cats.begin(), g_cats.end(), p.category) == g_cats.end()) g_cats.push_back(p.category);
+        util::log("businesses: %s is yours, though its add-on isn't there", p.name.c_str());
+        g_all.push_back(p);
+    }
+    if (kept) saveIni();
     std::sort(g_all.begin(), g_all.end(), [](const Place& a, const Place& b) { return a.district != b.district ? a.district < b.district : a.name < b.name; });
     util::log("businesses: %zu places for sale or owned", g_all.size());
 }
@@ -382,7 +433,7 @@ void payday(int days = 1) {
     }
     if (!n && !sum.rent && !sum.bills && !sum.loans && !old) return;  // (only the notice to show)
     std::string what;
-    const auto part = [&](const std::string& t) { what += (what.empty() ? "" : ", ") + t; };
+    const auto part = [&](const std::string& t) { what += (what.empty() ? "" : ", ") + lang::show(t); };  // (each in the chosen language: no line of a language file fits the whole list, issue #46)
     if (n) part((n == 1 ? std::string("business ") : std::string("businesses ")) + homes::moneyText(biz));
     if (sum.rent) part("rent " + homes::moneyText(sum.rent));
     if (sum.bills) part("bills " + homes::moneyText(-sum.bills));
@@ -390,7 +441,7 @@ void payday(int days = 1) {
     if (old) part("overdue " + homes::moneyText(-(old + late)));
     if (!paid && economy::carried()) bank::tell("Vice Living", util::fmt("Today's payment didn't go through: %s. %s is added to the next midnight, with nothing on top (or pay it in the Businesses app, Books and Loans).", what.c_str(), homes::moneyText(-net).c_str()), "", true);
     else if (!paid) bank::tell("Vice Living", util::fmt("You can't cover today: %s. %s is overdue, and it grows 5%% a day for a week at most (Businesses app, Books and Loans).", what.c_str(), homes::moneyText(-net).c_str()), "", true);
-    else bank::tell("Vice Living", util::fmt("%s: %s%s (%s)", days > 1 ? util::fmt("The last %d days", days).c_str() : "Today", net > 0 ? "+" : "", homes::moneyText(net).c_str(), what.c_str()), "", true);
+    else bank::tell("Vice Living", util::fmt("%s: %s%s (%s)", lang::show(days > 1 ? util::fmt("The last %d days", days) : "Today").c_str(), net > 0 ? "+" : "", homes::moneyText(net).c_str(), what.c_str()), "", true);
     util::log("businesses: uncollected now %lld", (long long)uncollected());
 }
 
@@ -458,6 +509,7 @@ void buy(int i, bool loan = false) {
         if (!homes::charge(now, &how)) return util::notify("Can't buy %s: %s", p.name.c_str(), how.c_str());
         g_ini.seti("own." + p.id, 1), g_ini.set("paid." + p.id, std::to_string(price)), g_ini.seti("new." + p.id, 3);
         if (cranes) g_ini.seti("crane." + p.id, 1);
+        if (const auto l = g_lines.find(p.id); l != g_lines.end()) g_ini.set("place." + p.id, l->second);
         if (loan) economy::borrow("biz", p.id, p.name, price);  // first: a crash in between must not leave it yours for the down payment
         saveIni();
         if (loan) util::notify("You own %s: %s down (%s) and %s a day for %d days. It makes about %s a day.", p.name.c_str(), homes::moneyText(now).c_str(), how.c_str(),
@@ -476,7 +528,7 @@ void sell(int i) {
         const int64_t back = worthOf(p), owe = economy::owes("biz", p.id), left = back - owe;
         std::string how;
         if (left < 0 && !homes::charge(-left, &how)) return util::notify("Can't sell %s: its loan is %s more than it brings in, and you can't cover that", p.name.c_str(), homes::moneyText(-left).c_str());
-        for (const char* k : {"own.", "paid.", "lvl.", "boost.", "rep.", "price.", "mgr.", "new.", "staff.", "robbed.", "full.", "crane."}) g_ini.set(std::string(k) + p.id, "");
+        for (const char* k : {"own.", "paid.", "lvl.", "boost.", "rep.", "price.", "mgr.", "new.", "staff.", "robbed.", "full.", "crane.", "place."}) g_ini.set(std::string(k) + p.id, "");
         saveIni();
         if (owe > 0) economy::closeLoan("biz", p.id);
         const std::string where = left > 0 ? homes::payBack(left) : "to BuckMe";  // a sale isn't income: BuckMe first
@@ -762,6 +814,8 @@ void handOver() {
         const int64_t more = (pay / 10 + 5) / 10 * 10;
         if (more > 0) pay += more, how += util::fmt(", plus %s for feeling great", homes::moneyText(more).c_str());
     }
+    if (const int64_t more = (pay * skills::worth("people") / 100 + 5) / 10 * 10; more > 0) pay += more, how += util::fmt(", plus %s because they like you", homes::moneyText(more).c_str());
+    if (left >= 0.0) skills::did("delivery");
     g_shift.earned += pay;
     saveIni();
     jobs::post("Delivery pay", [pay] { deposit(pay); });
@@ -1262,6 +1316,20 @@ int indexOf(const std::string& id) {
 }
 Vector3 markerAt(int i) { return markAt(g_all[size_t(i)]); }
 bool onJob() { return g_shift.place >= 0 || g_run.place >= 0; }
+// Where you stand, as a line of an add-on's businesses.txt (v1.26): in the middle of its kind's prices, in the area of the place next to it
+std::string placeLine(const std::string& name, const std::string& kind, std::string* why) {
+    if (!g_loaded) load();
+    const Band* b = nullptr;
+    for (const Band& k : kBands) if (kind == k.cat || kind == k.shown) b = &k;
+    if (!b) return *why = "Pick what kind of business it is", "";
+    const Vector3 me = game::coords(game::me());
+    if (INTERIOR::GET_INTERIOR_FROM_ENTITY(game::me()) || game::vehicle().valid()) return *why = "Stand outside, in front of its door", "";
+    const Place* near1 = nullptr;
+    for (const Place& p : g_all) if (!near1 || game::dist(p.at, me) < game::dist(near1->at, me)) near1 = &p;
+    if (near1 && game::dist(near1->at, me) < 12.f) return *why = "This is " + near1->name + " already", "";
+    const int64_t price = (b->lo + (b->hi - b->lo) / 3) / 5000 * 5000;
+    return util::fmt("%s|%s|%.1f|%.1f|%.1f|%s|%lld", name.c_str(), b->cat, me.x, me.y, me.z, near1 ? near1->district.c_str() : "Leonida", (long long)price);
+}
 std::string placeArea(int i) { return i >= 0 && i < int(g_all.size()) ? g_all[size_t(i)].district : std::string(); }
 int64_t placeWorth(int i) { return i >= 0 && i < int(g_all.size()) ? g_all[size_t(i)].price : 0; }
 bool isBank(const std::string& name) { const std::string n = util::lower(name); return n.find("bank") != std::string::npos && n.find("wine") == std::string::npos; }  // nobody takes over a bank, or sells it protection

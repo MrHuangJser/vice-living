@@ -1,0 +1,2 @@
+# name|kind|x|y|z|area|price|income   (take the # off the next line to try it; "A Business Where You Stand" writes one for you)
+# Dockside Boat Shed|Services|-6851|3655|3|Port Gellhorn|120000|2500

@@ -789,6 +789,7 @@ bool markNow(uint32_t id);  // (v1.22, in a job) a wardrobe piece that's on alre
 // Vice Living: nobody is left half dressed. bares: what `worn` covers now (1 the top half, 2 the legs) and wouldn't be with `set` on
 // (underwear only counts when it's in the set); together: `ids` without those that push each other off, in the order they go on.
 int bares(const std::vector<uint32_t>& worn, const std::vector<uint32_t>& set);
+int covers(const std::vector<uint32_t>& ids);  // 1 the top half, 2 the legs (underwear doesn't count)
 std::vector<uint32_t> together(const std::vector<uint32_t>& ids);
 std::vector<uint32_t> wornNow(const Ped& p);
 // While one of these lives, p is out of sight for as long as a half that was covered isn't (the game takes a dress off before the new
@@ -1044,4 +1045,5 @@ bool giveItem(const Ped& p, uint32_t item, int count, std::string* why);
 bool giveItemRaw(const Ped& p, uint32_t item, uint64_t c3, uint64_t c4, uint64_t c5, std::string* why);
 extern uint64_t g_giveParent[2];  // lab pgive: the block's first 16 bytes (zero: the game picks)              // waits: worker fiber only
 int slot();
+int room();  // how many more things scripts may have in the world at once (Vice Living 1.26); -1: not known in this version of the game
 }

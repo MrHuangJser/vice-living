@@ -241,6 +241,35 @@ void readPacks(const std::wstring& root) {
         FindClose(h);
     }
 }
+// Add-ons (v1.26): ViceLiving\addons\<Name>\clothes\ is a pack called "addons/<Name>", unless addons.ini has it switched off. A folder
+// in a folder (what "Extract All" makes) counts too, as addons.cpp has it.
+void readAddons(const std::wstring& data) {
+    std::vector<std::string> off;
+    std::ifstream ini((data + L"addons.ini").c_str());
+    for (std::string l; std::getline(ini, l);) if (l.compare(0, 4, "off.") == 0 && l.find("=1") != std::string::npos) off.push_back(l.substr(4, l.rfind("=1") - 4));
+    const auto folders = [](const std::wstring& in) {
+        std::vector<std::wstring> v;
+        WIN32_FIND_DATAW d{};
+        HANDLE h = FindFirstFileW((in + L"*").c_str(), &d);
+        if (h == INVALID_HANDLE_VALUE) return v;
+        do if ((d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && d.cFileName[0] != L'.') v.push_back(d.cFileName); while (v.size() < 200 && FindNextFileW(h, &d));
+        FindClose(h);
+        std::sort(v.begin(), v.end());
+        return v;
+    };
+    for (const std::wstring& n : folders(data + L"addons\\")) {
+        const std::string name = utf8(n);
+        if (std::find(off.begin(), off.end(), name) != off.end()) continue;
+        std::wstring at = data + L"addons\\" + n + L"\\";
+        if (GetFileAttributesW((at + L"clothes").c_str()) == INVALID_FILE_ATTRIBUTES) { const auto in = folders(at); if (in.size() != 1) continue; at += in[0] + L"\\"; }
+        at += L"clothes\\";
+        WIN32_FIND_DATAW d{};
+        HANDLE h = FindFirstFileW((at + L"*.txt").c_str(), &d);
+        if (h == INVALID_HANDLE_VALUE) continue;
+        do readPack(at, "addons/" + name, d.cFileName); while (FindNextFileW(h, &d));
+        FindClose(h);
+    }
+}
 void makePictures() {
     const ULONGLONG t = GetTickCount64();
     std::atomic<size_t> next{0};
@@ -507,6 +536,7 @@ std::wstring g_dir;
 DWORD WINAPI work(void*) {
     const ULONGLONG t = GetTickCount64();
     readPacks(g_dir);
+    readAddons(g_dir.substr(0, g_dir.rfind(L'\\', g_dir.size() - 2) + 1));
     if (g_pictures.empty()) { log("no pictures in the clothes packs"); return 0; }
     std::thread make(makePictures);
     const char* why = "";

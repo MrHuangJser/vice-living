@@ -1,7 +1,9 @@
 // Vice Living: Kerosene's shared helpers (MIT, see LICENSE-Kerosene) are compiled into this mod; this file stands in for the
 // Kerosene parts they call that this mod doesn't have: the on-screen menu (the phone apps are this mod's screen) and
 // Kerosene's own features (freecam, noclip, ...), which from here are simply off.
+#include "src/addons.h"
 #include "kerosene.h"
+#include <atomic>
 #include <deque>
 
 namespace ui {
@@ -37,11 +39,14 @@ void open() {}
 void close() {}
 bool isOpen() { return false; }
 void refresh() {}
+// The game's window, as last seen in front: with another program there, texts were measured for that one's shape (found by yBRONZ3).
 float winAspect() {
+    static std::atomic<float> last{16.f / 9.f};
     RECT r{};
-    HWND w = GetForegroundWindow();
-    if (w && GetClientRect(w, &r) && r.bottom > 0) return float(r.right) / float(r.bottom);
-    return 16.f / 9.f;
+    DWORD pid = 0;
+    const HWND w = GetForegroundWindow();
+    if (w && GetWindowThreadProcessId(w, &pid) && pid == GetCurrentProcessId() && GetClientRect(w, &r) && r.right > 200 && r.bottom > 200) last = float(r.right) / float(r.bottom);
+    return last;
 }
 int currentMenu() { return -1; }
 void textInput(const std::string&, const std::string&, std::function<void(const std::string&)>) {}
@@ -80,12 +85,23 @@ namespace ui {
 bool keyDown(int) { return false; }
 std::string keyName(int) { return {}; }
 int hotkey(Hotkey) { return 0; }
+// How wide a text is drawn, as a part of the screen's width: near enough for laying names side by side.
+float textWidth(const std::string& s, float size) {
+    float em = 0;
+    for (size_t i = 0; i < s.size();) {
+        const unsigned char c = (unsigned char)s[i];
+        const size_t n = c < 0x80 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
+        em += n >= 3 ? 1.f : n == 2 ? 0.6f : strchr(" .,:;'!|()iljtfrI", c) ? 0.33f : (c >= 'A' && c <= 'Z') || c == 'm' || c == 'w' || c == '&' ? 0.72f : 0.56f;
+        i += n;
+    }
+    return em * size / winAspect();
+}
 }
 namespace addons {
 void teleported(Vector3, bool) {}
 void entitySpawned(int, uint64_t, const Entity&) {}
 void playerModelChanged(uint64_t, uint64_t) {}
-std::vector<std::string> dataLines(int) { return {}; }
+std::vector<std::string> dataLines(int kind) { return kind == 0 ? addon::carLines() : std::vector<std::string>{}; }  // (v1.26) add-ons' cars
 }  // namespace addons
 namespace animals { bool controlling() { return false; } void becameAnimal(const Ped&) {} }
 namespace asplayer {

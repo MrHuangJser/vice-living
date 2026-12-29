@@ -28,6 +28,7 @@ std::string moneyText(int64_t v);
 std::string homeLabel(const std::string& id);
 std::string petHomes();                                 // for the app: your homes a pet can live in, [["id","label"],...]
 bool ownsHome(const std::string& id);
+std::string petHomeHere();  // that one, when a pet can live there (not on a lot, in a motel or at your tenants')
 std::string homeHereId();                               // the home you're inside, "" if none
 std::string firstOwnedHome();                           // "" if you own none
 bool petPlace(const std::string& id, Vector3* at);      // where a pet lives in that home (the spot you come in at)
@@ -486,7 +487,7 @@ void buy(int k, const std::string& named, int coat) {
         Pet p;
         p.kind = k, p.name = named.empty() ? newName(kind) : named;
         if (coat >= 0 && coat < kind.coats) p.coat = coat;
-        p.home = homes::homeHereId();
+        p.home = homes::petHomeHere();
         if (p.home.empty()) p.home = homes::firstOwnedHome();
         p.along = alongCount() < kMaxAlong || p.home.empty();
         g_pets.push_back(p);
@@ -660,7 +661,7 @@ std::string phoneAct(const std::string& act, const std::string& id) {
         return p.name + " lives at " + homes::homeLabel(to) + " now";
     }
     if (act == "movehere") {
-        const std::string here = homes::homeHereId();
+        const std::string here = homes::petHomeHere();
         if (here.empty()) return "Go inside one of your homes first";
         p.home = here;
         save();

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Vice Living Room Viewer</title><meta name="viewport" content="width=device-width">
+<style>
+:root{--bg:#14171c;--panel:#1c2128;--line:#2d343e;--text:#e8ebef;--soft:#9aa4b1;--hot:#57d98a;--warn:#ffb454;--bad:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg);height:100vh;display:grid;grid-template-columns:320px 1fr;overflow:hidden}
+aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:16px}h1{font-size:17px;margin:0 0 4px}h2{font-size:12px;margin:18px 0 6px;color:var(--soft);font-weight:600}
+p{margin:6px 0;color:var(--soft)}select,input[type=text],button{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#12151a;color:var(--text);font:inherit}
+button{cursor:pointer;margin-top:6px}button:hover,button:focus-visible,select:focus-visible,input:focus-visible{border-color:var(--hot);outline:none}.row{display:flex;gap:6px}
+label{display:flex;gap:8px;align-items:center;padding:3px 0}label span.sw{width:12px;height:12px;border-radius:3px}input[type=range]{width:100%;accent-color:var(--hot)}
+.list div{padding:5px 8px;border-radius:6px;cursor:pointer}.list div:hover{background:#262c35}.bad{color:var(--bad)}.warn{color:var(--warn)}.ok{color:var(--hot)}
+main{position:relative;min-width:0}canvas{width:100%;height:100%;display:block;touch-action:none}canvas[hidden],select[hidden]{display:none}#f{position:absolute;inset:0;background:#f7f5f0;cursor:grab}button[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}#tip{position:absolute;pointer-events:none;background:#000c;padding:6px 9px;border-radius:6px;max-width:320px;display:none}
+#help{position:absolute;left:12px;bottom:12px;background:#0009;padding:7px 10px;border-radius:8px;color:#cfd6de}#drop{position:absolute;inset:0;display:none;place-items:center;background:#57d98a22;border:3px dashed var(--hot);font-size:20px}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:45vh 1fr}aside{border-right:0;border-bottom:1px solid var(--line)}}
+</style></head><body>
+<aside><h1>Room Viewer</h1><p>Every layout Vice Living sells, measured in the game. Look around, put a home design in it, and see what doesn't fit.</p>
+<h2>Layout</h2><select id="plan" aria-label="Layout"></select><p id="about"></p><div class="row"><button id="flat" aria-pressed="false">Floor plan</button><select id="level" aria-label="Floor" style="margin-top:6px" hidden></select></div>
+<h2>Design</h2><div class="row"><button id="open">Open a design</button><button id="save">Save it</button></div><input id="file" type="file" accept=".txt,.bin" multiple hidden>
+<input id="find" type="text" placeholder="Add a piece: type its name" style="margin-top:6px"><div id="list" class="list"></div>
+<h2>Checks</h2><div id="checks"><p>Open or make a design, and what's wrong with it is listed here.</p></div>
+<h2>Show</h2><label><input type="checkbox" data-k="0" checked><span class="sw" style="background:#c9c4ba"></span>Walls, floors, ceilings</label><label><input type="checkbox" data-k="1" checked><span class="sw" style="background:#a98964"></span>Built-in things</label>
+<label><input type="checkbox" data-k="2" checked><span class="sw" style="background:#6f9fd8"></span>The house's own furniture</label><label><input type="checkbox" data-k="3" checked><span class="sw" style="background:#e58a4e"></span>Doors</label>
+<label><input type="checkbox" id="boxes"><span class="sw" style="background:none;border:1px solid #6f9fd8"></span>Outlines of the house's things</label>
+<label for="cut">Cut off above <b id="cutv"></b></label><input id="cut" type="range" min="0" max="100" value="100">
+</aside><main><canvas id="c"></canvas><canvas id="f" hidden></canvas><div id="tip"></div><div id="help"></div><div id="drop">Drop a design or a scan here</div></main>
+<script src="rooms/index.js"></script><script src="rooms/pieces.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id), cv = $('c'), gl = cv.getContext('webgl2', {antialias: true});
+const PLANS = window.ROOM_PLANS || {}, PIECES = new Map(), ROOMS = {};
+for (const l of (window.ROOM_PIECES || '').split('\n')) { const f = l.split('|'); if (f.length > 5) PIECES.set(f[0], {m: f[0], d: f[1], k: f[2], n: f[3], b: f[5].split(',').map(Number)}); }
+// The empty lots: flat ground in the size you buy it. A design made here goes on any lot of that size.
+const LOTS = {lot10: 5, lot16: 8, lot24: 12};
+for (const [k, w] of [['lot10', 'small'], ['lot16', 'medium'], ['lot24', 'large']]) PLANS[k] = {name: `Empty lot, ${w}: ${LOTS[k] * 2} x ${LOTS[k] * 2} meters`, about: 'Build a house of your own: floors, walls, doorframes, doors and roofs are in the list below. In the plan the front is at the bottom'};
+function ground(half) {
+  const s = .125, m = Math.round((half + 1.5) / s), n = (2 * m) ** 2, u = new Uint8Array(12 + n * 10), v = new DataView(u.buffer); u.set([86, 76, 83, 49]); v.setUint32(4, n, true); let o = 12;
+  for (let i = -m; i < m; i++) for (let j = -m; j < m; j++, o += 10) { const x = (i + .5) * s, y = (j + .5) * s; v.setInt16(o, Math.round(x * 100), true); v.setInt16(o + 2, Math.round(y * 100), true); v.setInt8(o + 8, 127); v.setUint8(o + 9, Math.max(Math.abs(x), Math.abs(y)) > half ? 1 : 0); }
+  return u;
+}
+window.ROOM = (plan, b64) => { ROOMS[plan] = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); show(plan); };
+let R = null, D = null, sel = -1, walk = false, hover = null, dirty = true;
+const cam = {t: [0, 0, 1], d: 14, y: 0.7, p: 0.8, at: [0, 0, 1.6]}, keys = {};
+
+// ---- reading ----
+function parseScan(buf, plan) {  // scan-PLAN.bin: "VLS1", how many points, bytes of the list of things
+  const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  if (String.fromCharCode(...buf.slice(0, 4)) !== 'VLS1') throw Error('This file is no scan of a room');
+  const n = v.getUint32(4, true), len = v.getUint32(8, true), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), kind = new Float32Array(n), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (let i = 0, o = 12; i < n; i++, o += 10) {
+    for (let k = 0; k < 3; k++) { const x = v.getInt16(o + k * 2, true) / 100; pos[i * 3 + k] = x; if (x < lo[k]) lo[k] = x; if (x > hi[k]) hi[k] = x; nor[i * 3 + k] = v.getInt8(o + 6 + k) / 127; }
+    kind[i] = v.getUint8(o + 9);
+  }
+  const things = new TextDecoder().decode(buf.slice(12 + n * 10, 12 + n * 10 + len)).split('\n').map((l) => l.split('|')).filter((f) => f.length > 7)
+    .map((f) => ({kind: f[0], m: f[2], at: f.slice(3, 6).map(Number), h: +f[6], b: f[7].split(',').map(Number)}));
+  // a door: as high as one, thin, and it turns round its edge (most of them have no name)
+  for (const t of things) { const w = [t.b[3] - t.b[0], t.b[4] - t.b[1], t.b[5] - t.b[2]]; if (t.kind !== 'loose' && w[2] > 1.85 && w[2] < 2.7 && w[1] < .32 && w[0] > .55 && w[0] < 1.5 && (Math.abs(t.b[0]) < .09 || Math.abs(t.b[3]) < .09)) t.kind = 'door'; }
+  const leaves = things.filter((t) => t.kind === 'door');
+  if (leaves.length) for (let i = 0; i < n; i++) if (kind[i] === 1 && leaves.some((t) => within(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], t, .03))) kind[i] = 3;
+  if (LOTS[plan]) hi[2] = 4;
+  const grid = new Map(), G = 0.25;  // for the checks: which points are near a place
+  for (let i = 0; i < n; i++) { const k = cell(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(i); }
+  const size = new Float32Array(n);  // where few lines met a wall the squares are larger, so it still looks like a wall
+  for (const a of grid.values()) for (const i of a) { let k = 0; for (let j = 0; j < a.length; j += a.length > 60 ? 3 : 1) { const o = a[j]; if (nor[i * 3] * nor[o * 3] + nor[i * 3 + 1] * nor[o * 3 + 1] + nor[i * 3 + 2] * nor[o * 3 + 2] > .8) k += a.length > 60 ? 3 : 1; } size[i] = Math.min(.17, Math.max(.066, .22 / Math.sqrt(k || 1))); }
+  return {plan, n, pos, nor, kind, size, things, lo, hi, grid};
+}
+const cell = (x, y, z) => (Math.floor(x * 4) + 512) * 1048576 + (Math.floor(y * 4) + 512) * 1024 + Math.floor(z * 4) + 512;
+function parseDesign(text) {
+  const d = {name: 'Design', plan: '', head: [], rest: [], pieces: []};
+  for (const l of text.split(/\r?\n/)) {
+    if (l.startsWith('piece|')) { const f = l.split('|'), p = PIECES.get(f[1]); d.pieces.push({m: f[1], n: f[2], at: f.slice(3, 6).map(Number), h: +f[6] || 0, tail: f.slice(7), size: f[8] ? +f[8] || 1 : 1, b: p ? p.b : [-.3, -.3, 0, .3, .3, .6], known: !!p}); continue; }
+    const e = l.split('=');
+    if (e[0].trim() === 'plan') d.plan = (e[1] || '').trim(); else if (e[0].trim() === 'name') d.name = (e[1] || '').trim();
+    if (l.trim()) (l.includes('|') ? d.rest : d.head).push(l);
+  }
+  return d;
+}
+// where a lot's house has its floor: the game levels the house by the ground under it
+function footing() {
+  if (!LOTS[D.plan]) return [];
+  const c = D.pieces.filter((p) => ['Floors', 'Walls', 'Cabins & Huts'].includes((PIECES.get(p.m) || {}).k)).flatMap(corners); if (!c.length) return [];  // (as footprint() in homes.cpp)
+  const e = (f, i) => f(...c.map((q) => q[i])).toFixed(2); return [`floor = ${e(Math.min, 0)},${e(Math.min, 1)},${e(Math.max, 0)},${e(Math.max, 1)}`];
+}
+const designText = () => [...D.head.filter((l) => !(LOTS[D.plan] && /^floor\s*=/.test(l))), ...footing(), ...D.pieces.map((p) => ['piece', p.m, p.n, ...p.at.map((x) => x.toFixed(3)), p.h.toFixed(4), ...(p.tail.length ? p.tail : ['0'])].join('|')), ...D.rest].join('\n') + '\n';
+
+// ---- drawing: each measured point is a small square lying in its wall; seen from behind it isn't drawn, so you look into the rooms ----
+const VS = `#version 300 es
+in vec2 q;in vec3 pos;in vec3 nor;in float kind;in float size;uniform mat4 M;uniform vec3 eye;uniform vec4 on;uniform float cut;out vec3 c;out vec2 u;
+void main(){vec3 n=normalize(nor+vec3(1e-4,2e-4,0));int k=int(kind+.5);bool show=(k==0?on.x:k==1?on.y:k==2?on.z:on.w)>.5&&pos.z<=cut&&dot(eye-pos,n)>0.;
+vec3 a=normalize(abs(n.z)>.8?cross(n,vec3(1,0,0)):cross(vec3(0,0,1),n)),b=cross(n,a);u=q;
+c=k==0?(n.z>.7?vec3(.62,.57,.50):vec3(.79,.77,.73)):k==1?vec3(.66,.54,.39):k==2?vec3(.44,.62,.85):vec3(.90,.54,.31);
+c*=.62+.38*max(0.,dot(n,normalize(vec3(.4,.3,.85))))+.12*n.x;gl_Position=show?M*vec4(pos+(a*q.x+b*q.y)*size,1):vec4(2,2,2,1);}`;
+const FS = `#version 300 es
+precision mediump float;in vec3 c;in vec2 u;out vec4 o;void main(){if(dot(u,u)>1.1)discard;o=vec4(c,1);}`;
+const VB = `#version 300 es
+in vec3 p;in vec3 n;uniform mat4 M,W;uniform vec4 col;out vec4 c;void main(){vec3 k=normalize(mat3(W)*n);c=vec4(col.rgb*(.6+.4*max(0.,dot(k,normalize(vec3(.4,.3,.85))))+.1*k.x),col.a);gl_Position=M*W*vec4(p,1);}`;
+const FB = `#version 300 es
+precision mediump float;in vec4 c;out vec4 o;void main(){o=c;}`;
+function prog(v, f) { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); gl.attachShader(p, x); } gl.linkProgram(p); return p; }
+const P1 = prog(VS, FS), P2 = prog(VB, FB), U = (p, n) => gl.getUniformLocation(p, n), A = (p, n) => gl.getAttribLocation(p, n);
+const buffer = (data) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
+const quad = buffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])), box = (() => {
+  const v = []; for (const [a, s] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]) { const n = [0, 0, 0]; n[a] = s; const u = (a + 1) % 3, w = (a + 2) % 3; for (const [x, y] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const p = [0, 0, 0]; p[a] = s > 0 ? 1 : 0; p[u] = x; p[w] = y; v.push(...p, ...n); } }
+  return buffer(new Float32Array(v)); })();
+const edge = (() => { const v = []; for (let a = 0; a < 3; a++) for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) for (const s of [0, 1]) { const p = [0, 0, 0]; p[a] = s; p[(a + 1) % 3] = x; p[(a + 2) % 3] = y; v.push(...p, 0, 0, 1); } return buffer(new Float32Array(v)); })();
+let vao = null;
+function upload() {
+  vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  for (const [n, d, k, inst] of [['q', null, 2, 0], ['pos', R.pos, 3, 1], ['nor', R.nor, 3, 1], ['kind', R.kind, 1, 1], ['size', R.size, 1, 1]]) { const l = A(P1, n); gl.bindBuffer(gl.ARRAY_BUFFER, d ? buffer(d) : quad); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(l, inst); }
+  gl.bindVertexArray(null);
+}
+const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
+const eye = () => walk ? cam.at : [cam.t[0] + cam.d * Math.cos(cam.p) * Math.cos(cam.y), cam.t[1] + cam.d * Math.cos(cam.p) * Math.sin(cam.y), cam.t[2] + cam.d * Math.sin(cam.p)];
+const ahead = () => walk ? [-Math.cos(cam.p) * Math.cos(cam.y), -Math.cos(cam.p) * Math.sin(cam.y), -Math.sin(cam.p)] : unit(sub(cam.t, eye()));
+const FOV = () => walk ? 1.25 : 0.85;
+function view() {
+  const e = eye(), f = ahead(), s = unit(cross(f, [0, 0, 1])), u = cross(s, f), t = 1 / Math.tan(FOV() / 2), a = cv.width / cv.height, n = 0.05, z = 200;
+  return mul(new Float32Array([t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0]), new Float32Array([s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -dot(s, e), -dot(u, e), dot(f, e), 1]));
+}
+const place = (o) => { const c = Math.cos(o.h), s = Math.sin(o.h), k = o.size || 1, b = o.b.map((x) => x * k), w = [b[3] - b[0], b[4] - b[1], b[5] - b[2]]; return new Float32Array([c * w[0], s * w[0], 0, 0, -s * w[1], c * w[1], 0, 0, 0, 0, w[2], 0, o.at[0] + c * b[0] - s * b[1], o.at[1] + s * b[0] + c * b[1], o.at[2] + b[2], 1]); };
+function boxes(M, list, col, lines) {
+  gl.useProgram(P2); gl.uniformMatrix4fv(U(P2, 'M'), false, M); gl.bindBuffer(gl.ARRAY_BUFFER, lines ? edge : box);
+  for (const [n, o] of [['p', 0], ['n', 12]]) { const l = A(P2, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 24, o); gl.vertexAttribDivisor(l, 0); }
+  for (const o of list) { gl.uniformMatrix4fv(U(P2, 'W'), false, place(o)); gl.uniform4fv(U(P2, 'col'), col(o)); gl.drawArrays(lines ? gl.LINES : gl.TRIANGLES, 0, lines ? 24 : 36); }
+}
+const cutAt = () => R ? R.lo[2] + (R.hi[2] - R.lo[2] + 0.1) * $('cut').value / 100 : 0;
+const below = (o) => $('cut').value >= 100 || o.at[2] + o.b[2] * (o.size || 1) < cutAt();  // "Cut off above" takes a design's roof off too
+const HUES = {}; const hue = (d) => HUES[d] = HUES[d] || (() => { const h = Object.keys(HUES).length * 0.381966 % 1; return [0, 1 / 3, 2 / 3].map((o) => 0.5 + 0.32 * Math.cos(6.2832 * (h + o))); })();
+const PARTS = {Walls: [.84, .82, .78], Floors: [.66, .60, .52], Doors: [.90, .54, .31], Doorframes: [.72, .66, .58], 'Roofs & Gazebos': [.60, .42, .36], Fences: [.90, .90, .88]};
+const tint = (o) => { const p = PIECES.get(o.m) || {}; return p.d === 'Building' ? PARTS[p.k] || [.74, .72, .68] : hue(p.d || '?'); };
+function draw() {
+  requestAnimationFrame(draw); step(); if (flat) return drawFlat();
+  const w = cv.clientWidth * devicePixelRatio | 0, h = cv.clientHeight * devicePixelRatio | 0;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; dirty = true; }
+  if (!dirty) return;
+  dirty = false; gl.viewport(0, 0, w, h); gl.clearColor(0.08, 0.09, 0.11, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+  if (!R) return;
+  const M = view(), on = [...document.querySelectorAll('[data-k]')].map((x) => x.checked ? 1 : 0);
+  gl.useProgram(P1); gl.uniformMatrix4fv(U(P1, 'M'), false, M); gl.uniform3fv(U(P1, 'eye'), eye()); gl.uniform4fv(U(P1, 'on'), on); gl.uniform1f(U(P1, 'cut'), cutAt());
+  gl.bindVertexArray(vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, R.n); gl.bindVertexArray(null);
+  if ($('boxes').checked) boxes(M, R.things, (o) => o.kind === 'door' ? [1, .6, .35, 1] : o.kind === 'loose' ? [.45, .65, .95, 1] : [.75, .6, .4, 1], true);
+  if (D) { const P = D.pieces.filter(below); boxes(M, P, (o) => { const i = D.pieces.indexOf(o), c = tint(o); return i === sel ? [.4, 1, .6, 1] : [...c, 1]; }); boxes(M, P, (o) => o.wrong ? [1, .3, .3, 1] : [0, 0, 0, 1], true); }
+}
+
+// ---- moving about ----
+function step() {
+  if (!Object.values(keys).some(Boolean)) return;
+  const f = unit([ahead()[0], ahead()[1], 0]), s = [f[1], -f[0], 0], v = (keys.shift ? 0.12 : 0.05) * (walk ? 1 : 2), m = [0, 0, 0];
+  for (const [k, d, g] of [['w', f, 1], ['s', f, -1], ['d', s, 1], ['a', s, -1], ['arrowup', f, 1], ['arrowdown', f, -1], ['arrowright', s, 1], ['arrowleft', s, -1]]) if (keys[k]) for (let i = 0; i < 3; i++) m[i] += d[i] * g * v;
+  if (keys.r) m[2] += v; if (keys.f) m[2] -= v;
+  const at = walk ? cam.at : cam.t; for (let i = 0; i < 3; i++) at[i] += m[i];
+  dirty = true;
+}
+function ray(x, y) {
+  const r = cv.getBoundingClientRect(), t = Math.tan(FOV() / 2), a = r.width / r.height, f = ahead(), s = unit(cross(f, [0, 0, 1])), u = cross(s, f), p = ((x - r.left) / r.width * 2 - 1) * t * a, q = (1 - (y - r.top) / r.height * 2) * t;
+  return unit([0, 1, 2].map((i) => f[i] + s[i] * p + u[i] * q));
+}
+function lineHits(o, e, d) {  // how far along the line the box begins, or nothing
+  const c = Math.cos(o.h), s = Math.sin(o.h), k = o.size || 1, r = sub(e, o.at), E = [r[0] * c + r[1] * s, -r[0] * s + r[1] * c, r[2]], V = [d[0] * c + d[1] * s, -d[0] * s + d[1] * c, d[2]]; let a = 0, b = 1e9;
+  for (let i = 0; i < 3; i++) { const p = (o.b[i] * k - E[i]) / (V[i] || 1e-9), q = (o.b[i + 3] * k - E[i]) / (V[i] || 1e-9); a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); }
+  return a < b ? a : null;
+}
+function under(x, y) { const e = eye(), d = ray(x, y); let best = null; const all = [...(D ? D.pieces.map((o, i) => [o, i]).filter(([o]) => below(o)) : []), ...($('boxes').checked ? R.things.map((o) => [o, -1]) : [])]; for (const [o, i] of all) { const t = lineHits(o, e, d); if (t !== null && (!best || t < best.t)) best = {o, i, t}; } return best; }
+let drag = null;
+cv.addEventListener('pointerdown', (ev) => { cv.setPointerCapture(ev.pointerId); if (!R) return; const h = under(ev.clientX, ev.clientY); drag = {x: ev.clientX, y: ev.clientY, b: ev.button, moved: false, piece: null};
+  if (ev.button === 0 && h && h.i >= 0) { sel = h.i; const p = D.pieces[sel], e = eye(), d = ray(ev.clientX, ev.clientY), t = (p.at[2] - e[2]) / d[2]; drag.piece = p; drag.off = t > 0 ? [p.at[0] - e[0] - d[0] * t, p.at[1] - e[1] - d[1] * t] : null; } else if (ev.button === 0) sel = -1; listPieces(); dirty = true; });
+cv.addEventListener('pointermove', (ev) => {
+  if (!drag) { const h = R && under(ev.clientX, ev.clientY), t = $('tip'); t.style.display = h ? 'block' : 'none'; if (h) { t.textContent = (h.o.n || h.o.m || 'part of the house') + (h.o.wrong ? ': ' + h.o.wrong : ''); const r = cv.getBoundingClientRect(); t.style.left = Math.min(ev.clientX - r.left + 14, r.width - 330) + 'px'; t.style.top = ev.clientY - r.top + 14 + 'px'; } return; }
+  const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y; drag.moved = drag.moved || Math.hypot(dx, dy) > 3; if (!drag.moved) return;
+  if (drag.piece && drag.off) { const e = eye(), d = ray(ev.clientX, ev.clientY), t = (drag.piece.at[2] - e[2]) / d[2]; if (t > 0 && t < 60) { drag.piece.at[0] = e[0] + d[0] * t + drag.off[0]; drag.piece.at[1] = e[1] + d[1] * t + drag.off[1]; } }
+  else if (drag.b === 2 && !walk) { const f = ahead(), s = unit(cross(f, [0, 0, 1])), k = cam.d * 0.0012; for (let i = 0; i < 2; i++) cam.t[i] += -s[i] * dx * k + unit([f[0], f[1], 0])[i] * dy * k; drag.x = ev.clientX; drag.y = ev.clientY; }
+  else { cam.y -= dx * 0.005 * (walk ? -1 : 1) * (walk ? -1 : 1); cam.p = Math.max(-1.5, Math.min(1.55, cam.p + dy * 0.005)); drag.x = ev.clientX; drag.y = ev.clientY; }
+  dirty = true; });
+cv.addEventListener('pointerup', () => { if (drag && drag.piece && drag.moved) click(drag.piece), check(); drag = null; });
+cv.addEventListener('contextmenu', (ev) => ev.preventDefault());
+cv.addEventListener('wheel', (ev) => { ev.preventDefault(); if (walk) { const f = ahead(); for (let i = 0; i < 3; i++) cam.at[i] -= f[i] * Math.sign(ev.deltaY) * 0.4; } else cam.d = Math.max(0.6, Math.min(60, cam.d * (1 + Math.sign(ev.deltaY) * 0.12))); dirty = true; }, {passive: false});
+addEventListener('keydown', (ev) => {
+  if (/INPUT|SELECT/.test(ev.target.tagName) && ev.target.type !== 'checkbox' && ev.target.type !== 'range') return;
+  const k = ev.key.toLowerCase(), p = D && D.pieces[sel];
+  if (k === 'tab') { ev.preventDefault(); return setWalk(!walk); }
+  if (p && (k === 'q' || k === 'e')) { p.h += (k === 'q' ? 1 : -1) * Math.PI / (ev.shiftKey ? 180 : 12); dirty = true; return check(); }
+  if (p && (k === 'pageup' || k === 'pagedown')) { p.at[2] += k === 'pageup' ? 0.05 : -0.05; dirty = true; ev.preventDefault(); return check(); }
+  if (p && k === 'delete') { D.pieces.splice(sel, 1); sel = -1; dirty = true; return check(); }
+  keys[k] = true; if (k.startsWith('arrow')) ev.preventDefault(); });
+addEventListener('keyup', (ev) => { keys[ev.key.toLowerCase()] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+function setWalk(on) {
+  if (on && flat) setFlat(false);
+  walk = on;
+  if (on) { cam.at = [cam.t[0], cam.t[1], floorUnder(cam.t[0], cam.t[1], cam.t[2] + 1) + 1.65]; cam.p = 0.05; }
+  $('help').textContent = on ? 'Walking: W A S D, drag to look, R F up and down, Tab from above' : 'Drag to turn, right button to move, wheel to zoom, Tab to walk through. A piece: drag, Q E turn, Page Up/Down height, Delete';
+  dirty = true;
+}
+
+// ---- the floor plan: what a line met between ankle and chest height, floor by floor ----
+const fc = $('f'), g2 = fc.getContext('2d'); let flat = false, F = null, fz = {k: 0, x: 0, y: 0}, fdrag = null;
+function levels() {  // heights where the most floor is, at least two meters apart
+  const h = new Map(); let all = 0; for (let i = 0; i < R.n; i++) if (R.kind[i] === 0 && R.nor[i * 3 + 2] > .9) { const z = Math.round(R.pos[i * 3 + 2] * 10) / 10; h.set(z, (h.get(z) || 0) + 1); all++; }
+  const out = []; for (const [z, n] of [...h].sort((a, b) => b[1] - a[1])) if (n > all * .05 && out.every((o) => Math.abs(o - z) > 2)) out.push(z); return out.sort((a, b) => a - b);
+}
+function setFlat(on) {
+  flat = on; fc.hidden = !on; $('flat').setAttribute('aria-pressed', on); if (on && walk) setWalk(false);
+  const l = R ? levels() : []; $('level').hidden = !on || l.length < 2; $('level').innerHTML = l.map((z, i) => `<option value="${z}">Floor ${i + 1}</option>`).join(''); F = l.length ? l[0] : 0; fz.k = 0;
+  $('help').textContent = on ? 'Drag to move, wheel to zoom. A piece: drag, Q E turn, Delete. Black: walls. Brown: built in. Orange: doors' : ''; if (!on) setWalk(false); dirty = true;
+}
+const FX = (x) => fc.width / 2 + (x - fz.x) * fz.k, FY = (y) => fc.height / 2 - (y - fz.y) * fz.k;
+function outline(o) { const c = Math.cos(o.h), s = Math.sin(o.h), k = o.size || 1, b = o.b.map((x) => x * k); g2.beginPath(); for (const [x, y] of [[b[0], b[1]], [b[3], b[1]], [b[3], b[4]], [b[0], b[4]]]) g2.lineTo(FX(o.at[0] + x * c - y * s), FY(o.at[1] + x * s + y * c)); g2.closePath(); }
+const onLevel = (o) => o.at[2] > F - .6 && o.at[2] < F + 2.4;
+function drawFlat() {
+  const w = fc.clientWidth * devicePixelRatio | 0, h = fc.clientHeight * devicePixelRatio | 0; if (fc.width !== w || fc.height !== h) { fc.width = w; fc.height = h; fz.k = 0; dirty = true; }
+  if (!dirty || !R) return; dirty = false;
+  if (!fz.k) { fz.k = Math.min(w / (R.hi[0] - R.lo[0]), h / (R.hi[1] - R.lo[1])) * .92; fz.x = (R.lo[0] + R.hi[0]) / 2; fz.y = (R.lo[1] + R.hi[1]) / 2; }
+  g2.fillStyle = '#f7f5f0'; g2.fillRect(0, 0, w, h); const on = [...document.querySelectorAll('[data-k]')].map((x) => x.checked), col = ['#23262b', '#b08a5c', '#a9c0dd', '#e2762b'], r = Math.max(1.6, fz.k * .035);
+  g2.strokeStyle = '#e4dfd4'; g2.lineWidth = 1; for (let x = Math.ceil(fz.x - w / 2 / fz.k); x < fz.x + w / 2 / fz.k; x++) { g2.beginPath(); g2.moveTo(FX(x), 0); g2.lineTo(FX(x), h); g2.stroke(); } for (let y = Math.ceil(fz.y - h / 2 / fz.k); y < fz.y + h / 2 / fz.k; y++) { g2.beginPath(); g2.moveTo(0, FY(y)); g2.lineTo(w, FY(y)); g2.stroke(); }
+  for (const k of [2, 1, 3, 0]) if (on[k] && !(k === 2 && D && clears())) { g2.fillStyle = col[k]; for (let i = 0; i < R.n; i++) { const z = R.pos[i * 3 + 2] - F; if (R.kind[i] === k && z > .12 && z < 1.4) g2.fillRect(FX(R.pos[i * 3]) - r / 2, FY(R.pos[i * 3 + 1]) - r / 2, r, r); } }
+  if (LOTS[R.plan]) { const a = LOTS[R.plan]; g2.strokeStyle = '#e2762b'; g2.lineWidth = 2 * devicePixelRatio; g2.strokeRect(FX(-a), FY(a), 2 * a * fz.k, 2 * a * fz.k); }
+  if (D) { g2.font = `${12 * devicePixelRatio}px "Segoe UI",sans-serif`; const taken = []; for (const [i, p] of D.pieces.entries()) if (onLevel(p)) { outline(p); g2.globalAlpha = .25; const c = tint(p); g2.fillStyle = `rgb(${c.map((x) => x * 255 | 0)})`; g2.fill(); g2.globalAlpha = 1; g2.strokeStyle = i === sel ? '#0a8f4a' : p.wrong ? '#d3302f' : '#3a4048'; g2.lineWidth = (i === sel || p.wrong ? 2.5 : 1.2) * devicePixelRatio; g2.stroke();
+    const x = FX(p.at[0]), y = FY(p.at[1]), t = p.n || p.m, m = g2.measureText(t).width; if (i === sel || !taken.some(([a, b, e]) => Math.abs(b - y) < 13 * devicePixelRatio && x + m / 2 > a && x - m / 2 < e)) { taken.push([x - m / 2, y, x + m / 2]); g2.fillStyle = p.wrong ? '#a81e1d' : '#23262b'; g2.fillText(t, x - m / 2, y + 4); } } }
+  g2.fillStyle = '#6b6558'; g2.font = `${13 * devicePixelRatio}px "Segoe UI",sans-serif`; g2.fillText('One square is one meter', 12 * devicePixelRatio, 22 * devicePixelRatio);
+}
+const flatAt = (ev) => { const b = fc.getBoundingClientRect(); return [fz.x + ((ev.clientX - b.left) * devicePixelRatio - fc.width / 2) / fz.k, fz.y - ((ev.clientY - b.top) * devicePixelRatio - fc.height / 2) / fz.k]; };
+fc.addEventListener('pointerdown', (ev) => { fc.setPointerCapture(ev.pointerId); const [x, y] = flatAt(ev); let best = -1, size = 1e9; if (D) D.pieces.forEach((p, i) => { const a = (p.b[3] - p.b[0]) * (p.b[4] - p.b[1]); if (onLevel(p) && a < size && within(x, y, p.at[2] + p.b[2] + .01, p, .05)) best = i, size = a; }); sel = best; fdrag = {x, y, p: best >= 0 ? D.pieces[best] : null, moved: false}; dirty = true; });
+fc.addEventListener('pointermove', (ev) => { if (!fdrag) return; const [x, y] = flatAt(ev); if (fdrag.p) { fdrag.p.at[0] += x - fdrag.x; fdrag.p.at[1] += y - fdrag.y; fdrag.x = x; fdrag.y = y; fdrag.moved = true; } else { fz.x -= x - fdrag.x; fz.y -= y - fdrag.y; } dirty = true; });
+fc.addEventListener('pointerup', () => { if (fdrag && fdrag.p && fdrag.moved) click(fdrag.p), check(); fdrag = null; });
+fc.addEventListener('wheel', (ev) => { ev.preventDefault(); const [x, y] = flatAt(ev), m = ev.deltaY < 0 ? 1.15 : 1 / 1.15; fz.k = Math.max(8, Math.min(600, fz.k * m)); const [u, v] = flatAt(ev); fz.x += x - u; fz.y += y - v; dirty = true; }, {passive: false});
+$('flat').onclick = () => setFlat(!flat); $('level').onchange = (e) => { F = +e.target.value; dirty = true; };
+
+// ---- what's under and in the way ----
+function each(x0, y0, z0, x1, y1, z1, fn) { for (let x = Math.floor(x0 * 4); x <= Math.floor(x1 * 4); x++) for (let y = Math.floor(y0 * 4); y <= Math.floor(y1 * 4); y++) for (let z = Math.floor(z0 * 4); z <= Math.floor(z1 * 4); z++) for (const i of R.grid.get(cell(x / 4 + .01, y / 4 + .01, z / 4 + .01)) || []) fn(i); }
+function floorUnder(x, y, z) { let best = -1e9; each(x - .3, y - .3, z - 4, x + .3, y + .3, z, (i) => { const h = R.pos[i * 3 + 2]; if (R.nor[i * 3 + 2] > .7 && h <= z && h > best && R.kind[i] < 2) best = h; });
+  if (LOTS[R.plan] && D) for (const o of D.pieces) { const h = o.at[2] + o.b[5] * (o.size || 1); if (h <= z && h > best && within(x, y, h - .02, o, .02)) best = h; }  // on a lot: the floor you put there
+  return best < -1e8 ? R.lo[2] : best; }
+const clears = () => /clear\s*=\s*1/.test(D.head.join('\n'));  // the design puts the house's own furniture away first (points of kind 2)
+const within = (x, y, z, o, m) => { const c = Math.cos(o.h), s = Math.sin(o.h), k = o.size || 1, dx = x - o.at[0], dy = y - o.at[1], u = dx * c + dy * s, v = -dx * s + dy * c, w = z - o.at[2]; return u > o.b[0] * k - m && u < o.b[3] * k + m && v > o.b[1] * k - m && v < o.b[4] * k + m && w > o.b[2] * k - m && w < o.b[5] * k + m; };
+// and small things where a piece comes go too, as the game does it
+const inTheWay = () => !clears() ? [] : R.things.filter((t) => t.kind === 'fixed' && Math.max(t.b[3] - t.b[0], t.b[4] - t.b[1], t.b[5] - t.b[2]) < 1.7 && D.pieces.some((p) => within(t.at[0], t.at[1], t.at[2] + (t.b[2] + t.b[5]) / 2, p, Math.min((t.b[3] - t.b[0]) / 2, (t.b[4] - t.b[1]) / 2, .25))));
+let AWAY = [], CLEARS = false;
+const vol = (o) => (o.b[3] - o.b[0]) * (o.b[4] - o.b[1]) * (o.b[5] - o.b[2]);
+const corners = (p) => { const c = Math.cos(p.h), s = Math.sin(p.h), k = p.size || 1; return [[0, 1], [3, 1], [3, 4], [0, 4]].map(([u, v]) => [p.at[0] + (p.b[u] * c - p.b[v] * s) * k, p.at[1] + (p.b[u] * s + p.b[v] * c) * k]); };
+function meets(p, q) {  // two pieces in each other, by more than two centimeters
+  const z = (o) => [o.at[2] + o.b[2] * (o.size || 1), o.at[2] + o.b[5] * (o.size || 1)], [a0, a1] = z(p), [b0, b1] = z(q);
+  if (Math.min(a1, b1) - Math.max(a0, b0) < .05) return false;
+  const A = corners(p), B = corners(q);
+  for (const h of [p.h, p.h + Math.PI / 2, q.h, q.h + Math.PI / 2]) { const c = Math.cos(h), s = Math.sin(h), f = (P) => { const d = P.map(([x, y]) => x * c + y * s); return [Math.min(...d), Math.max(...d)]; }, [x0, x1] = f(A), [y0, y1] = f(B); if (Math.min(x1, y1) - Math.max(x0, y0) < .02) return false; }
+  return true;
+}
+// To the nearest place where it fits, with what stands on it. How far that was in meters; 0: nowhere within a meter.
+function clear(p) {
+  const from = [...p.at], top = p.at[2] + p.b[5] * (p.size || 1), others = D.pieces.filter((o) => o !== p), on = others.filter((o) => Math.abs(o.at[2] + o.b[2] * (o.size || 1) - top) < .12 && within(o.at[0], o.at[1], top - .05, p, .05)), rest = others.filter((o) => !on.includes(o)), was = rest.filter((o) => meets(p, o));
+  for (let r = .02; r <= 1; r += .02) for (let a = 0; a < 32; a++) {
+    const dx = Math.cos(p.h + a * Math.PI / 16) * r, dy = Math.sin(p.h + a * Math.PI / 16) * r; p.at[0] = from[0] + dx; p.at[1] = from[1] + dy;
+    if (faults(p) || rest.some((o) => !was.includes(o) && meets(p, o))) continue;
+    for (const o of on) o.at[0] += dx, o.at[1] += dy;
+    return r;
+  }
+  p.at = from; return 0;
+}
+// On a lot: the ground carries it, or another piece it touches; and all of it stays on your land
+function lotFaults(p) {
+  const half = LOTS[R.plan], z = (o) => [o.at[2] + o.b[2] * (o.size || 1), o.at[2] + o.b[5] * (o.size || 1)], [a0, a1] = z(p), A = corners(p), g = .12;
+  if (A.some(([x, y]) => Math.max(Math.abs(x), Math.abs(y)) > half + .02)) return 'over the edge of the lot';
+  if (a0 < g) return '';
+  for (const q of D.pieces) if (q !== p) {
+    const [b0, b1] = z(q); if (Math.min(a1, b1) - Math.max(a0, b0) < -g) continue;
+    const B = corners(q); let apart = false;
+    for (const h of [p.h, p.h + Math.PI / 2, q.h, q.h + Math.PI / 2]) { const c = Math.cos(h), s = Math.sin(h), f = (P) => { const d = P.map(([x, y]) => x * c + y * s); return [Math.min(...d), Math.max(...d)]; }, [x0, x1] = f(A), [y0, y1] = f(B); if (Math.min(x1, y1) - Math.max(x0, y0) < -g) apart = true; }
+    if (!apart) return '';
+  }
+  return 'floating: nothing under it';
+}
+// A building piece let go near another one moves flush with it: walls end to end, everything else corner to corner
+const thin = (p) => p.b[4] - p.b[1] < .35, ends = (p) => { const [a, b, c, d] = corners(p), m = (u, v) => [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2]; return [m(a, d), m(b, c)]; };
+function click(p) {
+  const at = (q) => (PIECES.get(q.m) || {}).d === 'Building'; if (!LOTS[R.plan] || !at(p)) return;
+  let best = null; for (const q of D.pieces) if (q !== p && at(q)) { const f = thin(p) && thin(q) ? ends : corners; for (const [x, y] of f(p)) for (const [u, v] of f(q)) { const r = Math.hypot(u - x, v - y); if (r < .35 && (!best || r < best.r)) best = {r, dx: u - x, dy: v - y}; } }
+  if (best) p.at[0] += best.dx, p.at[1] += best.dy;
+}
+function faults(p) {
+  if (LOTS[R.plan]) return lotFaults(p);
+  const c = Math.cos(p.h), s = Math.sin(p.h), k = p.size || 1, b = p.b.map((x) => x * k), r = Math.hypot(Math.max(-b[0], b[3]), Math.max(-b[1], b[4])), edgeIn = 0.06; let inside = 0, below = 0, touch = 0, door = false, last = -1;
+  each(p.at[0] - r, p.at[1] - r, p.at[2] + b[2] - .3, p.at[0] + r, p.at[1] + r, p.at[2] + b[5], (i) => {
+    if (R.kind[i] === 2 && CLEARS) return;
+    if (R.kind[i] === 1 && AWAY.some((t) => within(R.pos[i * 3], R.pos[i * 3 + 1], R.pos[i * 3 + 2], t, .05))) return;
+    const dx = R.pos[i * 3] - p.at[0], dy = R.pos[i * 3 + 1] - p.at[1], x = dx * c + dy * s, y = -dx * s + dy * c, z = R.pos[i * 3 + 2] - p.at[2];
+    if (x < b[0] - .04 || x > b[3] + .04 || y < b[1] - .04 || y > b[4] + .04) return;
+    if (Math.abs(z - b[2]) < .07 && R.nor[i * 3 + 2] > .6) below++;
+    if (x > b[0] + edgeIn && x < b[3] - edgeIn && y > b[1] + edgeIn && y < b[4] - edgeIn && z > b[2] + .1 && z < b[5] - edgeIn) { inside++; last = i; if (R.kind[i] === 3) door = true; }
+    if (z > b[2] && z < b[5]) touch++; });
+  if (door) return 'in a door\'s way';
+  if (inside > 6) { const [x, y, z] = R.pos.slice(last * 3, last * 3 + 3), t = R.things.filter((o) => o.m && o.kind !== 'loose' && within(x, y, z, o, .04)).sort((a, b) => vol(a) - vol(b))[0]; return 'stuck in ' + (t ? 'something of the house\'s: ' + t.m : R.kind[last] ? 'something built in' : 'a wall'); }
+  if (!below) {
+    for (const o of D.pieces) if (o !== p) { const t = o.at[2] + o.b[5] * (o.size || 1), rr = Math.max(o.b[3], o.b[4], -o.b[0], -o.b[1]) * (o.size || 1) * 1.2; if (Math.abs(t - p.at[2] - b[2]) < .12 && Math.hypot(o.at[0] - p.at[0], o.at[1] - p.at[1]) < rr) return ''; if (t > p.at[2] && o.at[2] < p.at[2] && Math.hypot(o.at[0] - p.at[0], o.at[1] - p.at[1]) < rr) return ''; }
+    if (b[4] - b[1] < .35) {  // hangs on a wall
+      let wall = touch > 0; each(p.at[0] - r - .2, p.at[1] - r - .2, p.at[2] + b[2] - .2, p.at[0] + r + .2, p.at[1] + r + .2, p.at[2] + b[5] + .2, (i) => { const dx = R.pos[i * 3] - p.at[0], dy = R.pos[i * 3 + 1] - p.at[1], x = dx * c + dy * s, y = -dx * s + dy * c; wall = wall || (Math.abs(R.nor[i * 3 + 2]) < .3 && x > b[0] - .2 && x < b[3] + .2 && y > b[1] - .16 && y < b[4] + .16); });
+      if (wall) return '';
+    }
+    // no line met the floor right there (something stood in front of it): the floor beside it is as good
+    let beside = 0; each(p.at[0] - 1.3, p.at[1] - 1.3, p.at[2] + b[2] - .1, p.at[0] + 1.3, p.at[1] + 1.3, p.at[2] + b[2] + .1, (i) => { if (R.kind[i] === 0 && R.nor[i * 3 + 2] > .8 && Math.abs(R.pos[i * 3 + 2] - p.at[2] - b[2]) < .07) beside++; }); if (beside > 4) return '';
+    let up = false; each(p.at[0] - .2, p.at[1] - .2, p.at[2] + b[5] - .1, p.at[0] + .2, p.at[1] + .2, p.at[2] + b[5] + .15, (i) => { up = up || R.nor[i * 3 + 2] < -.7; }); if (up) return '';  // from the ceiling
+    return 'floating: nothing under it';
+  }
+  return '';
+}
+function check() {
+  if (!D || !R) return;
+  let n = 0; const o = []; CLEARS = clears(); AWAY = inTheWay();
+  for (const [i, p] of D.pieces.entries()) { p.wrong = faults(p); if (!p.known) p.wrong = p.wrong || 'not in the shop\'s list: its size is a guess'; if (p.wrong) { n++; o.push(`<div data-i="${i}" class="warn">${esc(p.n || p.m)}<br><small>${p.wrong}</small>${p.known ? ` <button data-clear="${i}">Move it clear</button>` : ''}</div>`); } }
+  $('checks').innerHTML = `<p class="${n ? 'warn' : 'ok'}">${esc(D.name)}: ${D.pieces.length} piece${D.pieces.length === 1 ? "" : "s"}, ${n ? n + ' to look at' : 'all of them fit'}</p>` + (D.plan && D.plan !== R.plan ? `<p class="bad">Made for ${esc(title(D.plan))}, not for this layout</p>` : '') + '<div class="list">' + o.join('') + '</div>';
+  $('checks').querySelectorAll('[data-clear]').forEach((x) => x.onclick = (ev) => { ev.stopPropagation(); const p = D.pieces[sel = +x.dataset.clear], r = clear(p); check(); if (!r) x.replaceWith('Nowhere near: find it another place'); });
+  $('checks').querySelectorAll('[data-i]').forEach((x) => x.onclick = () => { sel = +x.dataset.i; cam.t = [...D.pieces[sel].at]; cam.d = Math.min(cam.d, 6); if (walk) setWalk(false); dirty = true; });
+  dirty = true;
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+function listPieces() {
+  const q = $('find').value.trim().toLowerCase(), l = $('list'); l.innerHTML = ''; if (q.length < 2) return;
+  let n = 0; for (const p of PIECES.values()) if ((p.n + ' ' + p.m).toLowerCase().includes(q)) { const d = document.createElement('div'); d.textContent = p.n + ' · ' + p.d; d.onclick = () => add(p); l.append(d); if (++n > 24) break; }
+}
+function add(p) { if (!R) return; if (!D) D = parseDesign(`# Vice Living home design\nname = My Design\nplan = ${R.plan}\nclear = 0`); const f = walk ? cam.at.map((x, i) => x + ahead()[i] * 2) : cam.t; D.pieces.push({m: p.m, n: p.n, at: [f[0], f[1], floorUnder(f[0], f[1], f[2] + 1) - p.b[2]], h: 0, tail: [], size: 1, b: p.b, known: true}); sel = D.pieces.length - 1; check(); }
+
+// ---- files ----
+const title = (p) => (PLANS[p] && PLANS[p].name) || p;
+function show(plan) {
+  if (LOTS[plan] && !ROOMS[plan]) ROOMS[plan] = ground(LOTS[plan]);
+  if (!ROOMS[plan]) { const s = document.createElement('script'); s.src = 'rooms/' + plan + '.js'; s.onerror = () => { $('about').textContent = 'This layout has not been measured yet.'; }; document.head.append(s); return; }
+  R = parseScan(ROOMS[plan], plan); upload(); $('plan').value = plan;
+  $('about').textContent = (PLANS[plan] ? PLANS[plan].about + '. ' : '') + (LOTS[plan] ? '' : R.things.length + ' things of its own.'); cam.t = R.lo.map((x, i) => (x + R.hi[i]) / 2); cam.d = Math.max(R.hi[0] - R.lo[0], R.hi[1] - R.lo[1]) * 1.15; if (D && D.plan !== plan) D = null, sel = -1, $('checks').innerHTML = ''; if (flat) setFlat(true); else setWalk(false); check(); location.hash = plan;
+}
+async function read(files) {
+  for (const f of files) {
+    try {
+      if (/\.bin$/i.test(f.name)) { const p = f.name.replace(/^scan-|\.bin$/gi, ''); ROOMS[p] = new Uint8Array(await f.arrayBuffer()); if (![...$('plan').options].some((o) => o.value === p)) $('plan').add(new Option(title(p), p)); show(p); }
+      else { const d = parseDesign(await f.text()); if (!d.plan) throw Error(f.name + ' is no home design'); D = d; if (!R || R.plan !== d.plan) show(d.plan); else check(); }
+    } catch (e) { $('checks').innerHTML = `<p class="bad">${esc(e.message)}</p>`; }
+  }
+}
+$('open').onclick = () => $('file').click(); $('file').onchange = (e) => { read(e.target.files); e.target.value = ''; };
+$('save').onclick = () => { if (!D) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([designText()], {type: 'text/plain'})); a.download = D.name.replace(/[\\/:*?"<>|]/g, '') + '.txt'; a.click(); };
+$('find').oninput = listPieces; $('plan').onchange = (e) => show(e.target.value); $('cut').oninput = () => { $('cutv').textContent = $('cut').value < 100 && R ? cutAt().toFixed(1) + ' m' : ''; dirty = true; };
+document.querySelectorAll('aside input[type=checkbox]').forEach((x) => x.onchange = () => { dirty = true; });
+addEventListener('dragover', (e) => { e.preventDefault(); $('drop').style.display = 'grid'; }); addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('drop').style.display = 'none'; }); addEventListener('drop', (e) => { e.preventDefault(); $('drop').style.display = 'none'; read(e.dataTransfer.files); });
+for (const p of Object.keys(PLANS)) $('plan').add(new Option(title(p), p));
+setWalk(false); const first = location.hash.slice(1) || Object.keys(PLANS)[0]; if (first) show(first); draw();
+window.viewer = {get R() { return R; }, get D() { return D; }, cam, check, faults, clear, text: () => designText(), read: (t) => { D = parseDesign(t); if (D.plan !== (R && R.plan)) show(D.plan); else check(); }, setWalk, setFlat, redraw: () => { dirty = true; }};
+</script></body></html>

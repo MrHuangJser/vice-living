@@ -1277,11 +1277,14 @@ bool spawnedByKerosene(const Entity& e) {
     return false;
 }
 
+// Next to no places left for things scripts make (vspawn::room): ViceHook's own way in would take the last ones, and the game stops without any
+static bool full() { const int room = vspawn::room(); return room >= 0 && room <= 12; }
+
 bool createVehicle(uint64_t key, Vector3 pos, float heading, Vehicle* out) {
     std::string why;
     if (!vspawn::vehicle(key, pos, heading, out, &why)) {
         util::log("create vehicle 0x%016llX: %s; trying ViceHook's spawnVehicle", (unsigned long long)key, why.c_str());
-        if (!spawnVehicle(key, pos, heading, out) || !out->valid()) return false;
+        if (full() || !spawnVehicle(key, pos, heading, out) || !out->valid()) return false;
     }
     show(*out);
     remember(*out);
@@ -1295,7 +1298,7 @@ bool createObject(uint64_t key, Vector3 pos, Object* out) {
     std::string why;
     if (!vspawn::object(key, pos, out, &why)) {
         util::log("create object 0x%016llX: %s; trying ViceHook's spawnObject", (unsigned long long)key, why.c_str());
-        if (!spawnObject(key, pos, out) || !out->valid()) return false;
+        if (full() || !spawnObject(key, pos, out) || !out->valid()) return false;
     }
     show(*out);
     remember(*out);
@@ -1312,7 +1315,7 @@ bool createPed(uint64_t key, Vector3 pos, float heading, Ped* out) {
     // The game's async create leaves new peds invisible until a script shows them.
     if (!vspawn::ped(key, pos, heading, out, &why)) {
         util::log("create ped 0x%016llX: %s; trying ViceHook's spawnPed", (unsigned long long)key, why.c_str());
-        if (!spawnPed(key, pos, heading, out) || !out->valid()) return false;
+        if (full() || !spawnPed(key, pos, heading, out) || !out->valid()) return false;
     }
     show(*out);
     remember(*out);

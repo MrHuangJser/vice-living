@@ -160,10 +160,28 @@ bool ready(std::string* why) {
 }
 }  // namespace
 
+// (Vice Living 1.26, 2026-12-29) Everything a script makes (object, car, person) takes a place in one list of the game, for all mods and missions
+// together: 400 of them. When none is left the game stops altogether (a breakpoint at +0xCB5A5B). The list's own numbers: size of a place at +8,
+// how many there are at +12, how many are taken at +16.
+constexpr uint64_t kScriptThings = 0x7BC4FD8;
+int room() {
+    if (!imageRange()) return -1;
+    const uint64_t pool = rd64(g_imgLo + kScriptThings);
+    if (!pool || rd32(pool + 8) != 120) return -1;
+    const uint32_t cap = rd32(pool + 12), used = rd32(pool + 16);
+    return cap < 100 || cap > 20000 || used > cap ? -1 : int(cap - used);
+}
+bool roomLeft(std::string* why) {
+    const int n = room();
+    if (n < 0 || n > 12) return true;
+    *why = "the game can't have more things in the world at once";
+    return false;
+}
+
 bool vehicle(uint64_t key, Vector3 pos, float heading, Vehicle* out, std::string* why) {
     std::string w;
     if (!why) why = &w;
-    if (!ready(why)) return false;
+    if (!ready(why) || !roomLeft(why)) return false;
     uint64_t prog = currentProgram();
     if (!prog) { *why = "no script program found on any TLS slot"; return false; }
     uint32_t token = tokenFor(prog, kVehicleTask);
@@ -187,7 +205,7 @@ bool vehicle(uint64_t key, Vector3 pos, float heading, Vehicle* out, std::string
 bool ped(uint64_t key, Vector3 pos, float heading, Ped* out, std::string* why) {
     std::string w;
     if (!why) why = &w;
-    if (!ready(why)) return false;
+    if (!ready(why) || !roomLeft(why)) return false;
     uint64_t prog = currentProgram();
     if (!prog) { *why = "no script program found on any TLS slot"; return false; }
     uint32_t token = tokenFor(prog, kPedTask);
@@ -208,7 +226,7 @@ bool ped(uint64_t key, Vector3 pos, float heading, Ped* out, std::string* why) {
 bool object(uint64_t key, Vector3 pos, Object* out, std::string* why) {
     std::string w;
     if (!why) why = &w;
-    if (!ready(why)) return false;
+    if (!ready(why) || !roomLeft(why)) return false;
     uint64_t prog = currentProgram();
     if (!prog) { *why = "no script program found on any TLS slot"; return false; }
     uint32_t token = tokenFor(prog, kObjectTask);

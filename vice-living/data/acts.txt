@@ -32,3 +32,8 @@ coffee> | J | ambient@iteminteraction@drink@coffeetogocup@righthand@male@high | 
 coffee> | L | ambient@iteminteraction@drink@coffeetogocup@righthand@female@storyped@mid | chug_c_wipe | 7.7 | 0 | 0 | 0 | 0 | prop_am_drinkable_espresso_cup_01a 7966 0 7.4 0 0 0 0 0 0
 tv | J | gameplay@interaction_prop@ambient@tv_remote@default@rh@mid@forward | rf_base | 2.4 | 0 | 0 | 0 | 0 | prop_am_tv_remote_01a 7966 0 2.3 0 0 0 0 0 0
 tv | L | gameplay@interaction_prop@ambient@tv_remote@default@rh@mid@forward | rf_base | 2.4 | 0 | 0 | 0 | 0 | prop_am_tv_remote_01a 7966 0 2.3 0 0 0 0 0 0
+# (v1.26) the trunk of your own car
+trunk open|J|gameplay@interaction_prop@veh_storage@access@car_sedan@trunk@default@stand@unarmed@open@rh|rf_base|2.6
+trunk open|L|gameplay@interaction_prop@veh_storage@access@car_sedan@trunk@default@stand@unarmed@open@rh|rf_base|2.6
+trunk shut|J|gameplay@interaction_prop@veh_storage@access@car_sedan@trunk@default@stand@unarmed@close@rh|rf_base|3.0
+trunk shut|L|gameplay@interaction_prop@veh_storage@access@car_sedan@trunk@default@stand@unarmed@close@rh|rf_base|3.0

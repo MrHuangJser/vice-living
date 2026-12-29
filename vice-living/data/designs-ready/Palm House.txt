@@ -3,7 +3,7 @@ name = Palm House
 plan = int_hse_2_gfa
 clear = 1
 piece|mint_rug_03c|Honeybell Rug, Light Gray (2)|-2.705|-5.400|0.000|1.5708|0
-piece|prop_am_sofa_07a_3s|Amberjack Sofa, three seats|-4.740|-5.400|0.000|1.5708|0
+piece|prop_am_sofa_07a_3s|Amberjack Sofa, three seats|-4.657|-5.456|0.000|1.5708|0
 piece|prop_am_table_coffee_12a|Laurel Coffee Table, White|-2.750|-5.400|0.000|0.0000|0
 piece|prop_am_decor_bowl_shells_01a|Bowl of shells|-2.550|-5.300|0.450|0.0000|0
 piece|prop_am_vase_18d|Vase 13, Light Blue (4)|-3.000|-5.550|0.450|0.0000|0

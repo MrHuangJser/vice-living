@@ -981,6 +981,16 @@ std::vector<uint32_t> takeOffLive(const Ped& p, const std::vector<uint32_t>& ite
             found = true;
             if (std::find(present.begin(), present.end(), x) == present.end()) present.push_back(x);
         }
+        // On, but in another category than the wardrobe lists it in (leggings worn as trousers): off by its item, so the clothes
+        // needn't all come off for it, earrings and bracelets with them (Vice Living 1.26).
+        const auto isOn = [&] {
+            std::vector<metaped::Worn> w;
+            return metaped::worn(p, &w, nullptr) && std::any_of(w.begin(), w.end(), [it](const metaped::Worn& x) { return x.item == it; });
+        };
+        if (!found && isOn() && metaped::removeItem(p, it, nullptr)) {
+            for (int i = 0; i < 6 && !found; ++i) WAIT(100), found = !isOn();
+            util::log("wardrobe: %08X was in another category than listed: %s", it, found ? "off by its item" : "it stays on");
+        }
         *missed |= !found;
     }
     if (present.empty() || !metaped::remove(p, present, &why)) return {};
@@ -5357,6 +5367,7 @@ bool markNow(uint32_t id) {
     util::log("wardrobe: %08X is on already: %s", id, ok ? "worn in the wardrobe too" : "the wardrobe didn't take it");
     return ok;
 }
+int covers(const std::vector<uint32_t>& ids) { return coversOf(ids, false); }
 int bares(const std::vector<uint32_t>& worn, const std::vector<uint32_t>& set) {
     std::vector<uint32_t> rest;
     for (uint32_t w : worn) if (std::none_of(set.begin(), set.end(), [&](uint32_t id) { return samePlace(id, w); })) rest.push_back(w);

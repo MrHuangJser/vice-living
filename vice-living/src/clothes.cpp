@@ -3,6 +3,7 @@
 // (category|item|label|M or F|price; made by character-creator\tools\clothes_data.py from the game's catalog_sp: an
 // item's type gives its category, the body it fits Jason or Lucia). A piece is filed where the game itself would file a
 // purchase (wallet::ownWhereItGoes, reason "purchased"), so it shows in the game's own wardrobe and stays.
+#include "addons.h"
 #include "career.h"
 #include "kerosene.h"
 #include "fitting.h"
@@ -72,9 +73,9 @@ void load() {
                        phone::js(g_items[i].cat).c_str(), g_items[i].who, g_items[i].price, g_items[i].salon ? (g_items[i].cat == "Tattoos" && g_items[i].dist <= 0 ? ",\"o\":3,\"h\":1" : ",\"o\":3") : g_items[i].street ? ",\"o\":2" : g_items[i].own ? (",\"o\":1,\"d\":" + phone::js(g_items[i].about)).c_str() : "");
     // Outfits (v1.22): looks put together from the pieces above. looks.txt: KEY|M or F|name|where it's worn|ITEM,ITEM,...
     g_outfits.clear();
-    for (const std::string& raw : util::readLines(util::dataDir() + L"looks.txt")) {
-        const std::vector<std::string> f = util::split(util::trim(raw), '|');
-        if (f.size() < 5 || f[0].empty() || f[0][0] == '#' || f[1].empty()) continue;
+    // FROM: the add-on it's out of (v1.26), or null. False: none of its pieces is for sale here.
+    const auto outfit = [&](const std::vector<std::string>& f, const addon::Folder* from) {
+        if (f.size() < 5 || f[0].empty() || f[0][0] == '#' || f[1].empty()) return true;
         std::string ids;
         Outfit o{f[0], f[1][0], {}, f[2]};
         std::vector<uint32_t> set;
@@ -82,9 +83,25 @@ void load() {
         for (const uint32_t id : wardrobe::together(set)) {
             if (std::any_of(g_items.begin(), g_items.end(), [&](const Item& it) { return it.id == id && it.who == f[1][0] && !it.salon; })) ids += util::fmt("%s\"%08X\"", ids.empty() ? "" : ",", id), o.ids.push_back(id);
         }
-        if (ids.empty()) continue;
+        if (ids.empty()) return false;
         s += util::fmt("%s{\"i\":%s,\"n\":%s,\"c\":%s,\"w\":\"%c\",\"p\":0,\"o\":4,\"l\":[%s]}", s.size() > 1 ? "," : "", phone::js(f[0]).c_str(), phone::js(f[2]).c_str(), phone::js(f[3]).c_str(), f[1][0], ids.c_str());
         g_outfits.push_back(o);
+        return true;
+    };
+    for (const std::string& raw : util::readLines(util::dataDir() + L"looks.txt")) outfit(util::split(util::trim(raw), '|'), nullptr);
+    for (const addon::Folder& a : addon::on()) {
+        static std::set<std::string> told;  // (this list is made twice, see above)
+        for (const addon::Line& l : addon::lines(a, "outfits.txt", 5)) {
+            std::vector<std::string> f = l.f;
+            const std::string key = util::fmt("AD%08X", util::joaat((a.name + "/" + f[0]).c_str()));  // (its photo's name too)
+            addon::photo(a, f[0], util::dataDir() + L"phone\\clothes\\" + util::toWide(key) + L".jpg");
+            f[0] = key, f[1] = util::upper(f[1]).substr(0, 1), f[2] = addon::clean(f[2], 40), f[3] = addon::clean(f[3], 24);
+            const bool first = told.insert(key).second;
+            const char* wrong = f[1] != "M" && f[1] != "F" ? "M or F says who it's for" : f[2].empty() || f[3].empty() ? "it needs a name and where it's worn"
+                              : std::any_of(g_outfits.begin(), g_outfits.end(), [&](const Outfit& o) { return o.key == key; }) ? "that key is there twice" : !outfit(f, &a) ? "none of its pieces is in the Boutique" : nullptr;
+            if (first && wrong) addon::bad(a.name, "outfits.txt", l.nr, wrong);
+            else if (first) addon::added(a.name, "outfits");
+        }
     }
     util::writeFile(util::dataDir() + L"phone\\clothes.json", s + "]");
     util::log("clothes: %zu pieces for sale, %zu for the salon, %zu outfits", g_racks, g_items.size() - g_racks, g_outfits.size());
@@ -289,6 +306,17 @@ void ownListChanged() { load(); getlook::stale(); }
 
 // The photo studio's list (phone.cpp): every piece, with who it fits and its category.
 int count() { if (!g_loaded) load(); return int(g_racks); }
+// What you wear, as a line of an add-on's outfits.txt (v1.26): the pieces the Boutique has. Not your own packs': nobody else has those.
+std::string outfitLine(const std::string& key, const std::string& name, std::string* why) {
+    if (!g_loaded) load();
+    const char who = playing();
+    std::string ids;
+    int n = 0;
+    for (const uint32_t id : wardrobe::wornNow(game::me()))
+        if (std::any_of(g_items.begin(), g_items.end(), [&](const Item& it) { return it.id == id && it.who == who && !it.salon && !it.own; })) ids += (n++ ? "," : "") + util::fmt("%08X", id);
+    if (n < 2) return *why = "Wear at least two pieces from the Boutique first", "";
+    return key + "|" + who + "|" + name + "|Add-ons|" + ids;
+}
 bool outfitAt(int i, std::string* key, char* who, std::vector<uint32_t>* ids, bool* dress) {
     if (!g_loaded) load();
     if (i < 0 || i >= int(g_outfits.size())) return false;

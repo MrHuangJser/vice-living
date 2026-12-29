@@ -13,6 +13,7 @@ const Thing kThings[] = {
 };
 constexpr int kCount = int(sizeof(kThings) / sizeof(kThings[0]));
 Entity g_things[kCount];
+bool partOf(const Entity& e) { for (const Entity& x : g_things) if (x == e && e.valid()) return true; return false; }
 int g_blip = 0, g_flame = 0;
 bool g_working = false, g_lit = false;
 double g_nextTry = 0;
@@ -57,7 +58,7 @@ bool fits(const Vector3& at, float hd, std::string* why) {
         const Vector3 g = game::vec(at.x + q.first * c - q.second * s, at.y + q.first * s + q.second * c, hi);
         if (rayHit17(game::vec(g.x, g.y, g.z + 1.9f), game::vec(g.x, g.y, g.z + 9.f), nullptr)) return no("under a roof");
     }
-    for (const Home& h : g_homes) if (std::hypot(h.origin.x - at.x, h.origin.y - at.y) < 60.f && onFootprint(h, game::vec(at.x, at.y, at.z + 1.f), 5.f)) return no("too close to a house");
+    for (const Home& h : g_homes) if (!h.lot && std::hypot(h.origin.x - at.x, h.origin.y - at.y) < 60.f && onFootprint(h, game::vec(at.x, at.y, at.z + 1.f), 5.f)) return no("too close to a house");
     for (const Thing& t : kThings) {
         const Vector3 p = spotOf(t, at, hd);
         if (!roomFor(util::modelKey(t.model), game::vec(p.x, p.y, p.z + 0.12f), hd + t.turn, Entity{})) return no("no room");
@@ -148,7 +149,7 @@ std::string setUp() {
     if (g_working) return "One moment";
     const Ped me = game::me();
     if (story::on()) return "Not during a mission";
-    if (homeYouAreIn() >= 0 || PED::IS_PED_IN_ANY_VEHICLE(me, FALSE, FALSE, FALSE)) return "On foot, on open ground";
+    if (const int in = homeYouAreIn(); (in >= 0 && !g_homes[size_t(in)].lot) || PED::IS_PED_IN_ANY_VEHICLE(me, FALSE, FALSE, FALSE)) return "On foot, on open ground";
     if (PLAYER::GET_PLAYER_WANTED_LEVEL(me) > 0) return "Not with the police behind you";
     Vector3 at; float hd = 0; std::string why;
     if (!find(&at, &hd, &why)) return "No place for a camp here: " + why;

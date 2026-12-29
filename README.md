@@ -1,18 +1,16 @@
 # Vice Living
 
-**Live in Vice City.** Buy homes, furniture, garages, businesses, cars, boats, aircraft, clothes and pets from the game's own phone, then live in them: rearrange your home Sims-style or furnish it with one press, have Jason or Lucia move in, park in your own garage, hire staff for your own shop. Play it as a career from $500 up, or take over the game's gang hideouts.
-
-**New in 1.25: a livelier home, and nights outside.** Buy a home empty and fill it your way, like in The Sims. TVs and arcade machines turn on, any piece of furniture can be made larger or smaller, and players can share how they furnished their homes. Take a tent into the wild, or sleep on your own boat.
-
-In English, Português (Brasil), Español (Latinoamérica), Deutsch, Français, Türkçe and 简体中文.
-
-A mod for GTA VI on PC. Optional extra in the same release: the **Character Creator** (new faces, skin, eyes and body parts for Jason and Lucia).
+**Live in Vice City.** Buy any of 125 real homes and live there: furnish them Sims-style, have Jason or Lucia move in, park in your own garage, run businesses, dress up, keep pets, or take over the game's gang hideouts. One mod, everything on the game's own phone.
 
 | Homes | Motel rooms | Garages | Businesses | Vehicles | Furniture | Clothes | Pets |
 |---|---|---|---|---|---|---|---|
-| 125 | 8 | 140 | 613 | 361 | 4,133 | 7,900+ | 56 |
+| 125 | 8 | 140 | 613 | 361 | 4,588 | 7,900+ | 56 |
 
-**[⬇ Download the latest release](../../releases/latest)** · [Quick start](#quick-start) · [What you need](#what-you-need) · [How to play](#how-to-play) · [Troubleshooting](#troubleshooting) · [Changelog](CHANGELOG.md) · [Full manual](vice-living/README.md)
+**[⬇ Download the latest release](../../releases/latest)** · [Features](#features) · [Quick start](#quick-start) · [What you need](#what-you-need) · [How to play](#how-to-play) · [Make your own add-ons](#add-ons) · [Troubleshooting](#troubleshooting) · [Changelog](CHANGELOG.md) · [Full manual](vice-living/README.md)
+
+**Only download Vice Living from this GitHub page.** We don't run or check the copies on other sites: they can be out of date or changed.
+
+**New in 1.26:** empty lots to build on, tenants with needs of their own, neighbors at your door, skills, outfits in your trunk, and add-ons anyone can make. [Everything new](CHANGELOG.md)
 
 **Like it?** A ⭐ on this page or a like on [PortWatch](https://portwatch-vi.xyz/mods/#vice-living) helps other players find it.
 
@@ -31,6 +29,10 @@ A mod for GTA VI on PC. Optional extra in the same release: the **Character Crea
   <img src="docs/img/homes.jpg" width="98%" alt="The six ready-made homes: Beach House, Neon Nights, Coral Cove, After Hours, Palm House and Arcade Den">
 </p>
 <p align="center">
+  <img src="docs/img/lot-house.jpg" width="49%" alt="A house with a white picket fence, built on an empty lot">
+  <img src="docs/img/lot-inside.jpg" width="49%" alt="Inside it: the living room, with the bedroom behind">
+  <img src="docs/img/lot-garden.jpg" width="49%" alt="A larger house with a covered patio, on a large lot">
+  <img src="docs/img/room-viewer.jpg" width="49%" alt="The same kind of house planned in the browser, in the Room Viewer">
   <img src="docs/img/camp.jpg" width="49%" alt="A camp on the beach at dusk: tent, fire, two chairs and a cooler">
   <img src="docs/img/tv.jpg" width="49%" alt="Basketball on the TV in the living room, in the evening">
   <img src="docs/img/together.jpg" width="49%" alt="Jason comes home; Lucia is on the sofa with her phone">
@@ -38,6 +40,72 @@ A mod for GTA VI on PC. Optional extra in the same release: the **Character Crea
   <img src="docs/img/fitting-room.gif" width="49%" alt="Trying on hoodies in the fitting room">
   <img src="docs/img/shop.jpg" width="49%" alt="A jukebox from the furniture shop, seen in the room before buying">
 </p>
+
+In English, Português (Brasil), Español (Latinoamérica), Deutsch, Français, Türkçe, 简体中文 and Русский.
+
+## Features
+
+Everything below is in the one download and works together: your garage belongs to your home, your partner lives in it, and your shops pay for both.
+
+**Homes and real estate**
+- **125 homes to buy:** the game's own houses, trailers, apartments and mansions, with their real rooms, doors and windows. Look inside before you buy.
+- **Your way in:** pay at once, take a loan, buy a cheaper fixer-upper and repair it by hand, or buy it **empty** and furnish it from nothing.
+- **Empty lots:** buy open land and put up a finished house in one press, or build your own from 454 pieces: walls, windows, doors, floors, stairs, roofs, fences.
+- **More places to sleep:** 8 motel rooms, a motorhome you can live in, your own boat, and a tent you can pitch in the wild.
+- **Your own front door** opens for you as you come home. A safe, saved outfits in the wardrobe, and the home you choose is where you wake up after loading or dying.
+- **Be a landlord:** choose between tenants, collect rent, fix what breaks yourself or pay somebody.
+- **Neighbors** who knock: a welcome, a parcel, a loan, a complaint about the party.
+- **Sell** any of it again, and see what homes cost in each area.
+
+**Building and decorating**
+- **A Sims-style build mode:** a free camera over your home. Buy, move, turn, raise, resize, recolor, copy the look, store or undo, and pieces snap to walls and to each other.
+- **4,588 pieces of furniture and building parts** in 21 departments, every one with a photo. See it in your room before you pay.
+- **The house's own furniture moves too**, and one press tidies away the mess it came with.
+- **Ready-made homes:** nine designs, six that furnish a home at once and three whole houses for a lot. Save your own, share them, or get one from other players.
+- **Room Viewer:** a 3D planner for your browser with the real rooms of every home, and empty lots to draw a house on.
+- **Lamps** in any color, **TVs** with channels, **arcade machines** with games: all of them switch on.
+
+**Living there**
+- **Jason or Lucia moves in** and has a day of their own: sleeps, cooks, watches TV, sits down next to you, hugs you, comes along when you ask.
+- **Everything works:** fridge, stove, coffee, sink, shower, bath, bed, sofa, mirror and gym, each with the game's own animations.
+- **Needs** (food, sleep, hygiene, fun) and **skills** that grow with what you do. One button turns needs off.
+- **Parties** at home, with guests who dance and drink.
+- **56 pets** with names and coats: 31 dogs, a cat, parrots, reptiles and farm animals. They live at home, follow you, ride along, and the big dogs defend you.
+
+**Cars, boats and aircraft**
+- **361 vehicles** delivered near you, and any car you take off the street becomes yours to keep: paint, parts and place included.
+- **140 garages** with real doors that open as you drive up.
+- **Mod Shop** for looks (cars, bikes, boats and aircraft), **Workshop** for engine, brakes, armor and bulletproof tires, and **insurance** when one is wrecked.
+- **Project cars:** buy a wreck, repair it with your own hands, sell it for more.
+- **Your outfits in the trunk** of your own car.
+
+**Businesses and money**
+- **613 businesses:** shops, bars, clubs, motels, gas stations. They pay every in-game day.
+- **Run them:** hire staff, set prices, restock, upgrade, watch the star rating, work delivery shifts yourself.
+- **Loans, savings, bills** and three economies: Relaxed, Normal and Hard. It's the game's own money, in cash and in BuckMe.
+- **A career** in eight chapters, from a bag and $500 to the whole city, with a rival to buy out. **Fresh Start** plays it from nothing and gives your money back when you end it.
+
+**Organized crime**
+- **35 gang hideouts** to clear out and run as your own.
+- **Cars to steal** to order, a new list every day, and **protection money** from up to six shops.
+- **Heat** that ends in police raids.
+
+**Clothes and looks**
+- **7,900+ pieces of clothing:** everything the stores have, plus about 2,800 pieces that only the people of Leonida wear, and originals made for the mod.
+- **1,300+ hairstyles, hair colors, nails and tattoos.**
+- **101 complete outfits**, and **Get the Look** to buy what somebody near you has on.
+- **Try everything on** before you buy, in a fitting room.
+
+**Make it yours**
+- **Add-ons:** a folder with your own furniture, clothes, outfits, home designs, businesses or cars. Make one inside the game by looking at things.
+- **Your own clothes**, with your own pictures on them. No modeling needed.
+
+**Easy to live with**
+- **Everything on the phone.** No trainer menu, no hotkeys to learn, and **full controller support** (Xbox, PlayStation, Switch).
+- **Eight languages** in the apps and in the world.
+- **A one-click installer** that checks every file, backs up what you own and updates over the old version. **Uninstalling** keeps your save working.
+- **Never touches the game's files.** The whole source is on this page, and every release has checksums.
+- **Only from here:** the one official download is this page's [Releases](../../releases). The installer is a file in that download. Nobody from this project will ever ask you to paste a command.
 
 ## Quick start
 
@@ -54,8 +122,8 @@ Rather copy the files yourself? See [By hand](vice-living/README.md#by-hand) in 
 
 | | Tested |
 |---|---|
-| **A runner** that loads `.asi` mods, such as VODKA | VODKA 0.7.7 and 0.8.1; homes, apps, money and menus also on larp-more-better 0.8.1 and 0.9.1 |
-| **[VISE](https://github.com/letilav0/VISE)** 0.6 or newer, for the phone apps | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9, 0.9.10, 1.0.1 and 1.1.0 |
+| **A runner** that loads `.asi` mods, such as VODKA | VODKA 0.7.7 and 0.8.1; homes, apps, money and menus also on larp-more-better 0.8.1 and 0.9.1, Tequila 0.7.1 and 0.8.1, and VODKA Continued 1.1.3 |
+| **[VISE](https://github.com/letilav0/VISE)** 0.6 or newer, for the phone apps | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9, 0.9.10, 1.0.1, 1.1.0, 1.2.0 and 1.2.1 |
 | **ViceHook** in `mods\`, only with VISE 0.6 or 0.7 (newer ones bring their own) | 0.3.2 (Kerosene's), 0.14.2 and 0.29.2 |
 | **Microsoft Edge WebView2**, which draws the apps | built into Windows 10 and 11 |
 
@@ -70,37 +138,32 @@ You don't need phone-kit or Kerosene: what Vice Living uses from them is built i
 
 **The phone is the shop.** In an app: **D-pad** / **arrow keys** to move, **A** / **Enter** / **Space** to choose, **B** / **R** / **Ctrl** to go back.
 
-| App | What you can do |
+| App | For |
 |---|---|
-| **Real Estate** | Buy homes outright or as cheaper fixer-uppers, look inside first, pay at once or with a loan, rent them out, sell them again. Go home with one press, have Jason or Lucia move in, throw a party. Also 140 garages, eight motel rooms, and a motorhome you can live in. |
-| **Cars** | Buy any car, bike, boat, helicopter or plane, delivered near you. Bring your vehicles to you, go to them, sell them, claim insurance. Change them in the **Mod Shop** and the **Workshop**, or buy a worn **project car**, fix it and sell it for more. |
-| **Furniture** | Over 4,100 pieces in 20 departments. **See It in the Room** sets one down in front of you before you pay. |
-| **Rearrange House** | A free camera over your home, as in The Sims: buy, move, turn, recolor, resize or store anything, the house's own furniture too. Tidy away the mess a home comes with, pick one of six **ready-made homes**, save your own design, or get one from **Homes from Players**. |
-| **Businesses** | Shops, bars, clubs, motels and more that pay you every in-game day. Hire staff, upgrade them, do restock runs, set their prices, and watch their stock and their star rating. |
-| **Boutique** | Every piece of clothing the stores sell, about 2,800 more that the people of Leonida wear and no store has (**Street Style**), and **Originals** made for the mod. **Salon & Tattoos** has over 1,300 hairstyles, colors, nails and tattoos. **Outfits** has 101 complete looks, and **Get the Look** finds what the people around you wear. **Try It On** before you buy, or [make your own](vice-living/MAKE-YOUR-OWN-CLOTHES.md). |
-| **Pets** | 56 animals, many with a choice of coats, to keep at home or take with you. The big dogs fight on your side. |
-| **Career** | Eight chapters from a bag and $500 to the whole city: goals, pay, work for others, and Crane, a rival with places you can take over. Start with what you have, or from nothing and get it all back afterwards. |
-| **Underworld** | Clear out one of the game's 35 gang hideouts and run it yourself, bring in stolen cars from today's list, and have up to six shops pay for protection. Too much heat, and the police raid you. |
-
-**Money:** every in-game midnight your businesses, rent, bills and loans are added up. **Books and Loans** (in Real Estate and Businesses) shows the result, your loans and savings, prices by area, what homes cost, and a **Relaxed**, **Normal** or **Hard** economy. **Fresh Start** plays it from $500 up and gives your money back when you end it. [How it works](vice-living/README.md#the-economy)
+| **Real Estate** | homes, empty lots, garages, motels, camping, renting out, books and loans, add-ons |
+| **Cars** | cars, bikes, boats and aircraft, your garage, Mod Shop, Workshop, project cars, insurance |
+| **Furniture** | the furniture shop; **See It in the Room** sets a piece down in front of you before you pay |
+| **Rearrange House** | the build mode, ready-made homes, your own designs, homes from other players |
+| **Businesses** | shops to buy, staff, stock, prices, upgrades |
+| **Boutique** | clothes, outfits, Get the Look, Salon & Tattoos, the fitting room |
+| **Pets** | pets to buy, name, groom and move between homes |
+| **Career** | the eight chapters, Fresh Start |
+| **Underworld** | hideouts, cars to order, protection, heat |
 
 **Everything else happens in the world.** Look at something and a prompt shows what you can do. Press **E** (or **D-pad right**) to use it, and hold it for the second action. Prompts show your controller's buttons when you play on a pad.
 
-- **Your home:** you walk in through your own front door (no kicking it in, no police). There's a safe, beds, chairs, wardrobes for your saved outfits, and repair jobs on fixer-uppers. Choose one to wake up in when the game starts and after you die.
-- **Life at home:** a drink or a snack from the fridge, a meal at the stove, a coffee, a shower or a bath, a workout, a look in the mirror. You see them do it, with the game's own animations. They fill up four needs (food, sleep, hygiene, fun). Nothing bad happens when one runs low, and one button in Real Estate turns needs off.
-- **Living together:** the one you aren't playing sleeps, makes a drink and watches TV on the sofa in the home you share, sits down next to you, gives you a hug, and comes along when you ask.
-- **Lamps:** E switches one off or on, and holding E changes the color of its light.
-- **TVs and arcade machines:** E turns one on or off, and holding E changes the channel or the game. On the sofa you use the remote.
-- **Camping:** buy the gear in Real Estate, then set up a tent, a fire, chairs and a cooler on open ground. Sleep there, cook on the fire and sit by it.
-- **Your own boat:** one that's big enough has a place to sleep.
-- **A motel room:** press **E** at its door for a night, hold it for a week.
-- **In the clothes stores:** look at the till and press **E** to browse the racks: the fitting room opens with what that store sells.
-- **Your garage and your gates:** they open as you drive up. Drive in and press E to park; on foot, E takes a car out.
-- **For Sale signs** stand in front of homes you can buy: E for the price, hold E to buy.
-- **Your businesses:** the people you hired stand by the door and tell you how it's going. Staff-only doors open for you, and E at any door locks the place up or opens it again. Hold E there to work a **delivery shift**: take orders to customers' houses for pay and tips.
-- **On the map:** what you own has its own icon and name. With VISE 0.9.8 or newer the map key also has a **Vice Living** section.
+- **At home:** the front door, safe, beds, wardrobes, chairs, fridge, stove, shower, lamps, TVs and arcade machines all have their prompt. Hold **E** at the front door or a bed to wake up there from now on.
+- **Outside:** For Sale signs (hold **E** to buy), your garage door (it opens as you drive up; **E** parks), a motel room's door (**E** for a night, hold it for a week), the door of a business of yours (hold **E** for a delivery shift).
+- **In the clothes stores:** look at the till and press **E** to browse the racks.
+- **On the map:** what you own has its own icon and name.
 
-The [full manual](vice-living/README.md) has every key, every feature and how each one works.
+Every in-game midnight your businesses, rent, bills and loans are added up. The [full manual](vice-living/README.md) has every key and how each feature works, [the economy](vice-living/README.md#the-economy) too.
+
+## Add-ons
+
+An add-on is a folder in `ViceLiving\addons` with somebody's furniture, clothes, outfits, home designs, businesses or cars in it: lists and pictures, never a program. **Real Estate > Add-ons** lists yours, with a switch for each.
+
+**Making one needs no tools:** choose **Make an Add-on** on that page, walk up to things in the world and press **E** to put them on sale, or save your home, your outfit or a business where you stand. [How to make one, and what else can go in](vice-living/MAKE-YOUR-OWN-ADDON.md)
 
 ## Updating
 
@@ -138,6 +201,7 @@ It's a separate download, **CharacterCreator.zip**, in the same release, and has
 |---|---|
 | **ViceLiving.zip** | The mod, its data, every photo the apps show, `Install.cmd` and `Uninstall.cmd`. |
 | **CharacterCreator.zip** | Optional: the Character Creator. |
+| **RoomViewer.zip** | Optional: every home's rooms in 3D, in your browser. Plan a home design or a whole house there, then put it up in the game. |
 | **ViceLiving-ReVIve-loader.zip** | Only for [Project ReVIve](https://github.com/VictoryX-dev/Revive): the loader it needs. |
 | **SHA256SUMS.txt** | The checksums of the files above, to check a download with `Get-FileHash ViceLiving.zip`. |
 
@@ -153,7 +217,7 @@ Everything needed is in this repository. You need Visual Studio's C++ tools (the
 
 Vice Living builds in parts of [Kerosene](https://github.com/ACDevkit/Kerosene) with its developer's permission (MIT License, © ACDevkit and the Kerosene contributors; see `kerosene/LICENSE`). Its phone is a fork of [phone-kit](https://github.com/dazacode/phone-kit) 0.3.0 by dazacode (MIT or Apache-2.0). [Real Garages VI](https://portwatch-vi.xyz/mods/#real-garages-vi) (korpsicle, MIT) showed how to place a delivered boat and where its marina and airfield spots are. Taking money out the game's way uses the removal step that the [viper](https://github.com/viper-community/viper) project's bank-balance-editor found; the code is our own. The ViceHook SDK is MIT, © Ethan Aldrich; its native list comes from the GTA VI NativeDB (CC BY 4.0). The Leonida Account link uses VISE's SDK header (MIT). Full details: [vice-living/README.md#credits](vice-living/README.md#credits).
 
-The Simplified Chinese translation is by [Feng-hua-A](https://github.com/Feng-hua-A).
+The Simplified Chinese translation is by [Feng-hua-A](https://github.com/Feng-hua-A), with more texts and the installer in Chinese by [MrHuangJser](https://github.com/MrHuangJser). [yBRONZ3](https://github.com/yBRONZ3) went over the Portuguese one and added to it.
 
 The photos in ViceLiving.zip are screenshots taken in the game by the mod's own photo studio.
 

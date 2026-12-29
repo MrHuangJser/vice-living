@@ -14,7 +14,7 @@ piece|prop_am_sofa_07a_1s|Dusk Armchair|-1.500|-0.340|0.000|0.0000|0
 piece|prop_am_light_floor_palm_lamp_01a|Mangrove Floor Lamp|0.325|-3.860|0.000|0.0000|0
 piece|mint_table_marble_01a|Oleander Dining Table|-1.400|2.750|0.000|0.0000|0
 piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|-1.400|1.490|0.000|3.1416|0
-piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|-1.400|4.010|0.000|0.0000|0
+piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|-1.220|4.010|0.000|0.0000|0
 piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|-2.660|2.750|0.000|1.5708|0
 piece|prop_am_chair_wood_09b|Dusk Wooden Chair, White|-0.140|2.750|0.000|-1.5708|0
 piece|prop_am_vase_18c|Vase 13, Light Blue (3)|-1.400|2.750|0.750|0.0000|0
@@ -23,7 +23,7 @@ piece|prop_am_vase_18a|Vase 13, Light Blue|-3.750|2.950|0.800|1.5708|0
 piece|prop_am_vase_17a|Vase 12|-3.750|2.700|0.800|1.5708|0
 piece|prop_am_light_table_urn_07a|Sandpiper Urn Table Lamp|-3.745|1.895|0.800|1.5708|0
 piece|mint_painting_low_02c|Quay Painting (3)|-4.000|2.400|1.600|1.5708|0
-piece|prop_am_bed_double_ornate_01c|Coquina Double Ornate Bed, White|-8.460|-3.435|0.000|1.5708|0
+piece|prop_am_bed_double_ornate_01c|Coquina Double Ornate Bed, White|-8.543|-3.379|0.000|1.5708|0
 piece|prop_am_drawers_unit_01a|Plumeria Dresser, Cream and Charcoal|-8.470|-2.200|0.000|1.5708|0
 piece|prop_am_light_table_urn_07a|Sandpiper Urn Table Lamp|-8.205|-2.205|0.600|1.5708|0
 piece|mint_rug_03b|Honeybell Rug, Light Gray|-5.500|-3.000|0.000|1.5708|0

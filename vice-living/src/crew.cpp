@@ -48,6 +48,8 @@ Vector3 g_door{};
 bool g_making = false;
 double g_tick = 0, g_later = 0;
 int g_asked = 0, g_number = 0;   // people of this place seen to so far; which visit this is
+int g_looks = 0;                 // searches for a place to stand that found none, this visit
+double g_lookAt = 0;             // when the next one is due
 std::vector<Vector3> g_spots;
 std::vector<float> g_ways;
 std::vector<std::string> g_hurt; // names of who got hurt, till the day after
@@ -74,7 +76,7 @@ void takeAway(const char* why) {
     for (One& o : g_here) if (game::exists(o.e)) game::deleteEntity(o.e);
     for (Ped& e : g_down) if (game::exists(e)) game::deleteEntity(e);
     g_down.clear(), g_here.clear(), g_spots.clear(), g_ways.clear();
-    g_place = -1, g_asked = 0, ++g_number;
+    g_place = -1, g_asked = 0, g_looks = 0, ++g_number;
 }
 // Where someone can stand by the door: on the ground you're coming over, 1.4 to 3.4 m from it, a wall close behind them and nothing in front.
 void findSpots(const Vector3& door, const Vector3& from) {
@@ -210,7 +212,17 @@ void tick(double now) {
             }
             tend(o, now), ++i;
         }
-        if (g_making || now < g_later || g_spots.empty()) return;
+        if (g_making || now < g_later) return;
+        if (g_spots.empty()) {  // the house wasn't solid yet when you came (0 places after a teleport), or there's no room by that door: once more, by its next one
+            if (now < g_lookAt || g_looks >= 6 || !g_here.empty() || duty.empty()) return;
+            std::vector<Vector3> its;
+            for (const doors::Door& d : doors::around(at, kCome)) if (biz::placeOfDoor(d.at) == g_place) its.push_back(d.at);
+            g_lookAt = now + 4;
+            if (its.empty()) return;
+            g_door = its[size_t(++g_looks) % its.size()];
+            jobs::post("crew", [door = g_door, at, number = g_number, mark = parts::held(g_making)] { if (number == g_number) findSpots(door, at); });
+            return;
+        }
         // the next one who isn't here yet, on a place nobody stands on (somebody you hire while you're there walks in later: not under your eyes)
         for (const staff::Worker& w : duty) {
             if (std::any_of(g_here.begin(), g_here.end(), [&](const One& o) { return o.w.name == w.name; })) continue;
@@ -231,7 +243,7 @@ void tick(double now) {
     for (const doors::Door& d : doors::around(at, kCome)) {
         const int p = biz::placeOfDoor(d.at);
         if (p < 0 || onDuty(p).empty()) continue;
-        g_place = p, g_door = d.at, g_asked = 0, ++g_number;
+        g_place = p, g_door = d.at, g_asked = 0, g_looks = 0, ++g_number, g_lookAt = now + 4;
         jobs::post("crew", [door = d.at, at, number = g_number, mark = parts::held(g_making)] { if (number == g_number) findSpots(door, at); });
         return;
     }
@@ -239,6 +251,11 @@ void tick(double now) {
 std::string lab(const std::string& sub, const std::string& arg) {
     if (sub == "talk") { talk(atoi(arg.c_str())); return "talked"; }
     if (sub == "off") { takeAway("lab"); return "off"; }
+    if (sub == "none") {  // as if the first search had found no place (tests): the next one is due
+        for (One& o : g_here) if (game::exists(o.e)) game::deleteEntity(o.e);
+        g_here.clear(), g_spots.clear(), g_ways.clear(), g_looks = 0, g_lookAt = 0;
+        return "no places";
+    }
     std::string s = g_place < 0 ? std::string("nobody") : util::fmt("%s, %zu places:", biz::placeName(g_place).c_str(), g_spots.size());
     for (const One& o : g_here) {
         const Vector3 c = game::exists(o.e) ? game::coords(o.e) : Vector3{};

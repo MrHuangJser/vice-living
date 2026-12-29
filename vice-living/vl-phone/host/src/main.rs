@@ -134,6 +134,7 @@ struct Host {
     last_hash: u64,
     last_capture: Instant,
     capturing: bool,
+    took: (u32, u32, Duration, Duration), // since the app opened: captures, new pictures among them, their time in all, the longest
     render: Option<(u32, u32)>, // (frames wanted, frames written) in --render mode
     pad: std::collections::VecDeque<String>, // --pad: buttons pressed one by one in --render mode
     next_pad: Instant,
@@ -221,6 +222,7 @@ fn run(a: Args) -> Result<(), String> {
         last_hash: 0,
         last_capture: Instant::now(),
         capturing: false,
+        took: Default::default(),
         render: a.render.as_ref().map(|_| (a.frames, 0)),
         pad: a.pad.into_iter().collect(),
         next_pad: Instant::now() + Duration::from_millis(1500),
@@ -466,6 +468,7 @@ fn open(app: &str) {
             }
         }
     });
+    with_host(|h| h.took = Default::default());
     log(format!("opened {app}"));
 }
 
@@ -480,7 +483,8 @@ fn close() {
                     let _ = view.webview.Navigate(w!("about:blank"));
                 }
             }
-            log("closed");
+            let (n, new, all, longest) = h.took;
+            log(format!("closed ({new} new pictures of {n}, {} ms each, the longest {} ms)", all.as_millis() / u128::from(n.max(1)), longest.as_millis()));
         }
     });
 }
@@ -499,7 +503,8 @@ fn create_view() -> Result<View, String> {
         options.set_additional_browser_arguments(
             "--disable-background-timer-throttling --disable-renderer-backgrounding \
              --disable-backgrounding-occluded-windows --autoplay-policy=no-user-gesture-required"
-                .to_string(),
+                .to_string()
+                + &std::env::var("VL_PHONE_ARGS").map(|x| format!(" {x}")).unwrap_or_default(),
         );
     }
     let options: ICoreWebView2EnvironmentOptions = options.into();
@@ -763,6 +768,8 @@ fn start_capture() {
 fn done_capture(bytes: Option<Vec<u8>>) {
     let next = with_host(|h| {
         h.capturing = false;
+        let took = h.last_capture.elapsed();
+        h.took = (h.took.0 + 1, h.took.1, h.took.2 + took, h.took.3.max(took));
         let bytes = bytes?;
         h.app.as_ref()?;
         let mut hasher = DefaultHasher::new();
@@ -772,6 +779,7 @@ fn done_capture(bytes: Option<Vec<u8>>) {
             return None;
         }
         h.last_hash = hash;
+        h.took.1 += 1;
         h.seq += 1;
         Some((h.frames.clone(), format!("f{}.jpg", h.seq), bytes, h.seq))
     })
