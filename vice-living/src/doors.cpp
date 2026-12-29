@@ -17,11 +17,12 @@
 #include <vector>
 
 namespace homes { bool doorIsYours(const Vector3& p); bool gateIsYours(const Vector3& p); bool ownedNear(const Vector3& p, float r); }
-namespace biz { bool ownedNear(const Vector3& p, float r); int placeOfDoor(const Vector3& p); bool lockedByYou(int i); void setLocked(int i, bool on); std::string placeName(int i); std::string shiftHold(int i); }
+namespace biz { bool ownedNear(const Vector3& p, float r); int placeOfDoor(const Vector3& p); bool lockedByYou(int i); void setLocked(int i, bool on); std::string placeName(int i); std::string shiftHold(int i); Vector3 whereIs(int i); }
 
 namespace doors {
 namespace {
-constexpr uint64_t kTable = 0x7C22880, kObjPool = 0xABBE2E8, kVehPool = 0xABBE8C8, kPedPool = 0xABB6918;  // (vehicle pool: VISE's notes; people: as metaped.cpp has it)
+constexpr uint64_t kTable = 0x7C22880, kObjPool = 0xABBE2E8, kVehPool = 0xABBE8C8, kPedPool = 0xABB6918,  // (vehicle pool: VISE's notes; people: as metaped.cpp has it)
+                   kFixedPool = 0xABBE7C8;  // (v1.25) what's part of the map: walls, and in a house its cabinets, rugs and pictures (found with `doors pools`)
 constexpr uint64_t REQUEST_DOOR_FLAGS = 0x395269F19E3F424Eull, SET_DOOR_OPEN_RATIO = 0xD86113579EC79365ull;
 
 // Straight from memory, and still no crash when it's gone (v1.23: a system call for each of the 7,000 reads of the door list
@@ -75,6 +76,12 @@ std::vector<PoolVeh> poolObjects() { return poolOf(kObjPool); }
 // A part of the same list, for one frame: n places from *next on, which becomes 0 at the end (all of it at once took 7 ms).
 std::vector<PoolVeh> poolObjectsPart(uint32_t n, uint32_t* next) { return poolOf(kObjPool, *next, n, next); }
 std::vector<PoolVeh> poolPeds() { return poolOf(kPedPool); }
+std::vector<PoolVeh> poolFixedPart(uint32_t n, uint32_t* next) {
+    std::vector<PoolVeh> v = poolOf(kFixedPool, *next, n, next);
+    for (PoolVeh& o : v) o.fixed = true;
+    return v;
+}
+std::vector<PoolVeh> poolFixed() { uint32_t from = 0; return poolFixedPart(0, &from); }
 
 // (v1.23) From an object of the pool to the handle scripts use, the game's own way (the function every "closest object" call ends in). The game
 // has a fixed number of handles and stops altogether when they run out: asking for the world's whole object list (ViceHook's worldGetAll and
@@ -101,7 +108,7 @@ Entity handleOf(const PoolVeh& o) {
         if (util::now() - said > 60) said = util::now(), util::log("doors: %u of %u handles in use: none for things no line meets", used, cap);
         return {};
     }
-    const std::vector<PoolVeh> now = poolOf(kObjPool, o.slot, 1, nullptr);  // still the same thing in that place?
+    const std::vector<PoolVeh> now = poolOf(o.fixed ? kFixedPool : kObjPool, o.slot, 1, nullptr);  // still the same thing in that place?
     if (now.size() != 1 || now[0].addr != o.addr || now[0].model != o.model || game::dist(now[0].at, o.at) > 0.1f) return {};
     Entity e;
     if (!callToHandle(base() + kToHandle, o.addr, &e)) { usable = 0; util::log("doors: the game's handle function failed: not used again"); return {}; }
@@ -149,35 +156,56 @@ std::vector<PoolVeh> poolOf(uint64_t at, uint32_t from, uint32_t n, uint32_t* ne
 }
 
 // Every door in the registry (about 1,250; a millisecond). Only loaded ones when loadedOnly.
-std::vector<Door> all(bool loadedOnly) {
-    std::vector<Door> out;
-    if (!getGameBase()) return out;
+// A door's own record: its state, and where its object stands. False: the record isn't that door's any more.
+bool readDoor(Door& d) {
+    uint64_t idAt = 0;
+    if (!rd(d.rec + 0x10, &idAt) || idAt != d.id) return false;
+    d.handle = 0x1FFFF, d.flags = 0, d.obj = 0, d.placed = false;
+    rd(d.rec + 0x2C, &d.handle), rd(d.rec + 0x34, &d.flags);
+    uint16_t r = 0;
+    if (rd(d.rec + 0xEA, &r)) d.ratio = half(r);
+    if (d.handle != 0x1FFFF) d.obj = objectOf(d.handle);
+    uint64_t m = 0;  // the object's transform: a pointer at +0x38, its position at +0x90 (found by scanning, 2026-12-21)
+    float v[3];
+    if (d.obj && rd(d.obj + 0x38, &m) && rd(m + 0x90, &v) && std::isfinite(v[0]) && std::fabs(v[0]) < 20000.f && std::fabs(v[1]) < 20000.f)
+        d.at = game::vec(v[0], v[1], v[2]), d.placed = true;
+    return true;
+}
+// N groups of the registry from *next on, which becomes 0 at the end (or when there is none).
+void readPart(std::vector<Door>& out, bool loadedOnly, uint32_t n, uint32_t* next) {
+    const uint32_t from = *next;
+    *next = 0;
     uint32_t groups = 0;
     uint64_t g = 0;
-    if (!rd(base() + kTable, &groups) || !rd(base() + kTable + 8, &g) || groups == 0 || groups > 4096 || (groups & (groups - 1))) return out;
-    for (uint32_t i = 0; i < groups; ++i) {
+    if (!getGameBase() || !rd(base() + kTable, &groups) || !rd(base() + kTable + 8, &g) || groups == 0 || groups > 4096 || (groups & (groups - 1))) return;
+    const uint32_t to = n < groups - std::min(from, groups) ? from + n : groups;
+    for (uint32_t i = from; i < to; ++i) {
         uint8_t ctrl[16];
         const uint64_t grp = g + uint64_t(i) * 0x110;
-        if (!rd(grp, &ctrl)) return out;
+        if (!rd(grp, &ctrl)) return;
         for (int s = 0; s < 16; ++s) {
             if (ctrl[s] & 0x80) continue;
             Door d;
-            if (!rd(grp + 16 + uint64_t(s) * 16, &d.id) || !rd(grp + 24 + uint64_t(s) * 16, &d.rec)) continue;
-            uint64_t idAt = 0;
-            if (!rd(d.rec + 0x10, &idAt) || idAt != d.id) continue;
-            rd(d.rec + 0x2C, &d.handle), rd(d.rec + 0x34, &d.flags);
-            uint16_t r = 0;
-            if (rd(d.rec + 0xEA, &r)) d.ratio = half(r);
-            if (d.handle != 0x1FFFF) d.obj = objectOf(d.handle);
-            uint64_t m = 0;  // the object's transform: a pointer at +0x38, its position at +0x90 (found by scanning, 2026-12-21)
-            float v[3];
-            if (d.obj && rd(d.obj + 0x38, &m) && rd(m + 0x90, &v) && std::isfinite(v[0]) && std::fabs(v[0]) < 20000.f && std::fabs(v[1]) < 20000.f)
-                d.at = game::vec(v[0], v[1], v[2]), d.placed = true;
+            if (!rd(grp + 16 + uint64_t(s) * 16, &d.id) || !rd(grp + 24 + uint64_t(s) * 16, &d.rec) || !readDoor(d)) continue;
             if (loadedOnly && !d.obj) continue;
             out.push_back(d);
         }
     }
+    if (to < groups) *next = to;
+}
+std::vector<Door> all(bool loadedOnly) {
+    std::vector<Door> out;
+    uint32_t next = 0;
+    readPart(out, loadedOnly, 1u << 20, &next);
     return out;
+}
+// (v1.25) The loaded doors, as read a moment ago. The whole list took 7 ms in one frame, more than once a second near your homes and
+// businesses: tick() reads it in parts now, and this one all at once only when that's too long ago.
+std::vector<Door> g_loaded;
+double g_loadedAt = -1e9;
+const std::vector<Door>& loaded() {
+    if (util::now() - g_loadedAt > 2.5) g_loaded = all(true), g_loadedAt = util::now();
+    return g_loaded;
 }
 
 void request(uint64_t id, bool locked) { vh::invoke<void>(REQUEST_DOOR_FLAGS, id, TRUE, 1, locked ? 1 : 0, 0); }
@@ -188,8 +216,8 @@ bool lockable(const Door& d) { return (d.flags & 0x01000000u) && d.flags != 0x01
 // Loaded doors within r m of p, nearest first.
 std::vector<Door> around(const Vector3& p, float r) {
     std::vector<Door> v;
-    for (const Door& d : all(true))
-        if (d.placed && game::dist(d.at, p) < r) v.push_back(d);
+    for (Door d : loaded())
+        if (d.placed && game::dist(d.at, p) < r + 3.f && readDoor(d) && d.placed && game::dist(d.at, p) < r) v.push_back(d);  // (its state as it is now)
     std::sort(v.begin(), v.end(), [&](const Door& a, const Door& b) { return game::dist(a.at, p) < game::dist(b.at, p); });
     return v;
 }
@@ -259,13 +287,23 @@ void driveUp(double now) {
 void tick(double now) {
     if (!getGameBase() || !game::exists(game::me())) return;
     driveUp(now);
-    if (now < g_next) return;
-    g_next = now + 0.75;
+    static uint32_t part = 0;
+    static std::vector<Door> reading;
+    static bool mineNear = false;
+    if (part == 0) {
+        if (now < g_next) return;
+        g_next = now + 0.75;
+        // the door list is read only near a home or business of yours (or to put back doors we changed)
+        const Vector3 me = game::coords(game::me());
+        mineNear = homes::ownedNear(me, 80.f) || biz::ownedNear(me, 70.f);
+        if (!mineNear && g_changed.empty()) return;
+        reading.clear();
+    }
+    readPart(reading, true, 64, &part);
+    if (part) return;
+    g_loaded.swap(reading), g_loadedAt = now;
     const Vector3 me = game::coords(game::me());
     std::map<uint64_t, bool> seen;
-    // the door list is read only near a home or business of yours (or to put back doors we changed)
-    const bool mineNear = homes::ownedNear(me, 80.f) || biz::ownedNear(me, 70.f);
-    if (!mineNear && g_changed.empty()) return;
     if (mineNear)
     for (const Door& d : around(me, 60.f)) {
         if (isGate(d) && !g_gates.count(d.id) && homes::gateIsYours(d.at) && forCars(modelOf(d))) g_gates[d.id] = {d.id, d.at};
@@ -318,7 +356,19 @@ bool bizDoorSpot(const Vector3& me, Vector3* at, std::string* label, std::string
         *hold = biz::shiftHold(p);
         return true;
     }
-    return false;
+    // (v1.25, #37) A place without a door the game can open (a front that's only painted on: Ricardo's Tires): its shift starts in front of it.
+    const int p = biz::placeOfDoor(me);
+    if (p < 0 || homes::doorIsYours(me)) return false;
+    const Vector3 there = biz::whereIs(p);
+    const float dx = there.x - me.x, dy = there.y - me.y, n = std::hypot(dx, dy);
+    if (n > 18.f) return false;
+    for (const Door& d : around(me, 45.f))
+        if ((lockable(d) || g_changed.count(d.id)) && !isGate(d) && biz::placeOfDoor(d.at) == p) return false;
+    *hold = biz::shiftHold(p);
+    if (hold->empty()) return false;
+    *at = n > 1.5f ? game::vec(me.x + dx / n * 1.2f, me.y + dy / n * 1.2f, me.z) : me;  // towards the place: look its way
+    *place = p, *label = biz::placeName(p), tap->clear();
+    return true;
 }
 void toggleBiz(int place) {
     const bool on = !biz::lockedByYou(place);
@@ -338,6 +388,37 @@ std::string lab(const std::string& sub, const std::string& arg) {
             o += util::fmt("%016llX f %08X r %.2f obj %llX; ", (unsigned long long)d.id, d.flags, d.ratio, (unsigned long long)d.obj);
         }
         return o;
+    }
+    if (sub == "pools") {  // pools FROM TO (hex, from the game's start): the game's lists there, and how many things of each are within 12 m of you (tests)
+        uint64_t from = 0xABB0000, to = 0xABC8000;
+        unsigned long long want = 0;  // a third number: only things of that model, wherever they are
+        sscanf(arg.c_str(), "%llx %llx %llx", (unsigned long long*)&from, (unsigned long long*)&to, &want);
+        const Vector3 me = game::coords(game::me());
+        std::vector<uint64_t> seen;
+        for (uint64_t at = from; at < to; at += 8) {
+            uint64_t pool = 0, items = 0, flagsPtr = 0;
+            uint32_t size = 0, cap = 0, mask = 0;
+            if (!rd(base() + at, &pool) || pool < 0x10000 || !rd(pool, &items) || items < 0x10000 || !rd(pool + 8, &size) || !rd(pool + 12, &cap) || !rd(pool + 40, &flagsPtr) || !rd(pool + 48, &mask)) continue;
+            if (cap < 16 || cap > 400000 || size < 0x40 || size > 0x4000 || !mask || std::count(seen.begin(), seen.end(), pool)) continue;
+            seen.push_back(pool);
+            int live = 0, here = 0;
+            std::string some;
+            for (uint32_t i = 0; i < cap; ++i) {
+                uint32_t f = 0;
+                if (!quick(flagsPtr + uint64_t(i) * 4, &f, 4)) break;
+                if ((~f & mask) != 0) continue;
+                ++live;
+                uint64_t head[4] = {}, key = 0;
+                float xyz[3];
+                if (!quick(items + uint64_t(i) * size + 0x20, head, sizeof head) || !head[0] || !head[3] || !quick(head[0] + 0x60, &key, 8)) continue;
+                if (want) { if (key == want) ++here, some += util::fmt(" place %u flags %X", i, f), quick(head[3] + 0x90, xyz, sizeof xyz) ? some += util::fmt(" at %.1f %.1f %.1f", xyz[0], xyz[1], xyz[2]) : some; continue; }
+                if (!quick(head[3] + 0x90, xyz, sizeof xyz)) continue;
+                if (game::dist(me, game::vec(xyz[0], xyz[1], xyz[2])) > 12.f) continue;
+                if (++here <= 40) some += util::fmt(" %016llX", (unsigned long long)key);
+            }
+            if (live) util::log("doors: list at %llX: things of %u bytes, %d of %u in use, %d here:%s", (unsigned long long)at, size, live, cap, here, some.c_str());
+        }
+        return util::fmt("%zu lists", seen.size());
     }
     if (sub == "near") {  // near [R]: loaded doors within R m (30), nearest first
         const float r = arg.empty() ? 30.f : float(atof(arg.c_str()));

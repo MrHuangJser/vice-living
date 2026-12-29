@@ -8,7 +8,7 @@
 
 #include <cmath>
 
-namespace homes { bool anyHome(); bool seated(); }
+namespace homes { bool anyHome(); bool seated(); bool watching(); }
 namespace bank { void tell(const std::string& from, const std::string& plain, const std::string& text, bool first); }
 
 namespace needs {
@@ -86,7 +86,7 @@ void countTime(const std::string& who, Lead& l) {
     if (gone >= kSkip) return;
     const double h = gone / 60.0;
     const bool rest = homes::seated();
-    for (int i = 0; i < kNeeds; ++i) change(l, i, i == Fun && rest ? 20 * h : -100.0 / kInfo[i].hours * h);  // feet up
+    for (int i = 0; i < kNeeds; ++i) change(l, i, i == Fun && rest ? (homes::watching() ? 45 : 20) * h : -100.0 / kInfo[i].hours * h);  // feet up
 }
 double mean(const Lead& l) {
     double s = 0;

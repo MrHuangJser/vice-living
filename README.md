@@ -1,8 +1,8 @@
 # Vice Living
 
-**Live in Vice City.** Buy homes, furniture, garages, businesses, cars, boats, aircraft, clothes and pets from the game's own phone, then live in them: rearrange your home Sims-style or furnish it with one press, have Jason or Lucia move in, park in your own garage, hire staff for your own shop.
+**Live in Vice City.** Buy homes, furniture, garages, businesses, cars, boats, aircraft, clothes and pets from the game's own phone, then live in them: rearrange your home Sims-style or furnish it with one press, have Jason or Lucia move in, park in your own garage, hire staff for your own shop. Play it as a career from $500 up, or take over the game's gang hideouts.
 
-**New in 1.24: a career and an underworld.** Start with $500 and a motel room and take the city in eight chapters, against a rival who wants what you have. Or take over the game's own gang hideouts, steal cars to order and sell protection.
+**New in 1.25: a livelier home, and nights outside.** Buy a home empty and fill it your way, like in The Sims. TVs and arcade machines turn on, any piece of furniture can be made larger or smaller, and players can share how they furnished their homes. Take a tent into the wild, or sleep on your own boat.
 
 In English, Português (Brasil), Español (Latinoamérica), Deutsch, Français, Türkçe and 简体中文.
 
@@ -31,6 +31,8 @@ A mod for GTA VI on PC. Optional extra in the same release: the **Character Crea
   <img src="docs/img/homes.jpg" width="98%" alt="The six ready-made homes: Beach House, Neon Nights, Coral Cove, After Hours, Palm House and Arcade Den">
 </p>
 <p align="center">
+  <img src="docs/img/camp.jpg" width="49%" alt="A camp on the beach at dusk: tent, fire, two chairs and a cooler">
+  <img src="docs/img/tv.jpg" width="49%" alt="Basketball on the TV in the living room, in the evening">
   <img src="docs/img/together.jpg" width="49%" alt="Jason comes home; Lucia is on the sofa with her phone">
   <img src="docs/img/motel.jpg" width="49%" alt="Jason walks into his motel room">
   <img src="docs/img/fitting-room.gif" width="49%" alt="Trying on hoodies in the fitting room">
@@ -73,7 +75,7 @@ You don't need phone-kit or Kerosene: what Vice Living uses from them is built i
 | **Real Estate** | Buy homes outright or as cheaper fixer-uppers, look inside first, pay at once or with a loan, rent them out, sell them again. Go home with one press, have Jason or Lucia move in, throw a party. Also 140 garages, eight motel rooms, and a motorhome you can live in. |
 | **Cars** | Buy any car, bike, boat, helicopter or plane, delivered near you. Bring your vehicles to you, go to them, sell them, claim insurance. Change them in the **Mod Shop** and the **Workshop**, or buy a worn **project car**, fix it and sell it for more. |
 | **Furniture** | Over 4,100 pieces in 20 departments. **See It in the Room** sets one down in front of you before you pay. |
-| **Rearrange House** | A free camera over your home, as in The Sims: buy, move, turn, recolor or store anything, the house's own furniture too. Tidy away the mess a home comes with, pick one of six **ready-made homes**, or save your own design to share. |
+| **Rearrange House** | A free camera over your home, as in The Sims: buy, move, turn, recolor, resize or store anything, the house's own furniture too. Tidy away the mess a home comes with, pick one of six **ready-made homes**, save your own design, or get one from **Homes from Players**. |
 | **Businesses** | Shops, bars, clubs, motels and more that pay you every in-game day. Hire staff, upgrade them, do restock runs, set their prices, and watch their stock and their star rating. |
 | **Boutique** | Every piece of clothing the stores sell, about 2,800 more that the people of Leonida wear and no store has (**Street Style**), and **Originals** made for the mod. **Salon & Tattoos** has over 1,300 hairstyles, colors, nails and tattoos. **Outfits** has 101 complete looks, and **Get the Look** finds what the people around you wear. **Try It On** before you buy, or [make your own](vice-living/MAKE-YOUR-OWN-CLOTHES.md). |
 | **Pets** | 56 animals, many with a choice of coats, to keep at home or take with you. The big dogs fight on your side. |
@@ -88,6 +90,9 @@ You don't need phone-kit or Kerosene: what Vice Living uses from them is built i
 - **Life at home:** a drink or a snack from the fridge, a meal at the stove, a coffee, a shower or a bath, a workout, a look in the mirror. You see them do it, with the game's own animations. They fill up four needs (food, sleep, hygiene, fun). Nothing bad happens when one runs low, and one button in Real Estate turns needs off.
 - **Living together:** the one you aren't playing sleeps, makes a drink and watches TV on the sofa in the home you share, sits down next to you, gives you a hug, and comes along when you ask.
 - **Lamps:** E switches one off or on, and holding E changes the color of its light.
+- **TVs and arcade machines:** E turns one on or off, and holding E changes the channel or the game. On the sofa you use the remote.
+- **Camping:** buy the gear in Real Estate, then set up a tent, a fire, chairs and a cooler on open ground. Sleep there, cook on the fire and sit by it.
+- **Your own boat:** one that's big enough has a place to sleep.
 - **A motel room:** press **E** at its door for a night, hold it for a week.
 - **In the clothes stores:** look at the till and press **E** to browse the racks: the fitting room opens with what that store sells.
 - **Your garage and your gates:** they open as you drive up. Drive in and press E to park; on foot, E takes a car out.

@@ -1,0 +1,40 @@
+name: Share a home
+description: Put a home you furnished on the "Homes from Players" page
+title: "Home: "
+labels: [shared home]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        In Rearrange House, open Home Designs and press "Save This Home's Design". The file is in `ViceLiving\designs` in the mod's folder.
+  - type: input
+    id: name
+    attributes:
+      label: What is it called?
+      description: Up to 40 letters. This is the name other players see.
+    validations: { required: true }
+  - type: input
+    id: by
+    attributes:
+      label: By
+      description: The name to show under it. Leave it empty to be left out.
+    validations: { required: false }
+  - type: textarea
+    id: file
+    attributes:
+      label: The design file
+      description: Drag the .txt file in here.
+    validations: { required: true }
+  - type: textarea
+    id: picture
+    attributes:
+      label: One picture of it
+      description: A screenshot of the room, without your character or the game's menus if you can. It gets cropped to 16:10.
+    validations: { required: true }
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: Sharing it
+      options:
+        - label: I made this home, and everybody may use it in their game.
+          required: true

@@ -21,6 +21,7 @@
 #![windows_subsystem = "windows"]
 
 mod capture;
+mod own_size;
 
 use std::cell::RefCell;
 use std::collections::{hash_map::DefaultHasher, HashMap};
@@ -657,13 +658,57 @@ fn from_page(v: Value) {
 
 const FILE_READ_MAX: u64 = 8 << 20;
 const FILE_WRITE_MAX: usize = 64 << 10;
+const DESIGN_MAX: usize = 128 << 10;
 
 /// file.read(name) and file.append(name, text), for the files in FILES only. Answered here; the game is not involved.
+/// A home design another player shared (1.25), from the page: plain text in the design format and nothing else, put into the
+/// player's own designs under a name that isn't taken. Vice Living reads it like any design from somebody else.
+fn design_name(raw: &str) -> String {
+    let s: String = raw.chars().filter(|c| c.is_alphanumeric() || " _-()'&".contains(*c)).take(60).collect();
+    s.trim().to_string()
+}
+fn design_ok(text: &str) -> bool {
+    text.len() <= DESIGN_MAX
+        && text.lines().count() <= 900
+        && text.lines().all(|l| {
+            let l = l.trim();
+            l.is_empty()
+                || l.starts_with('#')
+                || ["piece|", "house|", "moved|"].iter().any(|k| l.starts_with(k))
+                || ["name", "plan", "clear"].iter().any(|k| l.strip_prefix(k).is_some_and(|r| r.trim_start().starts_with('=')))
+        })
+        && text.lines().any(|l| l.trim().starts_with("plan"))
+}
+fn save_design(raw: &str, text: &str) -> Result<String, String> {
+    let name = design_name(raw);
+    if name.is_empty() || !design_ok(text) {
+        return Err("that isn't a home design".into());
+    }
+    let folder = with_host(|h| h.phone.parent().map(|p| p.join("designs"))).flatten().ok_or("not ready")?;
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    for n in 1..100 {
+        let file = if n == 1 { name.clone() } else { format!("{name} {n}") };
+        let path = folder.join(format!("{file}.txt"));
+        match std::fs::read(&path) {
+            Ok(there) if there == text.as_bytes() => return Ok(file), // the same one, got before
+            Ok(_) => continue,
+            Err(_) => return std::fs::write(&path, text.as_bytes()).map(|_| file).map_err(|e| e.to_string()),
+        }
+    }
+    Err("too many of that name".into())
+}
+
 fn file_call(v: &Value) -> Value {
     let id = v["id"].clone();
     let reply = |ok: bool, val: Value| json!({"t": "reply", "id": id, "ok": ok, "v": val});
     let op = v["fn"].as_str().unwrap_or("").trim_start_matches("file.");
     let name = v["args"][0].as_str().unwrap_or("");
+    if op == "design" {
+        return match save_design(name, v["args"][1].as_str().unwrap_or("")) {
+            Ok(file) => reply(true, json!(file)),
+            Err(e) => reply(false, json!(e)),
+        };
+    }
     let Some(&(_, file, can_append)) = FILES.iter().find(|f| f.0 == name) else {
         return reply(false, json!(format!("no file {name}")));
     };
@@ -732,6 +777,10 @@ fn done_capture(bytes: Option<Vec<u8>>) {
     })
     .flatten();
     let Some((dir, name, bytes, seq)) = next else { return };
+    let for_the_game = with_host(|h| h.render.is_none()).unwrap_or(true);
+    // (Counted on from another number in every run: a helper that was started again must not begin with the same sizes.)
+    let own = if for_the_game { own_size::give(&bytes, u64::from(std::process::id()) * 7 + seq) } else { None };
+    let (bytes, w, h) = own.unwrap_or((bytes, W, H));
     if let Err(e) = write_atomic(&dir, &name, &bytes) {
         log(format!("cannot write a frame: {e}"));
         with_host(|h| h.last_hash = 0); // or the same picture would never be tried again
@@ -740,7 +789,7 @@ fn done_capture(bytes: Option<Vec<u8>>) {
     if seq > FRAMES_KEPT {
         let _ = std::fs::remove_file(dir.join(format!("f{}.jpg", seq - FRAMES_KEPT)));
     }
-    send(json!({"t": "frame", "path": format!("vice_living/frames/{name}"), "seq": seq, "bytes": bytes.len()}));
+    send(json!({"t": "frame", "path": format!("vice_living/frames/{name}"), "seq": seq, "bytes": bytes.len(), "w": w, "h": h}));
     let finished = with_host(|h| {
         if let Some((want, got)) = &mut h.render {
             *got += 1;

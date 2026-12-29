@@ -1065,6 +1065,7 @@ std::string lab(const std::string& sub, const std::string& arg) {
         for (const Vehicle& o : game::nearbyVehicles(r, 60)) {
             if (!game::exists(o) || indexOf(o) >= 0 || game::spawnedByKerosene(o) || ENTITY::IS_ENTITY_DEAD(o) || vehicles::kindOf(game::modelOf(o)) != 0) continue;
             if (const models::Model* m = models::find(models::VEHICLES, game::modelOf(o)); m && m->category == "Trailers") continue;
+            if (modelName(game::modelOf(o)).find("Trailer") != std::string::npos) continue;  // (a boat trailer has no wheel to sit at)
             const float d = game::dist(game::coords(o), me);
             if (d < bd) bd = d, best = o;
         }
@@ -1774,6 +1775,19 @@ std::string phoneAct(const std::string& act, const std::string& id) {
 uint64_t rvKey() {
     static const uint64_t key = util::modelKey("journey");
     return key;
+}
+// (v1.25) Your own boat that you stand on (not at its wheel), lying still: there's a bed on board, or at least a deck.
+bool boatUnderYou(Entity* e, std::string* name) {
+    const Ped me = game::me();
+    if (!g_loaded || PED::IS_PED_IN_ANY_VEHICLE(me, FALSE, FALSE, FALSE)) return false;
+    const Vector3 at = game::coords(me);
+    for (Car& c : g_cars) {
+        if (c.wrecked || !c.in.empty() || !game::exists(c.v) || game::dist(at, game::coords(c.v)) > 25.f) continue;
+        if (kindOf(c) != 1 || ENTITY::GET_ENTITY_SPEED(c.v) > 1.5f || !PED::IS_PED_ON_SPECIFIC_VEHICLE(me, c.v)) continue;
+        *e = c.v, *name = c.name;
+        return true;
+    }
+    return false;
 }
 bool rvCar(RvCar* out) {
     if (!g_loaded) load();

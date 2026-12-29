@@ -66,7 +66,7 @@ if ($asks -and -not $Uninstall -and -not $NoUpdateCheck -and $version -ne 'dev')
 }
 
 # ---- the game folder: the one with the game program in it (or VISE, or a mods folder with ViceHook) ----
-$programs = 'vodka.exe', 'larp.exe', 'tequila.exe', 'clancy.exe', 'yotikz.exe', 'victory-suspect.exe', 'darner.exe', 'victory-amd.exe'
+$programs = 'vodka.exe', 'larp.exe', 'tequila.exe', 'clancy.exe', 'yotikz.exe', 'victory-suspect.exe', 'darner.exe', 'victory-amd.exe', 'vodka-continued.exe'
 function Test-Runner($d) {
     if (-not $d -or -not (Test-Path -LiteralPath $d -PathType Container) -or $d.TrimEnd('\') -eq $here.TrimEnd('\')) { return $false }
     foreach ($f in $programs + 'vise_core.dll') { if (Test-Path -LiteralPath (Join-Path $d $f)) { return $true } }
@@ -148,6 +148,13 @@ if (-not (Test-Runner $Runner)) {  # one folder too high: the only folder in it 
 function Test-Hook($d) { [bool](Get-ChildItem -LiteralPath (Join-Path $d 'mods') -Filter 'ViceHook*.dll' -EA SilentlyContinue) }
 function Test-Program($d) { [bool]($programs + 'vise_core.dll' | Where-Object { Test-Path -LiteralPath (Join-Path $d $_) }) }
 if (-not (Test-Program $Runner) -and (Test-Program (Join-Path $Runner 'bin'))) { $Runner = Join-Path $Runner.TrimEnd('\') 'bin' }
+# Tequila and Darner have two engines (issue #33): with the native one the game runs from native\, and only the mods in there are loaded.
+$nativeOf = ''; $nativeDir = Join-Path $Runner 'native'
+foreach ($n in @('Tequila', 'tequila'), @('Darner', 'darner')) {
+    if ((Test-Path -LiteralPath (Join-Path $Runner "$($n[1]).exe")) -and (Test-Path -LiteralPath (Join-Path $nativeDir "$($n[1])_native.dll"))) { $nativeOf = $n[0] }
+}
+$viseInNative = $nativeOf -and (Test-Path -LiteralPath (Join-Path $nativeDir 'vise_core.dll'))
+if ($viseInNative -and -not (Test-Path -LiteralPath (Join-Path $Runner 'vise_core.dll'))) { $Runner = $nativeDir; $nativeOf = ''; Say "VISE is in $Runner, so Vice Living goes there too." 'Cyan' }
 $top = $Runner
 if ((Split-Path $Runner -Leaf) -eq 'bin' -and -not (Test-Path -LiteralPath (Join-Path $Runner 'mods')) -and (Test-Path -LiteralPath (Join-Path (Split-Path $Runner -Parent) 'mods'))) { $top = Split-Path $Runner -Parent }
 # Where the mod goes (2026-12-18): ViceHook in mods\ loads the .asi files beside it (VODKA's native mods). With no ViceHook
@@ -176,10 +183,10 @@ if ($Into -eq 'mods' -and -not $hookInMods) {
 $testedVodka = @{ '185f9c0a669d08fd' = '0.7.7'; 'f48d913f99a127c7' = '0.8.1' }   # vodka.exe carries no version, so its fingerprint
 $testedLmb = '0.8.1', '0.9.1'   # larp-more-better: homes, phone apps, money and menus tried in the game, not the whole test
 # The runners that came after VODKA (its last version is from 24 Dec 2026): played with by us, fingerprint = version.
-$runnerNames = @{ 'tequila.exe' = 'Tequila'; 'clancy.exe' = 'Clancy'; 'yotikz.exe' = 'Yotikz'; 'victory-suspect.exe' = 'Suspect'; 'darner.exe' = 'Darner'; 'victory-amd.exe' = 'VIctory-Bogdy' }
+$runnerNames = @{ 'tequila.exe' = 'Tequila'; 'clancy.exe' = 'Clancy'; 'yotikz.exe' = 'Yotikz'; 'victory-suspect.exe' = 'Suspect'; 'darner.exe' = 'Darner'; 'victory-amd.exe' = 'VIctory-Bogdy'; 'vodka-continued.exe' = 'VODKA Continued' }
 $testedOther = @{ '14bb0a596745887d' = '0.7.1' }
-$testedList = 'Tequila 0.7.1'
-$testedVise = '0.6.0', '0.8.0', '0.9.5', '0.9.8', '0.9.9', '0.9.10', '1.0.1', '1.1.0'
+$testedList = 'Tequila 0.7.1 (classic and native)'
+$testedVise = '0.6.0', '0.8.0', '0.9.5', '0.9.8', '0.9.9', '0.9.10', '1.0.1', '1.1.0', '1.2.0', '1.2.1'
 $notes = @(); $runnerIs = ''; $viseIs = ''
 $exe = $programs | ForEach-Object { Join-Path $Runner $_ } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if ($exe) {
@@ -206,6 +213,10 @@ if ($lmb09) {
     }
     $vNow = try { [version](([string](Get-Content -LiteralPath (Join-Path $Runner 'vise-bundle.json') -Raw -EA Stop | ConvertFrom-Json).version) -replace '[^0-9.].*$', '') } catch { $null }
     if (-not $vNow -or $vNow -lt [version]'1.1.0') { $notes += "On larp-more-better 0.9, VISE 1.0.1 and older can't show any mod's phone apps, so you won't see Vice Living's either. Get VISE 1.1.0 or newer: with that one they're there." }
+}
+if ($nativeOf) {
+    $notes += "$nativeOf keeps two sets of mods: this folder's for its classic engine, and those in native\ for its native one. If you play with the native engine, " +
+        $(if ($viseInNative) { "drop the native folder onto Install.cmd too." } else { "drop the native folder onto VISE's Install-VISE.cmd first and then onto this Install.cmd." })
 }
 $cfgFile = @((Join-Path $Runner 'launcher-config.json'), $(if ($env:APPDATA) { Join-Path $env:APPDATA 'app.skuza.vodka\launcher-config.json' })) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
 if ($cfgFile -and (Test-Path -LiteralPath (Join-Path $Runner 'vodka-launcher.exe'))) {

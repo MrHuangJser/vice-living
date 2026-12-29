@@ -2,6 +2,31 @@
 
 Each version's zips are on the [Releases](../../releases) page. Updating keeps your homes, furniture, cars and garages: they live in files the release doesn't have.
 
+## v1.25: a livelier home, and nights outside
+
+Buy a home without its furniture and fill it your way, turn the TV on, make any piece the size you want, and spend a night outside.
+
+### New
+
+- **Buy a home empty, like in The Sims.** Choose "Furniture: None" before you buy: the home costs 10% less and the last owner takes everything along, from the sofa to the pictures on the walls. Kitchen, bathroom, doors and lamps on the ceiling stay. A home you already own can be cleared out too: **Empty This Home** under Home Designs, in Rearrange House. "How it was before" undoes that, and the old furniture of a home you bought empty can be bought back.
+- **TVs and arcade machines turn on.** E switches one on or off, holding E changes the channel or the game: sports, commercials, a video game, static. Every TV in the Furniture app and most of the ones already standing in your homes. On the sofa you use the remote. Watching something is more fun than staring at a dark screen.
+- **Furniture in any size.** In Rearrange House, pick a piece up and press D-pad up or down (Up / Down): from half to twice its size. What stands on it stays on it, you can still sit and sleep on it, and a TV's picture grows along.
+- **Homes from Players.** Furnish a home, save its design and share it with a picture. The new page under Home Designs in Rearrange House shows what others made for a home like yours, and one press puts that furniture into it. What you had goes into storage. The page starts out empty, so the first homes can be yours: [how to share one](https://github.com/pictoe/vice-living/tree/main/shared-homes).
+- **Camping.** Buy the gear once ($450), then set up a tent, a fire, two chairs, a cooler and a lantern on any open ground. Sleep in the tent, light the fire and cook on it, sit down by it. The camp stays where you put it, with a marker on the map.
+- **Sleep on your own boat**, if there's room to lie down on it.
+- **Delivery shifts from the phone** ([#37](https://github.com/pictoe/vice-living/issues/37)). Every business has a "Work a Delivery Shift" button now, so the ones without a door you can use have shifts as well.
+- **Portuguese and Chinese, much more complete.** Brazilian Portuguese by yBRONZ3 ([#35](https://github.com/pictoe/vice-living/pull/35)), Simplified Chinese by MrHuangJser ([#38](https://github.com/pictoe/vice-living/pull/38)), with fonts that show every character.
+
+### Fixed
+
+- **Flickering or swapped pictures in the phone apps** on the native engine some runners have now, such as Tequila's and Darner's ([#33](https://github.com/pictoe/vice-living/issues/33)). Every picture stays where it belongs. We played it on Tequila's.
+- **No business income after a few days** ([#37](https://github.com/pictoe/vice-living/issues/37)). If the game kept a loading screen open in the background, payday never came. It comes every midnight now, also when you sleep past it.
+- **Hanging lamps, wall TVs and pictures** came back up to 30 cm higher after a restart than you had hung them. They stay where you put them now, and the ones that crept up go back by themselves. Only one that you hung lower to make up for it has to be hung again.
+- **Some tables and cushions sank into the floor** when you put them down by hand, and stood right only after a restart. They stand right at once now, and so do the ones you already have.
+- **A lamp or vase taken off a table** floated a table's height above the next place you put it. It stands on it now.
+- **Chairs away from home stay out of your way** ([#34](https://github.com/pictoe/vice-living/issues/34)). You hold E to sit down there now, so a quick press is free for picking things up. Nothing is offered with a weapon in your hand or in a gang's hideout, and **Sit Down Away From Home** in Real Estate turns it off altogether.
+- **Sitting at a table.** On a chair pushed up to a table you stood in the middle of the chair instead of sitting. You sit properly now, Jason and Lucia both.
+
 ## v1.24: a career and an underworld
 
 Two new apps on the phone. **Career** turns everything the mod has into a story, from a bag and $500 to the whole city. **Underworld** makes money the other way, with the gang hideouts, gangs and street cars the game already has.

@@ -610,6 +610,15 @@ std::string mapMarks() {
     return s;
 }
 namespace { std::string g_takeAt; }
+bool theirGround(const Vector3& at) {
+    load();
+    for (const Hideout& h : g_all) {
+        if (flat(h.at, at) > 160.f || std::fabs(h.at.z - at.z) > 40.f || runs(h)) continue;
+        if (flat(h.at, at) < 45.f) return true;
+        for (const Stand& s : h.spots) if (flat(s.at, at) < 25.f) return true;
+    }
+    return false;
+}
 bool isThem(const Entity& e) { return ofUs(e) || (g_buyer.a == e.a && g_buyer.b == e.b && e.valid()); }
 bool spot(const Vector3& me, Vector3* at, std::string* label, std::string* tap) {
     g_takeAt.clear();
@@ -801,19 +810,20 @@ std::string lab(const std::string& sub, const std::string& arg) {
     if (sub == "stock") { const auto f = util::split(arg, ' '); if (f.size() < 2 || !find(f[0])) return "stock HIDEOUT N"; g_ini.set("stock." + f[0], f[1]), save(), phone::touch(); return "has it"; }
     if (sub == "shop") { if (biz::indexOf(arg) < 0) return "no such place"; g_ini.seti("shop." + arg, 1), save(), phone::touch(); return "pays you"; }
     if (sub == "night") { std::vector<std::string> n; midnight(&n); std::string s = "midnight"; for (std::string l : n) { std::replace(l.begin(), l.end(), '\n', ' '); s += "; " + l; } return s; }
-    if (sub == "trip") {  // trip X Y Z, or trip ID [N]: to an exact spot, or a hideout's Nth standing place (tests: works after a hot swap too)
+    if (sub == "trip") {  // trip X Y [Z], or trip ID [N]: to an exact spot (without Z: onto the ground there), or a hideout's Nth standing place (tests: works after a hot swap too)
         Vector3 to{};
         const std::vector<std::string> w = util::split(arg, ' ');
-        if (sscanf_s(arg.c_str(), "%f %f %f", &to.x, &to.y, &to.z) != 3) {
+        const int given = sscanf_s(arg.c_str(), "%f %f %f", &to.x, &to.y, &to.z);
+        if (given < 2) {
             const Hideout* h = w.empty() ? nullptr : find(w[0]);
-            if (!h) return "trip X Y Z, or trip HIDEOUT [N]";
+            if (!h) return "trip X Y [Z], or trip HIDEOUT [N]";
             to = h->at;
             if (w.size() > 1 && !h->spots.empty()) to = h->spots[size_t(atoi(w[1].c_str())) % h->spots.size()].at;
         }
         if (teleport::busy()) return "still on the way";
-        return jobs::post("a trip", [to] {
+        return jobs::post("a trip", [to, given] {
             teleport::Request r;
-            r.to = to, r.mode = teleport::Mode::Exact, r.label = "a trip", r.remember = false;
+            r.to = to, r.mode = given == 2 ? teleport::Mode::Ground : teleport::Mode::Exact, r.label = "a trip", r.remember = false;
             const teleport::Result res = teleport::land(r);
             util::log("crime: the trip %s, %d ms", res.ok ? "landed" : "found no ground", res.ms);
         }) ? "going" : "busy";

@@ -22,13 +22,15 @@
 --   stops the game's drawing, not this script: frames kept coming in, and the one the game had drawn last was released
 --   under it. Now pictures are loaded, drawn and released only in ticks where the game moves on, some frames after
 --   their last use, and a screen of ours is freed only once it is off the handset for a while.
+-- * Every page picture has a size of its own (issue #33): the PC engines of Tequila and Darner native know a texture by its
+--   place in memory and its size, and went on showing the old page where the next one had landed.
 -- * It also gives what you own its own section in the map's list (issue #9, v1.19; needs VISE 0.9.8, else nothing changes).
 
 local D = require("ui_kit_draw")
 local N = vise.native
 local phone = vise.gameui.phone
 
-local VERSION = "1.22"
+local VERSION = "1.25"
 local W, H = 690, 1206
 local RT_FORMAT = 28 -- what Palmshift and vise-trailer allocate with
 local FRAME_COUNT = "0x030EFF3E882056A7" -- MISC::GET_FRAME_COUNT: stands still while the game is paused
@@ -154,10 +156,12 @@ local function used(f)
 end
 
 -- Only remembered here, whenever it comes; load_newest() takes the last one.
-local function on_frame(path: string, seq: number)
+local function on_frame(path: string, seq: number, w: any, h: any)
 	if not open_app or seq <= newest_seq then return end
 	newest_seq = seq
-	pending = { path = path, seq = seq, again = 0, wait = 0 }
+	-- Its file can be a little larger than the page (see own_size.rs in the host; issue #33): only the page's part is drawn.
+	local part = if type(w) == "number" and type(h) == "number" and w >= W and h >= H then { 0, 0, W / w, H / h } else nil
+	pending = { path = path, seq = seq, again = 0, wait = 0, part = part }
 end
 
 local function load_newest()
@@ -174,7 +178,7 @@ local function load_newest()
 		return
 	end
 	pending = nil
-	local f = { key = key, name = name, open = open_no, tick = 0, free_at = 0 } -- ui_kit_draw's image() wants the name too
+	local f = { key = key, name = name, part = want.part, open = open_no, tick = 0, free_at = 0 } -- ui_kit_draw's image() wants the name too
 	used(f)
 	table.insert(frames, f)
 end
@@ -247,7 +251,7 @@ local function draw_page()
 	local f = frames[#frames]
 	if f and f.open == open_no then
 		used(f)
-		D.image(f :: any, 0, 0, D.width(), D.height())
+		D.image(f :: any, 0, 0, D.width(), D.height(), nil, f.part)
 	else
 		D.rect(0, 0, D.width(), D.height(), { 1, 1, 1, 1 })
 	end
@@ -447,7 +451,7 @@ vise.events.on(EV_FROM_HOST, function(msg)
 	if type(msg) ~= "table" then return end
 	local t = msg.t
 	if t == "frame" and type(msg.path) == "string" and type(msg.seq) == "number" then
-		on_frame(msg.path, msg.seq)
+		on_frame(msg.path, msg.seq, msg.w, msg.h)
 	elseif t == "apps" and type(msg.list) == "table" then
 		host_ok = true
 		if #msg.list == 0 then say_once("noapps", "Vice Living's phone found no apps: phone\\app\\apps.json is missing from its folder. Copy the whole release in again.") end

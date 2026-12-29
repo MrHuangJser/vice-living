@@ -82,7 +82,7 @@ void mainScript() {
     garage::buildMenu();
     biz::buildMenu();
     phone::buildMenu();
-    util::log("Vice Living ready: homes %d, furniture %d, businesses %d, %s (phone apps: Real Estate, Cars, Furniture, Businesses, Rearrange House, Boutique, Pets)",
+    util::log("Vice Living ready: homes %d, furniture %d, businesses %d, %s (phone apps: Real Estate, Cars, Furniture, Businesses, Rearrange House, Boutique, Pets, Career, Underworld)",
               homes::count(), homes::furnCount(), biz::placeCount(), garages::lab("count", "").c_str());
     for (int k = 0; k < 10; ++k) WAIT(0);  // the game deletes nothing for a script in its very first moment
     parts::clearMade();
