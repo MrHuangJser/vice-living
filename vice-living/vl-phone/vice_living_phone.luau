@@ -22,13 +22,15 @@
 --   stops the game's drawing, not this script: frames kept coming in, and the one the game had drawn last was released
 --   under it. Now pictures are loaded, drawn and released only in ticks where the game moves on, some frames after
 --   their last use, and a screen of ours is freed only once it is off the handset for a while.
+-- * Every page picture has a size of its own (issue #33): the PC engines of Tequila and Darner native know a texture by its
+--   place in memory and its size, and went on showing the old page where the next one had landed.
 -- * It also gives what you own its own section in the map's list (issue #9, v1.19; needs VISE 0.9.8, else nothing changes).
 
 local D = require("ui_kit_draw")
 local N = vise.native
 local phone = vise.gameui.phone
 
-local VERSION = "1.22"
+local VERSION = "1.25"
 local W, H = 690, 1206
 local RT_FORMAT = 28 -- what Palmshift and vise-trailer allocate with
 local FRAME_COUNT = "0x030EFF3E882056A7" -- MISC::GET_FRAME_COUNT: stands still while the game is paused
@@ -154,10 +156,12 @@ local function used(f)
 end
 
 -- Only remembered here, whenever it comes; load_newest() takes the last one.
-local function on_frame(path: string, seq: number)
+local function on_frame(path: string, seq: number, w: any, h: any)
 	if not open_app or seq <= newest_seq then return end
 	newest_seq = seq
-	pending = { path = path, seq = seq, again = 0, wait = 0 }
+	-- Its file can be a little larger than the page (see own_size.rs in the host; issue #33): only the page's part is drawn.
+	local part = if type(w) == "number" and type(h) == "number" and w >= W and h >= H then { 0, 0, W / w, H / h } else nil
+	pending = { path = path, seq = seq, again = 0, wait = 0, part = part }
 end
 
 local function load_newest()
@@ -174,7 +178,7 @@ local function load_newest()
 		return
 	end
 	pending = nil
-	local f = { key = key, name = name, open = open_no, tick = 0, free_at = 0 } -- ui_kit_draw's image() wants the name too
+	local f = { key = key, name = name, part = want.part, open = open_no, tick = 0, free_at = 0 } -- ui_kit_draw's image() wants the name too
 	used(f)
 	table.insert(frames, f)
 end
@@ -247,7 +251,7 @@ local function draw_page()
 	local f = frames[#frames]
 	if f and f.open == open_no then
 		used(f)
-		D.image(f :: any, 0, 0, D.width(), D.height())
+		D.image(f :: any, 0, 0, D.width(), D.height(), nil, f.part)
 	else
 		D.rect(0, 0, D.width(), D.height(), { 1, 1, 1, 1 })
 	end
@@ -340,7 +344,7 @@ local function open(id: string)
 		to_host({ t = "hello" })
 	end
 	if status and status.asi == false then
-		say_once("asi", "ViceLiving.asi 未运行，手机应用无法显示内容或购买物品。" .. status.advice)
+		say_once("asi", "ViceLiving.asi isn't running, so the apps can't show or buy anything. " .. status.advice)
 	end
 	-- Reopened while the last app's screen was still being given back: keep our screen. If the game's own already went
 	-- back on the handset, render() puts ours on again.
@@ -447,16 +451,16 @@ vise.events.on(EV_FROM_HOST, function(msg)
 	if type(msg) ~= "table" then return end
 	local t = msg.t
 	if t == "frame" and type(msg.path) == "string" and type(msg.seq) == "number" then
-		on_frame(msg.path, msg.seq)
+		on_frame(msg.path, msg.seq, msg.w, msg.h)
 	elseif t == "apps" and type(msg.list) == "table" then
 		host_ok = true
-		if #msg.list == 0 then say_once("noapps", "Vice Living 手机未找到任何应用：目录中缺少 phone\\app\\apps.json，请重新复制完整的发布包。") end
+		if #msg.list == 0 then say_once("noapps", "Vice Living's phone found no apps: phone\\app\\apps.json is missing from its folder. Copy the whole release in again.") end
 		register(msg.list)
 	elseif t == "call" then
 		on_call(msg)
 	elseif t == "exit" then
 		if msg.why == "webview2" then
-			say_once("webview2", "手机应用需要 Microsoft Edge WebView2 运行时（Windows 11 已自带）。请从微软官网安装后重启游戏。")
+			say_once("webview2", "The phone apps need Microsoft Edge WebView2 Runtime (it comes with Windows 11). Install it from Microsoft, then restart the game.")
 		elseif msg.why then
 			log("app " .. tostring(msg.app) .. " could not open: " .. tostring(msg.why))
 		end
@@ -467,7 +471,7 @@ vise.events.on(EV_FROM_HOST, function(msg)
 	elseif t == "fatal" then
 		host_ok, host_why = false, tostring(msg.why)
 		close("the phone host can't run")
-		say_once("fatal:" .. host_why, "Vice Living 手机无法启动：" .. host_why)
+		say_once("fatal:" .. host_why, "Vice Living's phone can't start: " .. host_why)
 	elseif t == "gone" then
 		host_ok = false
 		newest_seq = 0 -- a new host counts its frames from 1 again
@@ -657,11 +661,11 @@ local function tick(dt: number)
 		try_tiles()
 	end
 	if status and status.asi == false and now > 60 and not told.asi then
-		say_once("asi", "Vice Living 手机应用已就绪，但 ViceLiving.asi 未运行。" .. status.advice)
+		say_once("asi", "Vice Living's phone apps are here, but ViceLiving.asi isn't running. " .. status.advice)
 	end
 	-- The plugin put a new copy in place: until the next start, the one from before runs (or none).
 	if status and status.asi and status.restart and now > 45 and not told.restart then
-		say_once("restart", "Vice Living 已更新，请重启游戏一次以完成生效。")
+		say_once("restart", "Vice Living was updated. Restart the game once to finish.")
 	end
 	if not N.available() then
 		if open_app then close("game not available") end
@@ -704,7 +708,7 @@ local function tick(dt: number)
 	for id, c in calls do
 		if now - c.at > 5 then
 			calls[id] = nil
-			to_host({ t = "reply", id = id, ok = false, v = "无脚本响应" })
+			to_host({ t = "reply", id = id, ok = false, v = "no script answered" })
 		end
 	end
 	if moved then

@@ -21,11 +21,13 @@ bool ownDoor(const Vector3& me, float r, Door* out);     // the nearest real doo
 void tick(double now);                                // the keys to your homes and businesses
 std::string lab(const std::string& sub, const std::string& arg);
 // Every vehicle in the game's vehicle pool (tests, issue #10): the script's own lists miss some
-struct PoolVeh { uint32_t slot = 0; uint64_t model = 0, addr = 0; Vector3 at{}; };
+struct PoolVeh { uint32_t slot = 0; uint64_t model = 0, addr = 0; Vector3 at{}; bool fixed = false; };  // fixed: part of the map, not an object
 bool peek(uint64_t addr, void* out, size_t n);  // a safe read of the game's memory (tests)
 std::vector<PoolVeh> poolVehicles();
 std::vector<PoolVeh> poolObjectsPart(uint32_t n, uint32_t* next);  // n places of it from *next on (0 again at the end), for a look spread over frames
 std::vector<PoolVeh> poolObjects();  // the same for the object pool (tests, issue #9d: things with no collision too)
+std::vector<PoolVeh> poolFixed();    // the map's own fixed pieces (v1.25)
+std::vector<PoolVeh> poolFixedPart(uint32_t n, uint32_t* next);
 std::vector<PoolVeh> poolPeds();     // everybody, dead ones too
 Entity handleOf(const PoolVeh& o);   // the script handle of an object of that list, for the few things no line meets (none when it's gone or the game is short of handles)
 std::string handleRoom();

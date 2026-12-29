@@ -689,6 +689,21 @@ std::string startShift(int i) {
     util::log("businesses: shift started at %s", p.name.c_str());
     return "Shift started";
 }
+// (v1.25, #37) From the phone, wherever you are: at the place as holding E at its door does, else its marker first and the first order there.
+Vector3 markAt(const Place& p);
+std::string shiftFromPhone(int i) {
+    const Place& p = g_all[size_t(i)];
+    if (g_shift.place == i) { endShift("ended"); return "Shift over"; }
+    const Vector3 me = game::coords(game::me());
+    const float d = std::hypot(p.at.x - me.x, p.at.y - me.y);
+    if (d < 40.f || !owned(p) || !counts(p) || g_shift.place >= 0 || g_run.place >= 0 || PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return startShift(i);
+    g_shift = Shift{};
+    g_shift.place = i, g_shift.stage = 2;
+    shiftBlip(markAt(p));
+    util::log("businesses: shift started at %s from the phone, %.0f m away", p.name.c_str(), d);
+    ui::refresh();
+    return util::fmt("Pick up the first order at %s, %.1f km away. It's marked on the map.", p.name.c_str(), d / 1000.f);
+}
 // Where a place's marker goes: on its ground, or 30 m over yours while its height isn't known (a marker under the ground crashed the game).
 Vector3 markAt(const Place& p) {
     const float z = knownZ(p);
@@ -954,12 +969,21 @@ int buildMenu() {
     return g_main;
 }
 
+// Any fiber: this mod is about to move the game's clock on (a night's sleep, a meal). Those days are no loaded save, whatever a loading screen says.
+std::atomic<double> g_clockByUs{-1e9};
+void clockByUs() { g_clockByUs = util::now(); }
 // UI fiber: payday when the game clock passes midnight (sleeping through it counts); blips for what you own.
 void tick(double now) {
     static double next = 0, nextRun = 0;
     if (now >= nextRun && g_loaded) nextRun = now + 0.5, runTick(now), shiftTick(now);
     static bool wasLoading = false;
-    if (vh::invoke<BOOL>(0x6F9A64F38E2B40A7ull)) wasLoading = true;  // GET_IS_LOADING_SCREEN_ACTIVE
+    static double loadingSince = 0;
+    // GET_IS_LOADING_SCREEN_ACTIVE. (v1.25, #37) One that never ends is no load: a runner that always says yes would mean no payday, ever.
+    if (!vh::invoke<BOOL>(0x6F9A64F38E2B40A7ull)) loadingSince = 0;
+    else {
+        if (loadingSince == 0) loadingSince = now;
+        if (now - loadingSince < 600.0) wasLoading = true;
+    }
     if (now < next) return;
     next = now + 2.0;
     if (!g_loaded) load();
@@ -969,15 +993,29 @@ void tick(double now) {
     // The game's date tells how many midnights have passed (v1.19: a clock set back is no payday, a loaded save neither).
     static int lastDate = -1;
     const int date = economy::dateNumber();
-    const int days = date > 0 && lastDate > 0 ? date - lastDate : date <= 0 && g_lastHour >= 0 && h < g_lastHour ? 1 : 0;
-    const bool loaded = std::exchange(wasLoading, false);
+    int days = date > 0 && lastDate > 0 ? date - lastDate : date <= 0 && g_lastHour >= 0 && h < g_lastHour ? 1 : 0;
+    bool loaded = std::exchange(wasLoading, false);
+    if (loaded && days >= 1 && days <= 2 && now - g_clockByUs < 15.0) util::log("businesses: slept past midnight under a loading screen: it counts"), loaded = false;
+    // (v1.25, #37) A midnight the clock simply ran past is a payday whatever else is said: no load, and also when the date stands still
+    // (a mod that holds it). The date may follow a moment later: that one day isn't counted twice.
+    static int lastMinute = -1, ahead = 0;
+    static double aheadAt = 0;
+    const int minute = h * 60 + CLOCK::GET_CLOCK_MINUTES();
+    if (lastMinute >= 0 && g_loaded) {
+        const int step = (minute - lastMinute + 1440) % 1440;
+        if (lastMinute > minute && step <= 20) {
+            if (loaded && days == 1) util::log("businesses: midnight passed under a loading screen: it counts"), loaded = false;
+            if (days == 0 && !ahead && !loaded) util::log("businesses: midnight passed and the date stands still: it counts"), days = 1, ahead = 1, aheadAt = now;
+        } else if (ahead && days >= 1 && now - aheadAt < 60.0) --days, ahead = 0;
+        if (ahead && now - aheadAt >= 60.0) ahead = 0;
+    }
     economy::watch(now, loaded);  // (v1.22) a fresh start and the save that was loaded
     if (loaded && days) util::log("businesses: a save was loaded, %d days on: no payday", days);
     else if (days >= 1 && days <= 7) {
-        if (!jobs::post("Payday", [days] { payday(days); })) return;  // too much waiting: these days count next time
+        if (!jobs::post("Payday", [days] { payday(days); })) { if (aheadAt == now) ahead = 0; return; }  // too much waiting: these days count next time
     } else if (days) util::log("businesses: the date moved %d days, no payday", days);
     lastDate = date;
-    g_lastHour = h;
+    g_lastHour = h, lastMinute = minute;
 }
 
 std::string phoneAct(const std::string& act, const std::string& id);
@@ -989,20 +1027,20 @@ int placeOfDoor(const Vector3& p) {
     if (!g_loaded) load();
     int best = -1;
     float bd = 25.f;
-    for (size_t i = 0; i < g_all.size(); ++i)
-        if (owned(g_all[i])) {
+    for (size_t i = 0; i < g_all.size(); ++i) {
             const Vector3& a = g_all[i].at;  // the list's places have no height (z 0): on the map, flat
             const float d = a.z == 0.f ? std::hypot(p.x - a.x, p.y - a.y) : game::dist(p, a);
-            if (d < bd) bd = d, best = int(i);
+            if (d < bd && owned(g_all[i])) bd = d, best = int(i);  // (the distance first: asked about all 613 for every door about, it took 7 ms a frame)
         }
     return best;
 }
 bool ownedNear(const Vector3& p, float r) {  // a place of yours within r m (flat)
     if (!g_loaded) load();
-    for (const Place& pl : g_all) if (owned(pl) && std::hypot(p.x - pl.at.x, p.y - pl.at.y) < r) return true;
+    for (const Place& pl : g_all) if (std::hypot(p.x - pl.at.x, p.y - pl.at.y) < r && owned(pl)) return true;
     return false;
 }
 bool atYourPlace(const Vector3& p) { return placeOfDoor(p) >= 0; }
+Vector3 whereIs(int i) { return i >= 0 && i < int(g_all.size()) ? g_all[size_t(i)].at : Vector3{}; }
 bool lockedByYou(int i) { return i >= 0 && i < int(g_all.size()) && g_ini.geti("locked." + g_all[size_t(i)].id, 0) == 1; }
 void setLocked(int i, bool on) {
     if (i < 0 || i >= int(g_all.size())) return;
@@ -1207,7 +1245,7 @@ std::string phoneJson() {
         if (owned(p))  // level, the next upgrade's cost (0: top level), restocked days left, the run under way for it
             s += util::fmt(",\"lvl\":%d,\"up\":%lld,\"boost\":%d,\"stock\":%d,\"rep\":%d,\"prices\":%d,\"mgr\":%s,\"shift\":%s,\"run\":%s", levelOf(p), (long long)upgradeCost(p), boostOf(p), stockPct(p), repOf(p), priceOf(p), hasManager(p) ? "true" : "false",
                            phone::js(g_shift.place == int(i) ? (g_shift.stage == 1 ? util::fmt("Order %d of %d: take it to the house in %s", g_shift.order, orders(), g_shift.area.c_str())
-                                                                                     : util::fmt("Order %d of %d done: back here for the next", g_shift.order, orders())) : std::string()).c_str(),
+                                                                                     : g_shift.order ? util::fmt("Order %d of %d done: back here for the next", g_shift.order, orders()) : "Pick up the first order at " + p.name) : std::string()).c_str(),
                            phone::js(g_run.place == int(i) ? (g_run.stage == 1 ? "Pick up the supplies at " + g_run.supName : "Bring the supplies back here") : std::string()).c_str());
         s += "}";
     }
@@ -1362,6 +1400,7 @@ std::string phoneAct(const std::string& act, const std::string& id) {
         return act == "hire" ? util::fmt("A manager runs %s now: it makes %s a day, and they restock it at midnight whenever it runs out.", p.name.c_str(), homes::moneyText(incomeOf(p)).c_str())
                              : util::fmt("You let %s's manager go.", p.name.c_str());
     }
+    if (act == "shift") return shiftFromPhone(i);
     if (act == "restock") return g_shift.place >= 0 ? "Finish your delivery shift first" : startRun(i);
     if (act == "cancelrun") { if (g_run.place != i) return "No run under way for it"; endRun("cancelled"); return "Restock run cancelled"; }
     return "Unknown request";

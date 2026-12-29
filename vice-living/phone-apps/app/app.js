@@ -128,11 +128,45 @@ async function tryLook(ids) {
   await ask('clothes', 'trylook', ids, 'One moment');
   phone.close();
 }
+const asBought = (x) => !x.k && !x.m;  // "How it was before" of a home nobody had changed yet
 const designPhoto = (x) => APP.photos + enc(x.f.slice(1)) + '.jpg';  // (a ready-made one's file starts with *)
 const design = (f) => (C.designs || []).find((x) => x.f === f);  // by its file: the list changes when one is saved or renamed
 function useDesign(el, f) {  // (v1.23)
   const x = design(f);
   if (x) confirm2(el, () => ask('homes', 'design', 'use:' + x.f, 'Furnishing it'), x.cost ? 'Press again to buy · ' + money(x.cost) : 'Press again: furnish it like this');
+}
+// ---- Homes from other players (1.25): a list, pictures and design files in the mod's own GitHub folder. Loaded when the player
+// presses the button and at no other time; nothing is sent. A home you take becomes a design file of your own.
+const SHARED_AT = 'https://raw.githubusercontent.com/pictoe/vice-living/main/shared-homes/';
+let SHARED = null, sharedState = '';
+const sharedPhoto = (x) => SHARED_AT + x.f + '.jpg';
+async function loadShared() {
+  if (sharedState === 'loading') return;
+  sharedState = 'loading'; render();
+  try {
+    const r = await fetch(SHARED_AT + 'list.json', { cache: 'no-cache', signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error('answer ' + r.status);
+    const l = await r.json();
+    SHARED = (Array.isArray(l) ? l : []).filter((x) => x && /^[a-z0-9-]{1,60}$/.test(x.f) && typeof x.n === 'string' && typeof x.plan === 'string').slice(0, 2000);
+    SHARED.forEach((x) => { x.n = x.n.slice(0, 40); x.by = String(x.by || '').slice(0, 40); LANG.own.add(x.n); });
+    sharedState = '';
+  } catch (e) { sharedState = 'failed'; phone.log('shared homes: ' + (e && e.message || e)); }
+  render();
+}
+async function takeShared(f) {
+  const x = (SHARED || []).find((y) => y.f === f);
+  if (!x || busy) return;
+  busy = true; toast('Getting it…');
+  try {
+    const r = await fetch(SHARED_AT + x.f + '.txt', { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error('answer ' + r.status);
+    const file = await phone.call('file.design', x.n + (x.by ? ' by ' + x.by : ''), await r.text());
+    for (let k = 0; k < 40 && !design(file); k++) { await new Promise((z) => setTimeout(z, 300)); try { C = JSON.parse(await readData('catalog')); } catch (e) { /* being written just now */ } }  // the game reads the folder every few seconds
+    busy = false;
+    if (design(file)) { toast('It\'s one of your designs now'); history.replaceState(null, '', '#design/' + enc(file)); return render(); }
+    toast('It\'s in your designs folder');
+  } catch (e) { toast('That didn\'t work: try again in a moment', 4000); phone.log('shared home ' + f + ': ' + (e && e.message || e)); }
+  busy = false;
 }
 function renameDesign(f) { const k = enc(f); PET_DRAFT['design:' + k] = ''; go('#designname/' + k); }
 async function startRearrange() {
@@ -254,6 +288,7 @@ function market(area) {  // "Prices here: 8% above usual, up 2% this week"
   return `<div class="line">Prices in ${esc(area)}: ${off === 0 ? 'as usual' : `${Math.abs(off)}% ${off > 0 ? 'above' : 'below'} usual`}` +
     `${wk ? `, ${wk > 0 ? 'up' : 'down'} ${Math.abs(wk)}% in a week` : ''}</div>`;
 }
+let EMPTY = false;  // (v1.25) Real Estate shows homes without their furniture: what you chose last, till the phone is started again
 function loanBtn(kind, act, x, id) {  // a fifth now, the rest a day at a time
   if (!x.down || (eco().loans || []).filter((l) => !resting(l.id)).length >= 3) return '';
   return btn(`Buy with a loan · ${money(x.down)} now · ${money(x.daily)} a day`, `confirm2(this, () => ask('${kind}','${act}',${id},'Buying with a loan'), 'Press again to borrow')`, 'sv-outline');
@@ -553,10 +588,23 @@ function motelsView(h) {
     '<div class="note">Check in at the room\'s door. Checkout is at 11:00.</div>' + btn('Go There', `ask('homes','go',${id},'Going there')`);
   return page(x.name, b + btn(x.map ? 'Take Off the Map' : 'Show on the Map', `ask('homes','map',${id},'Marking')`, 'sv-outline'), bank());
 }
+// (v1.25) A camp of your own: the gear once, then a tent, a fire and two chairs on any open ground
+function campView() {
+  const c = C.camp;
+  let b = hero(APP.photos + 'camp.jpg', 'Camping');
+  if (!c.gear) b += `<div class="price">${money(c.price)}</div>` + btn('Buy the Gear · ' + money(c.price), `confirm2(this, () => ask('homes','camp','buy','Buying'), 'Press again to buy')`) +
+    '<div class="note">A tent, a fire bowl, two chairs, a cooler and a lantern. Yours for good.</div>';
+  else if (c.up) b += `<div class="price">${c.near ? 'Near ' + esc(c.near) : 'Standing'}</div>` + btn('Pack It Up', `ask('homes','camp','pack','Packing up')`, 'sv-outline') +
+    '<div class="note">It stays where it is until you pack it up, and it\'s on your map.</div>';
+  else b += '<div class="price">Ready to Go</div>' + btn('Set Up Camp Here', `ask('homes','camp','up','Setting up camp')`) +
+    '<div class="note">Stand on open, level ground, away from roads and houses, and look at where you want it.</div>';
+  return page('Camping', b + '<div class="sec">At the Camp</div><div class="note">Sleep in the tent till morning. Light the fire and cook on it. Get a drink from the cooler. Sit down by the fire. A boat of yours with room on deck is good for a night too.</div>', bank());
+}
 const VIEWS = {
   realestate(h) {
     const homes = C.homes || [];
     if (h[0] === 'motel' || h[0] === 'motels') return motelsView(h);
+    if (h[0] === 'camp' && C.camp) return campView();
     if (['garages', 'gar', 'mygar', 'garea'].includes(h[0])) return garagesView(h);
     if (h[0] === 'books') return booksView(h);
     if (h[0] === 'home') {
@@ -593,12 +641,15 @@ const VIEWS = {
             : btn(`Ask ${esc(C.liveName || 'your partner')} to move in`, `ask('homes','livein',${id},'Asking them')`, 'sv-outline');
           if (!x.story && !x.rv) b += btn('Rent it out · ' + money(x.rent) + ' a day', `confirm2(this, () => ask('homes','rent',${id},'Finding tenants'), 'Press again: no going in while rented')`, 'sv-outline');
         }
+        if (x.unf && !x.rented) b += btn('Buy Its Old Furniture Back · ' + money(x.unf), `confirm2(this, () => ask('homes','refurnish',${id},'Bringing it back'), 'Press again to buy')`, 'sv-outline');  // v1.25
         b += x.rv ? '<div class="note">It\'s yours as long as you have it: sell it in Cars, under My Garage. Your things wait for the next one.</div>' : btn('Sell for ' + money(x.sells || 0), `confirm2(this, () => ask('homes','sell',${id},'Selling'))`, 'sv-destructive');
       } else {
-        b += `<div class="price">${money(x.price)}</div>` + market(x.area) + (x.bare ? '<div class="note">Unfurnished: a building site inside, with no bed, seat or kitchen. Bring your own from Furniture.</div>' : '') + (x.bills ? `<div class="line">Bills: ${money(x.bills)} a day · Rents for ${money(x.rent)}</div>` : '') +
-          btn('Buy · ' + money(x.price), `confirm2(this, () => ask('homes','buy',${id},'Buying'), 'Press again to buy')`) +
-          loanBtn('homes', 'loan', x, id) +
-          (x.fixer ? btn('Buy as a fixer-upper · ' + money(x.fixer), `confirm2(this, () => ask('homes','fixer',${id},'Buying'), 'Press again to buy')`, 'sv-outline') : '') +
+        const e = EMPTY ? x.e : null, act = (a) => a + (e ? 'empty' : '');  // (v1.25) with the last owner's furniture, or without
+        b += `<div class="price">${money(e ? e[0] : x.price)}</div>` + market(x.area) + (e ? '<div class="note">The last owner takes the furniture along: 10% less, and rooms to fill your way. Kitchen, bathroom and lights stay.</div>' : '') + (x.bare ? '<div class="note">Unfurnished: a building site inside, with no bed, seat or kitchen. Bring your own from Furniture.</div>' : '') + (x.bills ? `<div class="line">Bills: ${money(x.bills)} a day · Rents for ${money(e ? e[4] : x.rent)}</div>` : '') +
+          btn((e ? 'Buy Empty · ' : 'Buy · ') + money(e ? e[0] : x.price), `confirm2(this, () => ask('homes','${act('buy')}',${id},'Buying'), 'Press again to buy')`) +
+          (x.e ? btn(e ? 'Furniture: None, 10% Less' : 'Furniture: Included', 'EMPTY=!EMPTY;render()', 'sv-outline') : '') +
+          loanBtn('homes', act('loan'), e ? { ...x, down: e[1], daily: e[2] } : x, id) +
+          (x.fixer ? btn('Buy as a fixer-upper · ' + money(e ? e[3] : x.fixer), `confirm2(this, () => ask('homes','${act('fixer')}',${id},'Buying'), 'Press again to buy')`, 'sv-outline') : '') +
           btn('Look Inside', `ask('homes','look',${id},'Going inside')`, 'sv-outline') +
           btn('Go There', `ask('homes','go',${id},'Going there')`, 'sv-outline') +
           btn(x.map ? 'Take Off the Map' : 'Show on the Map', `ask('homes','map',${id},'Marking')`, 'sv-outline');
@@ -618,14 +669,16 @@ const VIEWS = {
     let b = row('#mine', 'My Homes', mine) + (go.length > 1 ? row('#warp', 'Go Home', go.length) : go.length ? btn('Go Home', `ask('homes','enter',${attrId(go[0].id)},'Going home')`, 'sv-outline') : '') +
       row('#area/*', 'All Listings', homes.length - mine) +
       row('#garages', 'Garages', (C.garages || []).filter((g) => !g.owned && !g.home).length) +
-      ((C.motels || []).length ? row('#motels', 'Motels', C.motels.some((x) => x.till) ? 'Staying' : C.motels.length) : '') + booksRow() +
-      '<div class="note">Cars, Furniture, Businesses, Rearrange House, Boutique and Pets have their own apps. Not on the home screen? Press Down past its last row, or open Next Page.</div>';
+      ((C.motels || []).length ? row('#motels', 'Motels', C.motels.some((x) => x.till) ? 'Staying' : C.motels.length) : '') +
+      (C.camp ? row('#camp', 'Camping', C.camp.up ? 'Your camp stands' : C.camp.gear ? 'Ready to go' : '') : '') + booksRow() +
+      '<div class="note">Cars, Furniture, Businesses, Rearrange House, Boutique, Pets, Career and Underworld have their own apps. Not on the home screen? Press Down past its last row, or open Next Page.</div>';
     b += '<div class="sec">By Area</div>' + [...reg].map(([k, v]) => row('#area/' + encodeURIComponent(k), k, v.length)).join('');
     b += btn(C.saleMap ? 'Take Homes For Sale Off the Map' : 'Show All Homes For Sale on the Map', `ask('homes','salemap','','Marking')`, 'sv-outline') +
       btn(C.fixers ? 'No Fixer-Uppers, Please' : 'Offer Fixer-Uppers Too', `ask('homes','fixers','','Changing the listings')`, 'sv-outline') +
       (mine || (C.motels || []).some((x) => x.till) ? btn(`Alarm Clock: ${String(C.wake || 7).padStart(2, '0')}:00`, `ask('homes','alarm','','Setting the alarm')`, 'sv-outline') +
         btn('Sleep In: ' + (C.sleepIn || 'What You Have On'), `ask('homes','sleepwear','','Choosing what to sleep in')`, 'sv-outline') : '') +
       btn(C.needs ? 'Turn Needs Off' : 'Turn Needs On', `ask('homes','needs','','Changing')`, 'sv-outline') +
+      btn(C.seats === false ? 'Sit Down Away From Home: Off' : 'Sit Down Away From Home: On', `ask('homes','worldseats','','Changing')`, 'sv-outline') +
       btn('Language: ' + (C.langRow || 'English'), `ask('homes','lang','','Changing')`, 'sv-outline') +
       (C.needs ? `<div class="note">Food, sleep, hygiene and fun run down with the clock. Your homes fill them up, and shifts pay 10% more while you feel great.${C.feel ? ' ' + esc(C.feel) + '.' : ''}</div>` : '');
     page('Real Estate', b, bank());
@@ -781,16 +834,34 @@ const VIEWS = {
       return page('Home Designs', btn('Save This Home\'s Design', `ask('homes','design','save','Saving')`) +
         '<div class="note">Everything of yours in this home and where it stands, in one file. It fits any home with this floor plan, in your game and in other people\'s.</div>' +
         (ready.length ? `<div class="sec">Ready-Made · ${ready.length}</div>` + tiles(ready.map((x) => tile({ href: '#design/' + enc(x.f), photo: designPhoto(x), title: x.n, price: x.cost ? money(x.cost) : 'Free', line: x.k + ' pieces' }))) : '') +
+        row('#shared', 'Homes from Players', '') +
+        btn('Empty This Home', `confirm2(this, () => ask('homes','design','empty','Clearing it out'), 'Press again: it all goes to storage')`, 'sv-outline') +
+        '<div class="note">All the furniture into storage, the house\'s own too. "How it was before" brings it back.</div>' +
         `<div class="sec">For This Floor Plan · ${own.length}</div>` +
-        (own.map((x) => row('#design/' + enc(x.f), x.n, x.cost ? money(x.cost) : x.k + ' pieces')).join('') || '<div class="empty">None yet. Save yours, or get one from somebody else.</div>') +
+        (own.map((x) => row('#design/' + enc(x.f), x.n, x.cost ? money(x.cost) : asBought(x) ? 'As you bought it' : x.k + ' pieces')).join('') || '<div class="empty">None yet. Save yours, or get one from somebody else.</div>') +
         (C.designsElse ? `<div class="note">${C.designsElse} more for other floor plans: they show up in a home they fit.</div>` : '') +
         '<div class="sec">Share It</div><div class="note">The files are in ViceLiving\\designs in the mod\'s folder. Send one to a friend, or put theirs there: it\'s on this page a moment later.</div>', C.inHome);
+    if (h[0] === 'shared') {
+      const fits = (SHARED || []).filter((x) => x.plan === C.designsPlan), more = (SHARED || []).length - fits.length;
+      if (!SHARED) return page('Homes from Players', btn(sharedState === 'loading' ? 'One Moment…' : 'Show Them', 'loadShared()') +
+        (sharedState === 'failed' ? '<div class="note">The list didn\'t come. Is this PC online?</div>' : '') +
+        '<div class="note">Homes that other players furnished and shared. The list and the pictures come from this mod\'s page on GitHub, only when you press the button. Nothing is sent.</div>', C.inHome);
+      return page('Homes from Players', (fits.length ? tiles(fits.map((x) => tile({ href: '#sharedhome/' + x.f, photo: sharedPhoto(x), title: x.n, line: x.by ? 'by ' + x.by : '' }))) : '<div class="empty">None for this floor plan yet. Yours could be the first.</div>') +
+        (more ? `<div class="note">${more} more for other floor plans: they show up in a home they fit.</div>` : '') +
+        '<div class="sec">Share Yours</div><div class="note">Save this home\'s design, then open an issue on github.com/pictoe/vice-living with the file from ViceLiving\\designs and a picture. It gets looked over and put on this page.</div>', C.inHome);
+    }
+    if (h[0] === 'sharedhome') {
+      const x = (SHARED || []).find((y) => y.f === h[1]);
+      if (!x) return page('Gone', '');
+      return page(x.n, hero(sharedPhoto(x), x.n) + (x.by ? `<div class="line">by ${esc(x.by)}</div>` : '') + btn('Get This Home', `takeShared(${attrId(x.f)})`) +
+        '<div class="note">It goes to your own designs. There you see what it costs before you furnish anything.</div>', C.inHome);
+    }
     if (h[0] === 'design' || h[0] === 'designname') {
       const x = design(h[1]);
       if (!x) return page('Gone', '');
       if (h[0] === 'designname') return namePage('design:' + enc(x.f), DESIGN_IDEAS, '');
       return page(x.n, (x.r ? hero(designPhoto(x), x.n) : '') + `<div class="price">${x.cost ? money(x.cost) : 'Free'}</div>` +
-        `<div class="line">${x.k} piece${x.k === 1 ? '' : 's'}${x.have ? ` · ${x.have} you have` : ''}${x.buy ? ` · ${x.buy} to buy` : ''}</div>` +
+        `<div class="line">${asBought(x) ? 'As you bought it' : x.k + ' piece' + (x.k === 1 ? '' : 's')}${x.have ? ` · ${x.have} you have` : ''}${x.buy ? ` · ${x.buy} to buy` : ''}</div>` +
         (x.m ? `<div class="line">${x.m} of the house's own things moved</div>` : '') +
         (x.miss ? `<div class="note">${x.miss === 1 ? 'One isn\'t in the shop: it\'s left out.' : `${x.miss} aren't in the shop: they're left out.`}</div>` : '') +
         btn('Furnish It Like This', `useDesign(this,${attrId(x.f)})`) +
@@ -808,6 +879,7 @@ const VIEWS = {
       `<div class="sec">Controls</div><div class="note">` +
       'Fly: left stick (WASD). Up / down: RT / LT (Space / Q). Look: right stick (mouse).<br>' +
       'A (Enter, click): pick up, then put down. LB / RB (Z / X): turn it.<br>' +
+      'With a piece in hand, D-pad up / down (Up / Down): larger or smaller.<br>' +
       'X (Delete): put it in storage. Y (Tab): storage. B (Esc): put it back, or finish.</div>', C.inHome);
   },
 
@@ -835,9 +907,11 @@ const VIEWS = {
         const pr = x.prices == null ? 1 : x.prices;
         b += `<div class="line">Prices: ${['Low', 'Normal', 'High'][pr]}${pr === 0 ? ' · 15% less, customers like it (+0.1 star a day)' : pr === 2 ? ' · 20% more, customers grumble (-0.1 star a day)' : ''}</div>`;
         if (x.shift) b += `<div class="note">Delivery shift: ${esc(x.shift)}. Follow the marker on the map.</div>`;
-        else b += `<div class="note">Work a delivery shift: hold E (D-pad right on a pad) at one of its doors. Orders on time raise its rating, and its income with it.</div>`;
+        else b += `<div class="note">Work a delivery shift from here, or hold E (D-pad right on a pad) at its door, or in front of it when it has none. Orders on time raise its rating, and its income with it.</div>`;
         if (x.run) b += `<div class="note">Restock run: ${esc(x.run)}. Follow the pink van on the map.</div>`;
         b += btn('Go There', `ask('biz','go',${id},'Going there')`);
+        if (!x.run) b += x.shift ? btn('End the Shift', `confirm2(this, () => ask('biz','shift',${id},'Ending it'), 'Press again to end it')`, 'sv-outline')
+                                 : btn('Work a Delivery Shift', `ask('biz','shift',${id},'Starting')`, 'sv-outline');  // v1.25 (#37)
         if (x.run) b += btn('Cancel the run', `confirm2(this, () => ask('biz','cancelrun',${id},'Cancelling'), 'Press again to cancel')`, 'sv-outline');
         else if (!x.boost && !x.mgr) b += btn(`Restock run · +50% for ${x.rdays || 3} days`, `ask('biz','restock',${id},'Starting')`, 'sv-outline');
         b += [0, 1, 2].filter((k) => k !== pr).map((k) => btn(`Set prices ${['low', 'normal', 'high'][k]}`, `ask('biz','price${k}',${id},'Setting prices')`, 'sv-outline')).join('');

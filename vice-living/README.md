@@ -10,7 +10,7 @@ Buy homes, furniture, businesses, cars, clothes and pets from the game's own pho
 
 Vice Living adds nine apps to the iFruit phone's home screen: **Real Estate**, **Cars**, **Furniture**, **Businesses**, **Rearrange House**, **Boutique**, **Pets**, **Career** and **Underworld**. The first seven list what you can buy, with the price and the details. **Career** gives it all a goal, and **Underworld** is the other way to make money.
 
-- **Homes:** buy one outright, or as a cheaper fixer-upper. You can look inside before you buy, go there, go inside once it's yours, and sell it for 80% of what it's worth that day. A trip from the phone starts when you put the phone away.
+- **Homes:** buy one outright, or as a cheaper fixer-upper. Buy it furnished, or [empty](#rearrange-house) for 10% less and fill it yourself. You can look inside before you buy, go there, go inside once it's yours, and sell it for 80% of what it's worth that day. A trip from the phone starts when you put the phone away.
 - **Furniture:** over 4,100 pieces in 20 departments, **Treasures** among them (gold, jewels, curiosities, roadside signs and figures), bought inside a home you own. A piece that comes in several colors is one entry, with the colors on its page. **See It in the Room** sets it down in front of you before you pay. What you buy goes into that home's storage until you place it with Rearrange House.
 - **Cars, boats and aircraft:** a car is delivered beside you (or to the road outside when you're indoors), a boat onto the water, a helicopter or plane onto open ground near you. Each is kept with its paint and parts, and each one left out in the world has a marker on the map. Bring any of them to you, go to them, or sell them: 60% of what you paid, or 10% of its price for one taken off the street (at most $100,000). The [Mod Shop](#mod-shop) changes paint and parts on any of them.
 - **Garages:** about 140 house garages across the map that no mission uses, for sale under Real Estate > Garages. A garage on a home's lot comes with that home.
@@ -49,7 +49,7 @@ The city's real clothes stores have it too: at the counter of Alpha Sports, This
 - **Restock runs:** on one of your businesses in the Businesses app, press **Restock run**. A pink van on the map marks a supplier 0.4 to 2 km away. Go there, then bring the supplies back to the business within 20 minutes. It then makes 50% more for the next three paydays. **Cancel the run** stops it.
 - **Upgrades:** up to three levels per business, each one adding 20% to its income. Each level costs a quarter of the price, times the level. A sale pays 80% of what the place is worth that day, upgrades included, a bit more or less with its rating.
 - **The keys to your businesses:** the doors of a business you own open for you, staff-only ones too (a bank's back office, for one), and walking about inside doesn't get you a wanted level. At any of its doors, **E** / **D-pad right** locks the whole place up, or unlocks it again. It stays locked until you unlock it.
-- **Delivery shifts:** at a door of your business, **hold E** / **D-pad right** to work a shift. You have the first order: a red marker shows the customer's house, 0.3 to 1.5 km away. Get out at the driveway and press **E** to hand it over. Then go back to the business for the next one, five in a shift. Each order pays into the business's takings, plus a 30% tip if you're there early (the time is in the order's message). A late order pays half, and a customer gives up 5 minutes after the time. Hold the button at its door again to end the shift early.
+- **Delivery shifts:** at a door of your business, **hold E** / **D-pad right** to work a shift, or press **Work a Delivery Shift** on its page in the Businesses app. A place without a door you can use has the prompt out in front. From far away, the phone's shift starts with a marker on the shop, where the first order waits. Then you have it: a red marker shows the customer's house, 0.3 to 1.5 km away. Get out at the driveway and press **E** to hand it over. Then go back to the business for the next one, five in a shift. Each order pays into the business's takings, plus a 30% tip if you're there early (the time is in the order's message). A late order pays half, and a customer gives up 5 minutes after the time. Hold the button at its door again to end the shift early.
 - **Rating:** every business has a rating from 0 to 5 stars, 3 to start. It moves its income from 30% less (no stars) to 20% more (5 stars). Orders on time, restocks, upgrades and good reviews raise it; late or dropped orders, bad reviews and break-ins lower it.
 - **Prices:** set a business's prices **low**, **normal** or **high** on its page. Low makes 15% less but customers like it (+0.1 star every day). High makes 20% more, and customers grumble (-0.1 star every day).
 - **A manager:** hire one on the business's page. They restock it themselves whenever its stock runs out. Their wage is about a quarter of the place's basic income, and grows with its upgrades. Let them go any time.
@@ -143,13 +143,14 @@ You don't need phone-kit. If you have it for other mods, leave it: the two run s
 |---|---|
 | VODKA (no longer made since December 24) | 0.7.7, 0.8.1 |
 | [larp-more-better](https://github.com/larp-more-better/larp-more-better) | 0.8.1, 0.9.1 (homes, the phone apps, money and menus; not our whole test) |
-| Tequila | 0.7.1 (Vice Living loads and runs; on our PC it's slower and stutters more than the two above) |
-| VISE | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9, 0.9.10, 1.0.1, 1.1.0 |
+| Tequila | 0.7.1, with its classic and its native engine (the phone apps and homes, not our whole test) |
+| VISE | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9, 0.9.10, 1.0.1, 1.1.0, 1.2.0, 1.2.1 |
 
 Others will most likely work. The installer says so when yours isn't on the list.
 
 - **On larp-more-better 0.8,** drop its main folder onto Install.cmd. VISE belongs in its `bin` folder, beside `larp.exe`.
 - **larp-more-better 0.9** needs VISE 1.1.0 or newer: older ones can't show the phone apps of any mod there. Other than in 0.8, VISE goes into the main folder, next to `larp.exe`. Vice Living 1.22.1 and older can't read your money there ("needs game build 1.0.2.1"); 1.23 can.
+- **Tequila and Darner have two engines, and each has mods of its own:** the main folder's with the classic engine, those in `native` with the native one. If you play with the native engine, drop the `native` folder onto VISE's installer and onto ours.
 - **Coroq and VIctory-Bogdy for NVIDIA cards** load VISE from a folder of VISE's own (its Kelvaroq package), which you add in their Mods tab. Drop that folder onto Install.cmd, not the runner's. We haven't played with these two yet.
 - **Don't mix VODKA versions in one folder.** Unpack a new one into a new, empty folder. The installer warns you when `vodka.exe` and its launcher are different versions.
 - **Skip VISE 0.9.0.** Other mods have trouble with it.
@@ -191,6 +192,8 @@ About 40 seconds after the game starts, Vice Living checks that everything is in
 | **The game doesn't start, or closes at the start** | Start it once without mods, to see whether the runner itself works. Then look at the notes under [Runners we have played with](#runners-we-have-played-with). |
 | **No apps on the phone** | Press Down past the last row of the home screen: they're on its second page. With VISE 0.6 to 0.8, use the **Next Page** tile. Not there either: run Install.cmd again, it says what's missing. On larp-more-better 0.9, see [above](#runners-we-have-played-with). |
 | **No apps on the phone, and you have many VISE scripts** | VISE runs 32 scripts unless `vise.ini` says more, and none at all when there are too many. Install.cmd raises the limit for you; by hand, write `max_scripts = 64` under `[luau]`. |
+| **The phone jumps back to an older page with every key** (Tequila or Darner with the native engine) | Update to 1.25 ([issue 33](https://github.com/pictoe/vice-living/issues/33)). |
+| **A hitch every few seconds, or the phone stutters** | With VISE 1.0.0 or 1.0.1, update to VISE 1.1.0: it fixes a stutter several runners had, Darner most of all. If the picture on the phone flickers with frame generation on, turn that off in your runner and tell us in [issue 33](https://github.com/pictoe/vice-living/issues/33). |
 | **"ViceLiving.asi isn't running"** | The mod is in the folder nothing loads. Restart the game once: it moves itself to the right one. |
 | **An app stays dark** | WebView2 is missing, or an antivirus stopped `ViceLivingPhone.exe`. Allow it there, then press the app again. |
 | **A file is gone after installing** | An antivirus took it. Windows Security > Protection history > Allow, then run Install.cmd again. |
@@ -233,7 +236,7 @@ Everything else happens in the world, with no menu. Look at something and its na
 - **Safe:** stands against a wall near the way in. Tap to put all your cash in; hold to take it out. Selling the home pays out what's in it.
 - **Beds**, yours and the house's own (look at one): sleep until 07:00 at night, or take a 3-hour nap by day. **Alarm Clock** in Real Estate sets another hour to wake up, from 05:00 to 12:00. Either one heals you, and you get up beside the bed. Hold to move a bed you bought.
 - **Wardrobes and chests of drawers** (ones you bought, and the house's own): change clothes. Tap to put on your next saved outfit; hold to save what you're wearing as an outfit. A piece you bought in the Boutique and haven't worn yet is offered first. Jason and Lucia have 8 outfits each; when all 8 are used, saving goes over the one worn last. An outfit is clothes, shoes and accessories only: hair, face and makeup stay as they are, so the Character Creator's look is kept. Move a wardrobe of yours in Rearrange House. Outfits are kept in `ViceLiving\wardrobe.ini`.
-- **Chairs and sofas:** tap to sit down, tap again to stand up. Hold to pick it up and move it instead. The house's own chairs, sofas and stools work too: look at one within a couple of metres and tap. So do benches, chairs and loungers out in the world, unless `world_seats=0` is in `ViceLiving\homes.ini`.
+- **Chairs and sofas:** tap to sit down, tap again to stand up. Hold to pick it up and move it instead. The house's own chairs, sofas and stools work too: look at one within a couple of metres and tap. Out in the world, benches, chairs and loungers take a hold instead of a tap, so they don't get in the way of picking things up, and not with a weapon out or at a gang's hideout. **Sit Down Away From Home** in the Real Estate app turns that off.
 - **Furniture:** everything else: tap to pick it up, walk, then tap to put it down. It goes see-through while it cuts into a wall or other furniture. Putting it down slides it up to a metre clear; if there's no room, it says so and you keep carrying it.
   - Anything of yours standing on it (a lamp on a table) is carried with it and put down with it.
   - It can't block where you come in, the safe or a fixer-upper's tools: "Not here" says which.
@@ -241,6 +244,8 @@ Everything else happens in the world, with no menu. Look at something and its na
 - **You see what they do.** Jason or Lucia bends into the fridge, takes out a bottle and drinks it, stirs at the stove, washes their hands, makes a coffee and drinks it from the cup, lifts the dumbbells, presses the bar on the bench and runs on the treadmill: the game's own animations. In bed the camera stands beside them while the light outside changes. `gestures=0` and `sleep_seen=0` in `ViceLiving\homes.ini` turn off the small ones (safe, wardrobe, light switch) and the sleeping.
 - **Something to sleep in:** choose one of your saved outfits as **Sleepwear** in Real Estate. They go to bed in it, and the wardrobe offers **Get dressed** in the morning: yesterday's clothes, back on.
 - **Lamps:** look at one and press **E**: off, or on again. Hold **E** and its light changes color: warm, cool, red, blue, pink and more. It works on the ones you buy and on the house's own, and stays that way.
+- **TVs:** look at one and press **E**: on, or off again. Hold **E** for the next channel: three with views of Leonida, basketball, The Doctor, commercials, two video games, a DVD and static. The old sets with a tube have their own. It works on every TV in the Furniture app and on most of those a home comes with. From the sofa, press E with the TV in view and you use the remote. The pictures are the game's own: they glow well in the evening and look pale in bright daylight. Having fun in front of a TV that's on fills **fun** faster than a dark one.
+- **Arcade machines:** the same: E switches one on or off, holding E changes the game.
 - **Life at home:** the home's own things work too. Look at one and press **E**: a **fridge** for a drink (heals a quarter; hold at the house's own fridge for a snack, which heals all of it), a **stove** to cook a meal (heals all of it), a **sink** to wash up, a **shower** or **bath** to wash off blood and dirt, **gym equipment** (treadmill, weight bench, exercise bike, dumbbells) to work out and get your stamina back. A **coffee machine** makes you a cup, which wakes you up a little. You see it all happen, with the game's own movements; where the game has none that fit, the screen goes dark for a moment. **E** stops it early. `gestures=0` in `ViceLiving\homes.ini` leaves out reaching for lamps, the safe and the wardrobe. A **mirror** turns the camera round so you can see yourself for 15 seconds (**E** again, or walking off, puts it back sooner). A fridge, stove, sink, shower, bath or mirror you buy in the Furniture app works the same way; holding the button moves it.
 - **Go Home:** the first thing in Real Estate when you own a home: one press takes you there. With several homes you choose which.
 - **Fixer-uppers:** every job puts its tool out in the room: a broom to sweep, a mop bucket, a toolbox, a drill, a spray bottle or a cleaning trolley. Use the tool to do the job. Each finished job leaves the home in better shape.
@@ -322,6 +327,16 @@ Bought from the Cars app like a car, under **Boats**, **Helicopters** and **Plan
 - **Go There** takes you to one that's far away (into a boat's driver's seat). **Bring It Here** fetches it near you the same way it was delivered.
 - Boats and aircraft don't go into a garage. They stay where you leave them, and come back there when you return.
 - Boats are priced by their length: about $9,500 for a kayak, $60,500 for an 8 m dinghy, $288,500 for an 18 m yacht.
+- **Sleep on board:** stand on the deck of a boat of yours that lies still and has room to lie down, and press **E**: you wake up there in the morning.
+
+## Camping
+
+Real Estate > **Camping** sells the gear once, for $450: a tent, a fire bowl, two folding chairs, a cooler and a lantern. Stand on open, level ground away from roads and houses, look at where you want it, and choose **Set Up Camp Here**.
+
+- **The tent:** E to sleep until morning (a nap by day), hold E to pack up the camp.
+- **The fire:** E lights it or puts it out. While it burns, hold E to cook something.
+- **The cooler:** E for a drink. **The chairs:** hold E to sit down by the fire, as on every chair away from home.
+- The camp stays where you put it, also after you close the game, and it's on your map. You have one camp: pack it up to move it.
 
 ## Mod Shop
 
@@ -367,6 +382,7 @@ A free camera over the home you're in, as in The Sims. Open the app and choose *
 | Put it in storage | X | Delete |
 | Buy: open the catalogue, then d-pad to browse, A to buy | D-pad right | F, then arrows, Enter |
 | Color: the next color of what you hold or point at | D-pad left | V |
+| Larger or smaller, what you hold | D-pad up / down | Up / Down |
 | Copy: buy another of what you point at | R3 (right stick pressed in) | G |
 | Tidy up, or the mess back | View (Create on a PlayStation pad) | T |
 | Storage: choose, then A / Enter to place | Y, then d-pad | Tab, then arrows |
@@ -381,13 +397,16 @@ A free camera over the home you're in, as in The Sims. Open the app and choose *
 - **Only where it fits:** what you hold goes where it has room, indoors in this home. It slides up to 60 cm clear of walls, glass and other furniture. Where it can't fit, it stays where it last fit and the line at the bottom says "No room there". Rugs can go anywhere. It also keeps clear of where you come in, the safe and a fixer-upper's tools.
 - **Hanging things:** point a painting or frame at a wall and it hangs flat on it, slid up to 30 cm along it to where it fits. Glass, doorways, pillars, cupboards and other frames are refused, and the line at the bottom says why. Z X / LB RB turn it round.
 - **Neat against walls:** a piece held within 25 cm of a wall, and nearly square to it, turns square and sits flush against it. Hold Ctrl to place it freely.
-- **Undo:** Backspace or D-pad down steps back through what you placed or put in storage, up to 20 steps, until you close Rearrange.
+- **Undo:** with nothing in your hand, Backspace or D-pad down steps back through what you placed or put in storage, up to 20 steps, until you close Rearrange.
 - **The house's things back:** Home or D-pad up, pressed twice, puts everything of the house's own that you moved or stored back where the house had it. Your own furniture stays; anything of yours that stood on a moved house table is set down on the floor.
+- **Any size:** with a piece in hand, D-pad up / down (Up / Down) makes it larger or smaller, 5% a press, from half to twice its size; hold it to go on. What stands on it stays on top, you can still sit or sleep on it, and a TV's picture grows along. The size is kept with the piece and in home designs. It has to fit where it is: if it doesn't, the line at the bottom says so. The safe always keeps its size.
 - **Big pieces stay on the floor:** sofas, beds, wardrobes and other big pieces go on the floor under the crosshair, never on a table.
 - **What's on top comes too:** picking up a table or dresser picks up what stands on it, yours or the house's own (a lamp, a vase). Put it back or store it, and they go with it.
 - **Storage** holds what you bought and haven't placed yet, plus what you put away. It's shared by all your homes: your own pieces stored in another home are listed too ("In ..."), and placing one moves it here. Pressing X / Delete twice on an item in storage sells your own pieces for half price, or throws away the house's.
 - **Home designs:** Rearrange House > Home Designs keeps how a home is furnished as one file, and furnishes it like that again whenever you like. The file fits every home with the same floor plan, in your game and in anybody else's: it's in `ViceLiving\designs`, so send it to a friend, or put theirs there. Using one takes what you already have (from storage too) and buys the rest, after showing you the price. How the home looked before is kept as "How it was before".
+- **Empty homes:** choose **Furniture: None** on a home's page before you buy it, and the last owner takes everything along: furniture, pictures, rugs, plants and all the clutter. It costs 10% less. The kitchen, the bathroom, the doors, the safe and the ceiling lights stay. A home you already own is cleared by **Empty This Home** under Home Designs, and "How it was before" brings it all back. If you miss the old furniture of a home you bought empty, its page sells it back to you.
 - **Ready-made homes:** under Home Designs, **Ready-Made** has two finished designs for each of the three floor plans most homes have, 45 homes in all: two for the long trailers, four for the houses. They empty the rooms first (your things go to storage, the kitchen and bathroom stay as they are), and "How it was before" brings everything back.
+- **Homes from Players:** under Home Designs too: homes other players furnished, for the same floor plan as the one you're in, with a picture of each. **Get This Home** puts it among your own designs, and from there you furnish your home with it like with any other. The page is read from this mod's GitHub page when you press **Show Them**, and nothing is sent. To share yours, see [shared-homes](https://github.com/pictoe/vice-living/tree/main/shared-homes).
 - Selling the home brings all of the house's own furniture back. Your own furniture sells with it, for half of what it cost: the phone's Sell button shows the total.
 
 ## Leonida Account
