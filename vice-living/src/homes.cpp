@@ -9,10 +9,13 @@
 // Optional on top (the user asked for it, 2026-12-14): a home bought as a fixer-upper needs repairs, done room by room with the game's
 // own work animations (hammering, drilling, mopping, sweeping, cleaning windows); furniture from the game's own furniture models, moved
 // by picking it up and carrying it. Your partner (the other lead) can come home and help.
+#include "config.h"
+#include "skies.h"
+#include "mypics.h"
+#include "padkeys.h"
 #include "addons.h"
 #include "worlds.h"
 #include "backup.h"
-#include "padkeys.h"
 #include "ownclothes.h"
 #include "fitting.h"
 #include "kerosene.h"
@@ -30,6 +33,8 @@ namespace bank { bool send(const char* name, const std::string& json); bool link
 #include "lamps.h"
 #include "snap.h"
 #include "prompts.h"
+#include "vihomes.h"
+#include "voices.h"
 #include "screens.h"
 #include "labels.h"
 #include "rv.h"
@@ -40,6 +45,7 @@ namespace garages { std::string labelOf(const std::string& id); }  // garages.cp
 #include <unordered_map>
 #include <unordered_set>
 #include <algorithm>
+#include <deque>
 #include <map>
 #include <functional>
 #include <set>
@@ -66,6 +72,9 @@ namespace doors { bool stuckDoor(const Vector3& me, Vector3* at); void tick(doub
 namespace biz { void shiftToggle(int i); bool deliverySpot(const Vector3& me, Vector3* at, std::string* label, std::string* tap); void deliver(); }  // businesses.cpp: delivery shifts
 #include "career.h"
 #include "crime.h"
+#include "dealer.h"
+#include "burglary.h"
+#include "haunt.h"
 namespace biz { int mine(); }
 namespace garage { int mine(); }
 namespace biz { void clockByUs(); bool atYourPlace(const Vector3& p); bool ownedNear(const Vector3& p, float r); std::string mapMarks(); }
@@ -106,6 +115,8 @@ struct Home {
     bool gas = false;      // the game's Fumigation House: its gas kills you in a minute or two. Not sold either (mission is set too)
     bool motel = false;    // a motel room (motels.txt): rented by the night, never owned; `price` is for one night
     bool lot = false;      // a piece of open land you bought (v1.26, lots.h): its one room is the ground, with no house round it
+    bool vi = false;       // from the mod VI Interiors (v1.28, vihomes.h): only there when that mod runs too; id is its name there
+    int beds = 0, baths = 0;  // ... and what its list says of it
     bool rv = false;       // your motorhome's rooms (rv.h): yours as long as you have a Journey, its door is on the Journey's side
     Vector3 door{};        // motels: where you stand outside its door
     float doorHd = 0;      // ... and the heading into the room
@@ -160,6 +171,17 @@ void furnJson() {  // the shop's list for the phone: i model, n name, c departme
                        phone::js(g_furn[i].kind).c_str(), phone::js(g_furn[i].design).c_str(), g_furn[i].price);
     util::writeFile(util::dataDir() + L"phone\\furniture.json", s + "]");
 }
+// Your own pictures (v1.28): the frames that show them get a department of their own
+void myPictures() {
+    const auto& l = mypics::load();
+    for (const mypics::Shown& m : l) {
+        Furn* f = nullptr;
+        for (Furn& x : g_furn) if (x.model == m.model) f = &x;
+        if (!f) g_furn.push_back({}), f = &g_furn.back();
+        *f = {"Your Pictures", m.model, m.name, 60, "Your Pictures", m.model};
+    }
+    if (!l.empty()) g_furnKinds.push_back({"Your Pictures", "Your Pictures"}), g_furnCats.push_back("Your Pictures");
+}
 // Add-ons' pieces (v1.26): department|model|name|price|kind|design, after the shop's own
 void furnAddons() {
     std::set<std::string> have;
@@ -200,7 +222,8 @@ int stayNow() {
 int stayEnds(const Home& h) { return h.motel ? g_ini.geti("stay." + h.id, 0) : 0; }
 bool staying(const Home& h) { return stayEnds(h) > 0; }
 bool yours(const Home& h) { return owned(h) || staying(h); }  // yours to use now: a home you own, or a motel room you've paid for
-bool forSale(const Home& h) { return !h.motel && !h.mission && !h.lot && !owned(h); }
+bool gone(const Home& h) { return h.vi && !vihomes::here(h.id); }  // from a mod that isn't running
+bool forSale(const Home& h) { return !h.motel && !h.mission && !h.lot && !owned(h) && !gone(h); }
 int64_t stayPrice(const Home& h, int nights) { return h.price * (nights / 7 * 5 + nights % 7); }  // seven nights for the price of five
 std::string stayText(const Home& h) {
     const int days = stayEnds(h) / 1440 - stayNow() / 1440;
@@ -208,8 +231,11 @@ std::string stayText(const Home& h) {
 }
 const char* spawnLabel(int i);  // the home you wake up in (v1.18, below)
 void toggleSpawn(int i);
+std::string g_oddId;  // the house nobody stays in (haunt.cpp): what they ask for it, whatever the market does
+int64_t g_oddPrice = 0;
 int64_t priceOf(const Home& h) {  // what it costs today (v1.19), at the price setting (v1.21): a home of yours at the one it was bought at
     const int pct = g_ini.geti("own." + h.id, 0) == 1 ? std::clamp(g_ini.geti("scale." + h.id, 100), 10, 500) : economy::homePrices();
+    if (g_oddPrice > 0 && h.id == g_oddId) return g_oddPrice;
     const int64_t v = economy::priceNow(h.district, h.price);
     return pct == 100 ? v : std::max<int64_t>(1000, v * pct / 100 / 100 * 100);
 }
@@ -799,10 +825,19 @@ std::string g_noRoomWhy;  // why the last spot was refused, if it's a use spot i
 bool indoors(const Home& h, const Vector3& p) {
     return insideHome(h, p) && (h.lot || rayHit(game::vec(p.x, p.y, p.z + 0.3f), game::vec(p.x, p.y, p.z + 12.f), nullptr));
 }
-// The nearest spot to *at (same height, within `reach`) with room for the piece, and indoors in `in` if given; false: none.
+float landOf(const Home& h);  // both below
+int landAt(const Vector3& p, float further = 1.f);
+// (v1.28, issue 55) Out on the land of h, a patio in the middle of its plan too; not on the road.
+bool outOnLand(const Home& h, const Vector3& p) {
+    const int i = indoors(h, p) ? -1 : landAt(p);
+    return i >= 0 && &g_homes[size_t(i)] == &h && landOf(h) > 0.f && !PATHFIND::IS_POINT_ON_ROAD(p, Entity{});
+}
+// The nearest spot to *at (same height, within `reach`) with room for the piece, and in `in` if given: in its rooms, or out on its land when that's
+// where *at is (never slid through a wall, from one to the other); false: none.
 bool nearestRoom(uint64_t key, Vector3* at, float hd, const Entity& ignore, float reach, const Home* in = nullptr) {
     g_noRoomWhy.clear();
-    auto fits = [&](const Vector3& c) { return (!in || indoors(*in, c)) && keepsWayClear(key, c, hd, ignore) && roomFor(key, c, hd, ignore); };
+    const bool out = in && outOnLand(*in, *at);
+    auto fits = [&](const Vector3& c) { return (!in || (out ? outOnLand(*in, c) : indoors(*in, c))) && keepsWayClear(key, c, hd, ignore) && roomFor(key, c, hd, ignore); };
     if (fits(*at)) return true;
     for (float r = 0.15f; r <= reach + 0.001f; r += 0.15f)
         for (int k = 0; k < 8; ++k) {
@@ -900,6 +935,39 @@ int homeYouAreIn() {
 
 bool outdoorsHere() { const int i = homeYouAreIn(); return i < 0 || g_homes[size_t(i)].lot; }
 
+// (v1.28, issues 53 and 55) The ground around a house of yours is yours too: the terrace, the garden, the way down to the water. How many metres
+// out from its walls, by kind; where two homes of the list share a garden, it goes with the nearer one.
+float landOf(const Home& h) {
+    if (h.lot || h.motel || h.rv) return 0.f;
+    return h.kind == "Mansion" ? 40.f : h.kind == "House" || h.kind == "Cabin" || h.kind == "Stilt house" ? 14.f : h.kind == "Trailer" ? 8.f : 0.f;
+}
+float offPlan(const Home& h, const Vector3& p) {  // metres from its plan, 0 on it
+    const int s = turnSign(h);
+    const float a = -h.turn * float(s), c = std::cos(a), sn = std::sin(a), dx = p.x - h.origin.x, dy = p.y - h.origin.y;
+    const float x = dx * c - dy * sn, y = dx * sn + dy * c;
+    float best = 1e9f;
+    for (const Room& r : h.roomList) best = std::min(best, std::hypot(std::max(std::fabs(x - r.x) - r.w / 2, 0.f), std::max(std::fabs(y - r.y) - r.d / 2, 0.f)));
+    return best;
+}
+int landAt(const Vector3& p, float further) {  // the home whose land that is, yours or not; -1: nobody's
+    int best = -1;
+    float bd = 1e9f;
+    for (int i = 0; i < int(g_homes.size()); ++i) {
+        if (game::dist(p, g_homes[size_t(i)].origin) > 130.f) continue;
+        if (const float d = offPlan(g_homes[size_t(i)], p); d < bd) bd = d, best = i;
+    }
+    if (best < 0 || bd > landOf(g_homes[size_t(best)]) * further) return -1;
+    const Home& h = g_homes[size_t(best)];
+    const float floorZ = h.origin.z + h.lz;
+    return p.z > floorZ - 6.f && p.z < floorZ + 12.f ? best : -1;
+}
+// The home whose furniture you can see to from where you stand: the one you're in, or the one of yours whose land you're on
+int homeToFurnish() {
+    if (const int in = homeYouAreIn(); in >= 0) return in;
+    const int i = landAt(game::coords(game::me()));
+    return i >= 0 && owned(g_homes[size_t(i)]) ? i : -1;
+}
+
 // ---- loading ----
 // Places where the game starts a story mission when you arrive, with people there who shoot you (seen 2026-12-15 at the
 // Port Gellhorn trailer park: "Search the trailer for the crystal", then Wasted within 10 s). Homes within the radius
@@ -942,8 +1010,11 @@ void lotRead(Home& h) {
 void load() {
     g_loaded = true;
     g_homes.clear();
-    for (const bool motels : {false, true})
-        for (const std::string& raw : util::readLines(motels ? util::dataDir() + L"motels.txt" : homesTxt())) {
+    static std::deque<FrontDoor> s_viFronts;  // (their front doors: g_homes only points at them)
+    s_viFronts.clear();
+    for (const int list : {0, 1, 2}) {  // ours, motel rooms, VI Interiors' (v1.28)
+        const bool motels = list == 1;
+        for (const std::string& raw : util::readLines(list == 2 ? util::dataDir() + L"vi-homes.txt" : motels ? util::dataDir() + L"motels.txt" : homesTxt())) {
             const std::string l = util::trim(raw);
             if (l.empty() || l[0] == '#') continue;
             const std::vector<std::string> f = util::split(l, '|');
@@ -966,8 +1037,15 @@ void load() {
                 h.motel = true, h.front = nullptr;
                 if (sscanf_s(f[17].c_str(), "%f,%f,%f,%f", &h.door.x, &h.door.y, &h.door.z, &h.doorHd) != 4) continue;
             }
+            if (list == 2) {
+                FrontDoor fd{"", 0, 0, 0, 0, 1.2f, 0};
+                if (f.size() < 19 || h.roomList.empty() || sscanf_s(f[17].c_str(), "%f,%f,%f,%f,%f", &fd.x, &fd.y, &fd.ox, &fd.oy, &fd.dz) != 5) continue;
+                sscanf_s(f[18].c_str(), "%d,%d", &h.beds, &h.baths);
+                s_viFronts.push_back(fd), h.front = &s_viFronts.back(), h.vi = true;
+            }
             g_homes.push_back(h);
         }
+    }
     for (int k = 1; k <= kLots; ++k) {
         Home h;
         h.id = "lot" + std::to_string(k);
@@ -987,6 +1065,7 @@ void load() {
         if (std::find(g_furnCats.begin(), g_furnCats.end(), f[0]) == g_furnCats.end()) g_furnCats.push_back(f[0]);
     }
     furnAddons();
+    myPictures();
     furnJson();
     g_ini.load(iniPath());
     for (Home& h : g_homes) if (h.lot) lotRead(h);
@@ -1159,7 +1238,7 @@ void updateBlips() {
     if (!engine::blips::available()) return;
     labels::dropOldMarkers();
     for (Home& h : g_homes) {
-        const bool want = yours(h) || (g_showForSale && !h.motel && !h.mission && !h.lot) || g_ini.geti("map." + h.id, 0) == 1;  // (v1.18, #9: one home for sale shown from the phone)
+        const bool want = yours(h) || (g_showForSale && !h.motel && !h.mission && !h.lot && !gone(h)) || (g_ini.geti("map." + h.id, 0) == 1 && !gone(h));  // (v1.18, #9: one home for sale shown from the phone)
         if (!want || h.rv) { if (h.blip) engine::blips::remove(h.blip); continue; }  // (the motorhome: the Journey has its own marker)
         const bool mine = yours(h);
         if (h.blip && !engine::blips::exists(h.blip)) h.blip = 0;
@@ -1284,8 +1363,18 @@ void hiddenTick(double now) {
 int g_clearHome = -1;
 double g_clearUntil = 0, g_clearNext = 0;
 int g_clearRoom = 0;
-void clearStrangers(int i) { g_clearHome = i, g_clearUntil = util::now() + 16.0, g_clearNext = 0, g_clearRoom = 0; }
+void clearStrangers(int i) { if (config::may(config::Strangers)) g_clearHome = i, g_clearUntil = util::now() + 16.0, g_clearNext = 0, g_clearRoom = 0; }
 void strangerTick(double now) {
+    // One of VI Interiors' homes, and you walked in through its own door right after you bought it: whoever lived there is still in it
+    // (that mod keeps them away from your next trip there on)
+    static int s_in = -1;
+    static double s_look = 0;
+    if (now > s_look) {
+        s_look = now + 0.5;
+        const int in = homeYouAreIn();
+        if (in != s_in && in >= 0 && in != g_clearHome && g_homes[size_t(in)].vi && owned(g_homes[size_t(in)]) && !rented(g_homes[size_t(in)])) clearStrangers(in);
+        s_in = in;
+    }
     if (g_clearHome < 0) return;
     if (g_clearHome >= int(g_homes.size())) { g_clearHome = -1; return; }
     if (now < g_clearNext || teleport::busy()) return;
@@ -1308,7 +1397,7 @@ void strangerTick(double now) {
         for (const Ped& p : peopleByPool(h))
             if (!(p == game::me()) && !(p == game::basePed()) && !(p == partner) && !PED::IS_PED_A_PLAYER(p) && std::find(people.begin(), people.end(), p) == people.end()) people.push_back(p);
     for (Ped p : people) {
-        if (pets::isPet(p) || party::isGuest(p) || neighbours::isThem(p) || livein::isThem(p) || isGoing(p)) continue;  // your own pets live here, friends you asked over, and the one who lives with you
+        if (pets::isPet(p) || party::isGuest(p) || neighbours::isThem(p) || livein::isThem(p) || burglary::isThem(p) || haunt::isThem(p) || isGoing(p)) continue;  // your own pets live here, friends you asked over, and the one who lives with you
         const uint32_t pop = ENTITY::GET_ENTITY_POPULATION_TYPE(p), sc = uint32_t(ENTITY::GET_ENTITY_SCRIPT(p));
         if (h.motel || (pop == 8 && sc != 0 && !game::spawnedByKerosene(p))) {  // a motel's people are the game's own: only hidden
             if (std::find(g_hiddenPeople.begin(), g_hiddenPeople.end(), p) != g_hiddenPeople.end()) continue;
@@ -1320,11 +1409,178 @@ void strangerTick(double now) {
     }
     if (gone || hidden) util::log("homes: %s: %d people sent out of the rooms, %d hidden till you leave", h.id.c_str(), gone, hidden);
 }
+// (v1.28, issue 54) A night in a bed of yours does what the game says of its own: "Sleeping at your safehouse will also buff your stamina
+// capacity". The call is one VISE's authors found (MIT; see THIRD-PARTY).
+// And whoever hadn't slept in one of the game's own beds for long was "Tired" there ("Stamina recovery is affected until rested"): their stamina
+// came back at half the speed of everybody else's, however often they slept in yours. A whole night clears that; the bonus lasts a day.
+// When it ends stands in homes.ini (rested.jason, rested.lucia, in minutes of the game's calendar): the game may well be closed in between.
+constexpr int64_t kRestFor = 24 * 60;
+std::string restKey(int who) { return who == 1 ? "rested.jason" : "rested.lucia"; }
+int64_t calendar() { const int d = economy::dateNumber(); return d < 0 ? 0 : int64_t(d) * 1440 + CLOCK::GET_CLOCK_HOURS() * 60 + CLOCK::GET_CLOCK_MINUTES(); }
+void wellRested(const Ped& p, bool on) {
+    vh::invoke<void>(0x5C7300FDB87C96D6ull, p, BOOL(on), BOOL(on));
+    const float back = PED::_GET_STAMINA_RECHARGE_MULTIPLIER(p);
+    if (on && std::isfinite(back) && back < 1.f) PED::_SET_STAMINA_RECHARGE_MULTIPLIER(p, 1.f);
+    if (const int who = game::lead(); who >= 0) g_ini.set(restKey(who), on ? std::to_string(calendar() + kRestFor) : ""), saveIni();
+    if (on) util::log("homes: well rested for a day, stamina up to %.1f, coming back x%.2f (x%.2f before)", PED::_GET_PED_MAX_STAMINA(p), PED::_GET_STAMINA_RECHARGE_MULTIPLIER(p), back);
+}
+void restTick(double now) {
+    static double next = 0;
+    if (now < next) return;
+    next = now + 5.0;
+    const int who = game::lead();
+    const int64_t at = calendar(), till = who < 0 ? 0 : strtoll(g_ini.get(restKey(who)).c_str(), nullptr, 10);
+    if (!till || !at || !parts::settled()) return;
+    if (till - at > kRestFor + 5)  // the clock went back (an earlier save, somebody's time menu): a day from here, or it would never end
+        g_ini.set(restKey(who), std::to_string(at + kRestFor)), saveIni(), util::log("homes: the clock went back: the good night lasts a day from now");
+    else if (till <= at) wellRested(game::me(), false), util::log("homes: the good night has worn off");
+}
+std::string restNote(const Ped& p) {
+    return util::fmt("stamina %.2f of %.2f, comes back x%.2f, runs down x%.2f", PED::_GET_PED_STAMINA(p), PED::_GET_PED_MAX_STAMINA(p), PED::_GET_STAMINA_RECHARGE_MULTIPLIER(p), PED::_GET_STAMINA_DEPLETION_MULTIPLIER(p));
+}
+// (v1.28, issue 53) The game has spots for its street life everywhere, on your land too: somebody sat on the end of your pier feeding a manatee, day
+// after day. Whoever isn't yours and has kept to one place there for a few seconds goes, and the spot stays free: out of sight at once, and when
+// you can see them they get up and walk off. Passers-by, the police, anybody of a mission and whoever is fighting are left alone. The first 9 m
+// from the middle of a road belong to the street, bus stops and all. The lot is narrow at the sides, where the neighbors live, and deep at the
+// back: a mansion's pier ends 50 m behind the house.
+bool ourGuest(const Ped& p) {
+    return pets::isPet(p) || party::isGuest(p) || neighbours::isThem(p) || livein::isThem(p) || burglary::isThem(p) || haunt::isThem(p) || isGoing(p) || game::spawnedByKerosene(p);
+}
+bool byTheRoad(const Vector3& p) {
+    alignas(16) float at[8] = {}, hd[4] = {};
+    if (!PATHFIND::GET_CLOSEST_VEHICLE_NODE_WITH_HEADING(p, reinterpret_cast<Any>(at), reinterpret_cast<Any>(hd), 1, 3.0f, FALSE)) return false;
+    const float dx = p.x - at[0], dy = p.y - at[1], fx = -std::sin(hd[0]), fy = std::cos(hd[0]);  // the points of a road lie up to 60 m apart: how far beside its line
+    return std::hypot(dx, dy) < 9.f || (std::fabs(dx * fx + dy * fy) < 30.f && std::fabs(dx * fy - dy * fx) < 9.f);
+}
+bool onLot(const Home& h, const Vector3& p) {
+    if (landOf(h) <= 0.f || h.roomList.empty()) return false;
+    const int s = turnSign(h);
+    const float a = -h.turn * float(s), c = std::cos(a), sn = std::sin(a), dx = p.x - h.origin.x, dy = p.y - h.origin.y, x = dx * c - dy * sn, y = dx * sn + dy * c;
+    float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+    for (const Room& r : h.roomList) x0 = std::min(x0, r.x - r.w / 2), x1 = std::max(x1, r.x + r.w / 2), y0 = std::min(y0, r.y - r.d / 2), y1 = std::max(y1, r.y + r.d / 2);
+    const float ox = x < x0 ? x - x0 : x > x1 ? x - x1 : 0.f, oy = y < y0 ? y - y0 : y > y1 ? y - y1 : 0.f;  // out of its walls, to the sides of the plan
+    const bool big = h.kind == "Mansion", small = h.kind == "Trailer";
+    const float side = big ? 14.f : small ? 3.f : 5.f;
+    if (!h.front) return std::hypot(ox, oy) < side;
+    const float n = std::max(0.01f, std::hypot(h.front->ox, h.front->oy)), fx = h.front->ox / n, fy = h.front->oy / n;  // the way out of its front door
+    const float ahead = ox * fx + oy * fy, beside = std::fabs(ox * fy - oy * fx);
+    return beside < side && ahead < (big ? 14.f : small ? 4.f : 7.f) && ahead > (big ? -70.f : small ? -6.f : -16.f);
+}
+int lotAt(const Vector3& p) {  // whose lot that is, of the homes that are yours; the nearest home of the list has the say
+    int best = -1;
+    float bd = 1e9f;
+    for (int i = 0; i < int(g_homes.size()); ++i) {
+        if (game::dist(p, g_homes[size_t(i)].origin) > 130.f) continue;
+        if (const float d = offPlan(g_homes[size_t(i)], p); d < bd) bd = d, best = i;
+    }
+    if (best < 0) return -1;
+    const Home& h = g_homes[size_t(best)];
+    const float up = p.z - (h.origin.z + h.lz);
+    return owned(h) && !rented(h) && up > -6.f && up < 12.f && onLot(h, p) ? best : -1;
+}
+struct Stander { uint64_t model = 0; Vector3 at{}; double since = 0, seen = 0; bool left = false; };
+std::vector<Stander> g_standers;
+std::string standerNo(const Ped& p) {  // why somebody on your land may stay; "": they go
+    if (!game::exists(p) || !ENTITY::IS_ENTITY_A_PED(p) || p == game::me() || p == game::basePed() || p == partnerPed(false) || PED::IS_PED_A_PLAYER(p)) return "a player";
+    if (!PED::IS_PED_HUMAN(p)) return "an animal";  // the manatees by a pier, a dog in the yard
+    if (ourGuest(p)) return "yours";
+    if (ENTITY::IS_ENTITY_A_MISSION_ENTITY(p) || ENTITY::GET_ENTITY_SCRIPT(p) != 0) return "a script's";
+    if (ENTITY::IS_ENTITY_DEAD(p) || PED::IS_PED_IN_ANY_VEHICLE(p, FALSE, FALSE, FALSE) || PED::IS_PED_IN_COMBAT(p, Entity{}) || PED::IS_PED_FLEEING(p)) return "busy";
+    if (PED::GET_PED_RELATIONSHIP_GROUP_HASH(p) == util::joaat("COP")) return "police";
+    return "";
+}
+void landTick(double now) {
+    static double next = 0;
+    if (now < next) return;
+    next = now + 1.5;
+    if (!config::may(config::Strangers) || story::on() || !parts::settled() || teleport::busy()) return;
+    const Vector3 me = game::coords(game::me());
+    if (std::none_of(g_homes.begin(), g_homes.end(), [&](const Home& h) { return landOf(h) > 0.f && owned(h) && !rented(h) && game::dist(me, h.origin) < 150.f; })) return g_standers.clear();
+    int asked = 0;
+    for (const auto& v : doors::poolPeds()) {
+        if (!v.model || !std::isfinite(v.at.x) || game::dist(v.at, me) < 0.2f) continue;
+        const int i = lotAt(v.at);
+        if (i < 0 || insideHome(g_homes[size_t(i)], v.at)) continue;
+        Stander* s = nullptr;
+        for (Stander& o : g_standers) if (o.model == v.model && game::dist(o.at, v.at) < 0.5f) { s = &o; break; }
+        if (!s) { if (g_standers.size() < 64) g_standers.push_back({v.model, v.at, now, now, false}); continue; }
+        s->seen = now;
+        if (s->left || now - s->since < 4.0 || asked >= 2) continue;
+        s->left = true, ++asked;  // asked once: a handle for each is one of the game's 1850
+        const Ped p = doors::handleOfPed(v);
+        if (const std::string no = standerNo(p); !no.empty() || byTheRoad(v.at)) continue;
+        const Entity spot = TASK::_GET_SCENARIO_POINT_PED_IS_USING(p, TRUE);
+        const bool has = spot.valid() && TASK::DOES_SCENARIO_POINT_EXIST(spot);
+        if (has) TASK::_SET_SCENARIO_POINT_ACTIVE(spot, FALSE);
+        const float d = game::dist(v.at, me);
+        const bool seen = d < 25.f || (d < 90.f && ENTITY::IS_ENTITY_ON_SCREEN(p) && !ENTITY::IS_ENTITY_OCCLUDED(p));
+        if (seen) TASK::CLEAR_PED_TASKS(p, TRUE, FALSE), TASK::TASK_WANDER_STANDARD(p, 0.f, 0);
+        else { Ped q = p; game::deleteEntity(q); }
+        util::log("homes: %s: somebody kept to a spot on its land, %.0f m from its walls: %s%s", g_homes[size_t(i)].label.c_str(), offPlan(g_homes[size_t(i)], v.at), seen ? "off they go" : "gone", has ? ", and the spot stays free" : "");
+    }
+    g_standers.erase(std::remove_if(g_standers.begin(), g_standers.end(), [now](const Stander& s) { return now - s.seen > 6.0; }), g_standers.end());
+}
 // After a trip the camera still looked the way it did before: often at your face, in a small room (v1.21). It turns to look ahead with you.
 void lookAhead() {
     jobs::post("look ahead", [] {
         for (int k = 0; k < 100 && teleport::busy(); ++k) WAIT(100);
         vh::invoke<void>(0x19A22EB794602C16ull, 0.f, -0.08f);  // _CUT_GAMEPLAY_CAM_TO_RELATIVE_HEADING_AND_PITCH, in radians
+    });
+}
+void leave(int i);
+// VI Interiors' homes (v1.28): their floors come a moment after the street's, and the game calls the place loaded without them. You're held
+// in the doorway until the floor is there (you fell through it in two homes of eighty); after eight seconds you're put outside again.
+void standInside(int i) {
+    jobs::post("Going inside", [i] {
+        const Home& h = g_homes[size_t(i)];
+        const Ped me = game::me();
+        float hd = 0.f;
+        const Vector3 at = entry(h, turnSign(h), &hd);
+        const double from = util::now();
+        if (game::dist(game::coords(me), at) > 25.f || PED::IS_PED_IN_ANY_VEHICLE(me, FALSE, FALSE, FALSE)) return;  // the trip didn't happen
+        homes::dark(9.0);  // (it takes two to four seconds)
+        ENTITY::FREEZE_ENTITY_POSITION(me, TRUE);
+        ENTITY::SET_ENTITY_COORDS_NO_OFFSET(me, game::vec(at.x, at.y, at.z + 1.0f), FALSE, FALSE, FALSE, -1.0f);
+        bool there = false;
+        while (!there && util::now() - from < 8.0) {
+            WAIT(50);
+            there = std::fabs(floorUnder(game::vec(at.x, at.y, at.z + 0.7f), -999.f) - at.z) < 0.4f;
+            // (and the game calls the rooms ready: a probe finds the floor before it carries you)
+            const int in = INTERIOR::GET_INTERIOR_FROM_ENTITY(me);
+            if (util::now() - from < 4.0 && (in == 0 || !vh::invoke<BOOL>(0x2BA240376BEA9F2Dull, in))) there = false;
+        }
+        Vector3 spot = game::vec(at.x, at.y, at.z + 1.0f);
+        // A step further in where there's room for it: right at the closed door, the camera stood outside looking at it (nine homes)
+        if (there) {
+            const float dx = -std::sin(hd), dy = std::cos(hd);
+            const auto free = [&](float side, float up) {
+                const float sx = -dy * side, sy = dx * side;
+                const int t = SHAPETEST::START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE(game::vec(at.x + sx, at.y + sy, at.z + up), game::vec(at.x + dx * 1.7f + sx, at.y + dy * 1.7f + sy, at.z + up), 511, me, 7);
+                alignas(16) uint64_t hit[2] = {}, normal[2] = {}, ent[2] = {};
+                alignas(16) float end[4] = {};
+                return vh::invoke<uint32_t>(0xAEF704E212175383ull, t, hit, end, normal, ent, FALSE) == 2 && !(hit[0] & 0xFF);
+            };
+            const float x = at.x + dx * 1.2f, y = at.y + dy * 1.2f;
+            if (free(0.f, 0.3f) && free(0.25f, 0.9f) && free(-0.25f, 0.9f) && free(0.f, 1.6f) && std::fabs(floorUnder(game::vec(x, y, at.z + 0.7f), -999.f) - at.z) < 0.1f)
+                spot = game::vec(x, y, at.z + 1.0f), ENTITY::SET_ENTITY_COORDS_NO_OFFSET(me, spot, FALSE, FALSE, FALSE, -1.0f);
+        }
+        ENTITY::FREEZE_ENTITY_POSITION(me, FALSE);
+        homes::lightIn(0.6);
+        const double free0 = util::now();
+        util::log("homes: %s: its floor %s after %.1f s", h.id.c_str(), there ? "is there" : "isn't there", util::now() - from);
+        for (int again = 0; there && util::now() - free0 < 3.0;) {  // falling through it all the same: back up, and a moment longer
+            WAIT(30);
+            const Vector3 now = game::coords(me);
+            if (now.z > spot.z - 0.5f || std::hypot(now.x - spot.x, now.y - spot.y) > 4.f || !ENTITY::IS_ENTITY_IN_AIR(me)) continue;
+            if (++again > 4) { there = false; break; }
+            ENTITY::FREEZE_ENTITY_POSITION(me, TRUE), ENTITY::SET_ENTITY_COORDS_NO_OFFSET(me, spot, FALSE, FALSE, FALSE, -1.0f);
+            util::log("homes: %s: fell through its floor, held again (%d)", h.id.c_str(), again);
+            WAIT(700);
+            ENTITY::FREEZE_ENTITY_POSITION(me, FALSE);
+        }
+        if (there) return;
+        leave(i);
+        util::notify("The inside of %s isn't there yet: try again in a moment", h.label.c_str());
     });
 }
 void enter(int i, bool rememberOutside) {
@@ -1371,6 +1627,7 @@ void enter(int i, bool rememberOutside) {
             teleport::land(r);
         });
     }
+    if (h.vi) standInside(i);
     if (h.rv) livein::comeAlong();
     lookAhead();
     if (!h.lot) clearStrangers(i);
@@ -2009,8 +2266,8 @@ void putPiece(Piece* p) {
     saveFurniture();
 }
 void buyPiece(const Furn f) {
-    const int hi = homeYouAreIn();
-    if (hi < 0 || !owned(g_homes[size_t(hi)])) return util::notify("Go inside one of your homes first");
+    const int hi = homeToFurnish();
+    if (hi < 0 || !owned(g_homes[size_t(hi)])) return util::notify("Go inside one of your homes, or onto its land");
     jobs::post("buy furniture", [f, hi] {
         std::string how;
         Piece p;
@@ -2131,6 +2388,15 @@ void gatherRiders(int k) {
     if (!g_riders.empty()) util::log("homes: %zu thing(s) on %s go with it", g_riders.size(), g_pieces[size_t(k)].label.c_str());
 }
 // The riders set down on the carrier where it now stands (its at / heading set), or put away with it (store)
+// One of your pieces going to storage is still in the world for a frame or two, and nobody's: the thing it stood on took it for the house's own
+// and stored it a second time (v1.28: two lamps after Undo).
+std::vector<std::pair<Entity, double>> g_dying;
+void deletePiece(Entity& e) {
+    const double now = util::now();
+    g_dying.erase(std::remove_if(g_dying.begin(), g_dying.end(), [now](const auto& d) { return now - d.second > 3.0; }), g_dying.end());
+    g_dying.push_back({e, now});
+    game::deleteEntity(e);
+}
 void releaseRiders(bool store) {
     int n = 0;
     const bool haveCarrier = g_ridersOf >= 0 && g_ridersOf < int(g_pieces.size());
@@ -2142,7 +2408,7 @@ void releaseRiders(bool store) {
         if (!game::exists(q.e)) continue;
         ENTITY::DETACH_ENTITY(q.e, FALSE, FALSE);
         if (store || !haveCarrier) {
-            game::deleteEntity(q.e);
+            deletePiece(q.e);
             q.e = Entity{}, q.stored = true;
         } else {
             q.at = game::vec(c.at.x + r.local.x * cs - r.local.y * sn, c.at.y + r.local.x * sn + r.local.y * cs, c.at.z + r.local.z);
@@ -2241,9 +2507,10 @@ void sleepHere() {
         util::log("homes: sleep scenario %s", TASK::PED_HAS_USE_SCENARIO_TASK(me) ? "playing" : "refused");
         WAIT(4000);
         biz::clockByUs();
-        CLOCK::ADD_TO_CLOCK_TIME(8, 0, 0);
+        config::clockOn(8, 0);
         ENTITY::SET_ENTITY_HEALTH(me, ENTITY::GET_ENTITY_MAX_HEALTH(me, FALSE), Entity{}, FALSE, FALSE);
         PED::_RESTORE_PED_STAMINA(me, 100.f);
+        wellRested(me, true);
         WAIT(2000);
         TASK::CLEAR_PED_TASKS(me, TRUE, FALSE);
         const std::string rested = needs::slept(8, true);
@@ -2297,6 +2564,7 @@ void buy(int i, bool asFixer, bool loan = false, bool empty = false) {
         if (h.lot) return util::notify("Land is bought where you stand: Real Estate, Empty Lots");
         if (owned(h)) return util::notify("You own it already");
         if (h.mission) return util::notify("%s", notSold(h));
+        if (gone(h)) return util::notify("%s", notThere(i).c_str());
         if (asFixer && economy::justFlipped(h.id)) return util::notify("It was just fixed up: there's nothing left to repair. Buy it at the full price");
         boatNow(i);
         if (noRooms(i)) return util::notify("%s", notThere(i).c_str());  // nothing to go into: not a cent for it
@@ -2377,6 +2645,7 @@ std::string photoOf(const Home& h) { return "phone\\homes\\" + h.id + ".jpg"; }
 // (v1.27) Bedrooms and bathrooms of each layout, counted on its floor plan (the game's own list of rooms has halls and closets in it
 // too). {0, 0}: not counted yet, the listing says how many rooms then.
 std::pair<int, int> bedsOf(const Home& h) {
+    if (h.vi) return {h.beds, h.baths};
     static const std::map<std::string, std::pair<int, int>> known{
         {"int_hse_1_gfa", {3, 1}}, {"int_hse_2_gfa", {2, 1}}, {"int_hse_3_gfa", {2, 1}},    {"int_hse_5_gfa", {2, 1}},    {"int_hse_6_gfa", {2, 1}},
         {"int_hse_7_gfa", {3, 2}}, {"int_hse_9_gfa", {1, 1}}, {"int_hse_10_gfa", {2, 2}},   {"int_trl_2_gfa", {1, 1}},    {"int_trl_3_gfa", {2, 2}},
@@ -2711,7 +2980,10 @@ void tick(double now) {
         if (game::exists(p) && p != me && !ENTITY::IS_ENTITY_VISIBLE(p)) ENTITY::SET_ENTITY_VISIBLE(p, TRUE);
     }
     static double blipsAt = 0;
-    if (now - blipsAt > 5.0) blipsAt = now, updateBlips(), sendMapSection(now);
+    if (now - blipsAt > 5.0) {
+        blipsAt = now, updateBlips(), sendMapSection(now);
+        for (const Home& h : g_homes) if (h.vi && !gone(h)) vihomes::keep(h.id, owned(h) && !rented(h));  // (rented out: people live there again)
+    }
     // Whoever bought the gas house in an earlier version hears it, a while after the start and each time they go in
     static double gasAt = now + 25.0;
     if (now > gasAt) {
@@ -2730,12 +3002,12 @@ void tick(double now) {
     // Your home is yours: passers-by the street put inside (population 1-5, GTA's random kinds) are sent off. Never a
     // story character, a scene's cast, your partner or anyone Kerosene made.
     static double strangersAt = 0;
-    if (now - strangersAt > 2.0 && !jobs::busy()) {
+    if (now - strangersAt > 2.0 && !jobs::busy() && config::may(config::Strangers)) {
         strangersAt = now;
         const int in = homeYouAreIn();
         if (in >= 0 && yours(g_homes[size_t(in)]) && !g_homes[size_t(in)].lot) {  // (open land: people may walk over it)
             for (Ped q : game::nearbyPeds(25.f, 24)) {
-                if (!game::exists(q) || q == me || game::spawnedByKerosene(q) || !PED::IS_PED_HUMAN(q)) continue;
+                if (!game::exists(q) || q == me || game::spawnedByKerosene(q) || !PED::IS_PED_HUMAN(q) || engine::ped::isPlayer(engine::Handle{q.a, q.b})) continue;
                 const Entity pc = PERSCHAR::_GET_PERSCHAR_INDEX_FROM_PED_INDEX(q);
                 if (pc.valid() && PERSCHAR::VI_GET_PERSCHAR_CHARACTER_HASH(pc)) continue;
                 const uint32_t pop = ENTITY::GET_ENTITY_POPULATION_TYPE(q);
@@ -2812,12 +3084,14 @@ bool g_viewing = false;  // the lab's own camera is on (pictures of a design): n
 // ---- living in a home (2026-12-15): things in the house are used where they are, with D-pad right (E on a keyboard,
 // which the game's own bindings give D-pad right). The phone apps only shop. Tap to use; some things also take a hold.
 namespace {
-enum class Use { DoorIn, DoorOut, Through, Checkin, Safe, Bed, Job, Piece, PutDown, HouseSeat, Wardrobe, Pet, BizDoor, Deliver, Activity, Partner, Racks, Crew, Trouble, Lamp, Sale, Camp, Screen, Visitor, Trunk, Mend, Leaf, Pick };
+enum class Use { DoorIn, DoorOut, Through, Checkin, Safe, Bed, Job, Piece, PutDown, HouseSeat, Wardrobe, Pet, BizDoor, Deliver, Activity, Partner, Racks, Crew, Trouble, Lamp, Sale, Camp, Screen, Visitor, Trunk, Mend, Leaf, Pick, Dealer, Burglar };
 struct Spot { Use kind; Vector3 at; float radius; int home, arg; std::string label, tap, hold; float heading = 0; bool seen = true; int piece = -1; Entity e{}; std::string life; };  // life: something of the house's to use, known by its kind and place
 constexpr const char* kTakeOut = "Take cash out";
 std::vector<Spot> g_spots;
 bool lampSpot(const Vector3& me, int i, Spot* sp);  // below: lamps (v1.23)
 void lampsTick(double now, const Vector3& me, const Home& h);
+void powerTick(double now);  // the lamps in a thunderstorm (v1.28)
+struct Power { int step = -1, home = -1, secs = 0; double next = 0; bool out = false; std::vector<std::pair<Entity, int>> lamps; } g_power;
 void lampUse(const Spot& sp, bool hold);
 bool screenSpot(const Vector3& me, int i, Spot* sp);  // TVs and arcade machines (v1.25)
 void screenUse(const Spot& sp, bool hold);
@@ -3276,11 +3550,12 @@ void sleepInBed(const Bed b, bool tent = false) {  // tent: on the ground in it 
         bool night = false;
         const int mins = sleepMinutes(&night), hours = (mins + 30) / 60;
         biz::clockByUs();
-        CLOCK::ADD_TO_CLOCK_TIME(mins / 60, mins % 60, 0);
+        config::clockOn(mins / 60, mins % 60);
         if (const int here = homeYouAreIn(); here >= 0 && owned(g_homes[size_t(here)]) && !career::rests(g_homes[size_t(here)].id)) career::did("bed");
         const std::string rested = needs::slept(hours, night);  // at once: a look at the clock in between would count these hours as awake
         ENTITY::SET_ENTITY_HEALTH(me, ENTITY::GET_ENTITY_MAX_HEALTH(me, FALSE), Entity{}, FALSE, FALSE);
         PED::_RESTORE_PED_STAMINA(me, 100.f);
+        if (night) wellRested(me, true);
         WAIT(2500);
         if (seen) {  // morning: still lying there, then up while the screen blinks
             WAIT(2300);
@@ -3297,6 +3572,7 @@ void sleepInBed(const Bed b, bool tent = false) {  // tent: on the ground in it 
         }
         util::log("homes: slept: lay at %.2f %.2f %.2f (bed top %.2f), %.2f at the end; back up at %.2f %.2f %.2f", lay.x, lay.y, lay.z, top.z, woke.z, from.x, from.y, from.z);
         const std::string say = util::fmt(!night ? "Napped. It's %02d:%02d%s" : "Good morning. It's %02d:%02d%s", CLOCK::GET_CLOCK_HOURS(), CLOCK::GET_CLOCK_MINUTES(), rested.c_str());
+        if (night && !tent) voices::woke();  // (v1.28)
         if (!night || tent || !nightClothes()) return util::notify("%s", say.c_str());
         // the screen stays dark till you're in what you sleep in (the clothes are a job of their own, before this one; 25 s at most)
         g_fadeUntil = util::now() + 25.0;
@@ -4081,7 +4357,7 @@ void lifeEffect(const std::string& kind, bool held) {
     }
     const LifeUse* u = lifeUse(kind);
     const int mins = u ? (held && u->holdMinutes ? u->holdMinutes : u->minutes) : 0;
-    if (mins > 0) biz::clockByUs(), CLOCK::ADD_TO_CLOCK_TIME(0, mins, 0);
+    if (mins > 0) biz::clockByUs(), config::clockOn(0, mins);
     if (!what.empty()) util::notify("%s%s", what.c_str(), needs::used(kind, held).c_str());
     util::log("homes: life: %s done (%s), health %d -> %d of %d, %d min on", kind.c_str(), held ? "hold" : "tap", hp, ENTITY::GET_ENTITY_HEALTH(me), mx, mins);
 }
@@ -4488,6 +4764,10 @@ void rebuildSpots(double now) {
         g_spots.push_back({Use::Activity, me, 3.f, -1, -1, u ? u->label : "", "Stop", ""});
         return;
     }
+    if (burglary::inside()) {  // (v1.28) in somebody's house: only what a burglar cares for
+        for (const burglary::Offer& o : burglary::offers(me)) g_spots.push_back({Use::Burglar, o.at, o.radius, -1, o.nr, o.label, o.tap, ""});
+        return;
+    }
     const int in = homeYouAreIn();
     if (in < 0) signSpots(me);
     if ((in < 0 || g_homes[size_t(in)].lot) && g_carrying < 0) camp::spots(me);  // (v1.25) your camp, and the deck of your own boat
@@ -4690,6 +4970,8 @@ void rebuildSpots(double now) {
             }
         if (biz::deliverySpot(me, &at, &label, &tap)) g_spots.push_back({Use::Deliver, at, 5.f, -1, 0, label, tap, ""});  // a delivery shift's customer
         else if (crime::spot(me, &at, &label, &tap)) g_spots.push_back({Use::Deliver, at, 5.f, -1, 1, label, tap, ""});  // the Underworld's buyer
+        for (const burglary::Offer& o : burglary::offers(me)) g_spots.push_back({Use::Burglar, o.at, o.radius, -1, o.nr, o.label, o.tap, ""});
+        if (dealer::spot(me, &at, &label, &tap, &hold)) g_spots.push_back({Use::Dealer, at, 5.f, -1, 0, label, tap, hold});  // a customer on your corner, or somebody at a garage (v1.28)
     }
     if (g_carrying < 0)  // your pets (pets.cpp): E pets one, hold sends it home or takes it along
         for (const pets::PetSpot& ps : pets::spots()) {
@@ -4802,7 +5084,8 @@ void checkSight() {
     const float myZ = game::coords(game::me()).z;
     const int in = homeYouAreIn();
     const bool lot = in >= 0 && g_homes[size_t(in)].lot;
-    g_inNow = in >= 0 ? g_homes[size_t(in)].id : "";
+    const int about = in >= 0 ? in : homeToFurnish();  // (its garden furniture is seen from the garden)
+    g_inNow = about >= 0 ? g_homes[size_t(about)].id : "";
     for (Spot& sp : g_spots) {
         if (sp.kind == Use::PutDown || (sp.kind == Use::DoorIn && sp.heading > 0.f)) continue;
         const Vector3 to = game::vec(sp.at.x, sp.at.y, pointZ(sp, myZ) + 0.4f);
@@ -4863,6 +5146,8 @@ void act(const Spot& sp, bool hold) {
         case Use::BizDoor: if (hold) biz::shiftToggle(sp.arg); else if (!sp.tap.empty()) doors::toggleBiz(sp.arg); break;  // (a place without a door: nothing to lock)
         case Use::Deliver: if (!hold) sp.arg == 1 ? crime::handOver() : biz::deliver(); break;
         case Use::Crew: if (!hold) crew::talk(sp.arg); break;
+        case Use::Dealer: dealer::use(hold); break;
+        case Use::Burglar: if (!hold) burglary::use(sp.arg); break;
         case Use::Trouble: if (!hold) trouble::tellThem(); break;
         case Use::Visitor:
             if (!sp.arg) neighbours::use(hold);
@@ -5560,7 +5845,8 @@ void startView(float yaw) {
 // The way it wants to go, kept to the rooms: along a wall it slides, and pushed for a moment it's through it (into the next
 // room, or out into the yard); a ceiling or a floor takes a longer push.
 Vector3 keepInRooms(const Vector3& next, const Vector3& want, double now) {
-    if (g_outdoors && inRoom(next)) g_outdoors = false;
+    if (!g_rooms) g_outdoors = !inRoom(next);  // begun outside: in through a door and out again
+    else if (g_outdoors && inRoom(next)) g_outdoors = false;
     if (g_outdoors || !g_rooms || roomWithin(next, 0.22f) || (!inRoom(g_pos) && inRoom(next))) { g_pushSince = 0; return next; }
     const Vector3 tries[] = {game::vec(next.x, g_pos.y, next.z), game::vec(g_pos.x, next.y, next.z), game::vec(next.x, next.y, g_pos.z), game::vec(next.x, g_pos.y, g_pos.z), game::vec(g_pos.x, next.y, g_pos.z)};
     const float flat = std::hypot(want.x, want.y);
@@ -5617,16 +5903,16 @@ void letGo() {  // the homes' code has faulted: nothing is worked out any more, 
 }
 
 std::string whyNot(int i) {  // "": you can furnish home i now
-    if (i < 0 || !owned(g_homes[size_t(i)])) return "Go inside one of your homes first";
+    if (i < 0 || !owned(g_homes[size_t(i)])) return "Go inside one of your homes, or onto its land";
     if (rented(g_homes[size_t(i)])) return "Tenants live there";
     if (game::vehicle().valid()) return "Get out of the car first";  // (a car on your lot)
     if (interiors::pending(g_homes[size_t(i)])) return "The designer needs an empty house first: go out for a minute, then come back";
     return "";
 }
 void enterMode() {
-    const int i = homeYouAreIn();
-    if (i >= 0 && !whyNot(i).empty()) { g_want = false; return util::notify("%s", whyNot(i).c_str()); }
-    if (i < 0 || !owned(g_homes[size_t(i)])) { g_want = false; return util::notify("Rearrange House works inside a home of yours"); }
+    const bool out = homeYouAreIn() < 0;  // (v1.28) begun out on its land
+    const int i = homeToFurnish();
+    if (const std::string why = whyNot(i); !why.empty()) { g_want = false; return util::notify("%s", why.c_str()); }
     if (g_designing) { g_want = false; return util::notify("A moment: your home is still being furnished"); }
     g_cam = CAM::CREATE_CAMERA(util::joaat("DEFAULT_SCRIPTED_CAMERA"), FALSE);
     if (g_cam < 0) { g_want = false; return util::notify("Rearrange House: the game made no camera"); }
@@ -5638,6 +5924,10 @@ void enterMode() {
     g_yaw = gr.z * k, g_pitch = -0.55f;
     g_pos = game::vec(gp.x, gp.y, gp.z + 1.2f);
     startView(g_yaw);
+    if (out) {  // over your head: the game's own camera may stand beyond the land's edge
+        const Vector3 at = game::coords(game::me());
+        g_outdoors = true, g_pos = game::vec(at.x, at.y, at.z + 2.2f);
+    }
     g_vel = game::vec(0, 0, 0);
     g_haveGp = false;
     CAM::SET_CAM_ACTIVE(g_cam, TRUE);
@@ -5691,6 +5981,7 @@ void undo() {
     const Undo u = g_undo.back();
     g_undo.pop_back();
     int back = 0;
+    std::vector<unsigned> stored;
     for (const Was& w : u.moved) {
         Piece* const it = pieceNr(w.nr);  // that very piece, not one like it that took its place in the list
         if (!it || it->key != w.key) continue;  // gone since (sold, thrown away)
@@ -5705,11 +5996,7 @@ void undo() {
         }
         p.at = w.at, p.heading = w.hd;
         if (p.stored || !game::exists(p.e)) {  // it went to storage: out again where it was
-            jobs::post("undo", [nr = p.nr, mark = parts::counted(g_busy)] {
-                std::string why;
-                if (!comeBack(nr, &why)) return util::log("rearrange: undo: %s", why.c_str());
-                if (Piece* q = pieceNr(nr)) q->stored = false, saveFurniture();
-            });
+            stored.push_back(p.nr);
             continue;
         }
         putAt(p.e, p.at);
@@ -5717,6 +6004,15 @@ void undo() {
         ENTITY::SET_ENTITY_COLLISION(p.e, TRUE, TRUE, 0);
         ENTITY::FREEZE_ENTITY_POSITION(p.e, TRUE);
     }
+    if (!stored.empty())  // (one job for all of them: a full shelf had more things on it than jobs can wait in line)
+        jobs::post("undo", [stored, mark = parts::counted(g_busy)] {
+            for (const unsigned nr : stored) {
+                std::string why;
+                if (!comeBack(nr, &why)) util::log("rearrange: undo: %s", why.c_str());
+                else if (Piece* q = pieceNr(nr)) q->stored = false;
+            }
+            saveFurniture();
+        });
     saveFurniture();
     say(back ? "Undone: " + u.label + " is back as it was" : u.label + " is gone: that can't be undone");
 }
@@ -5807,8 +6103,16 @@ void dropSafe() {  // no longer in hand: it isn't one of your pieces
     g_hoverPiece = -1;
     g_pieces.erase(std::remove_if(g_pieces.begin(), g_pieces.end(), [](const Piece& p) { return p.safe; }), g_pieces.end());
 }
-// tintTo: the copy in that colour (Colour on one of the house's things); else the original's own colour
-void takeOver(Entity e, bool thenHold, bool toStore, int rideOn = -1, int tintTo = -1) {
+bool notTheirs(const Entity& e) {  // ours, though it's no piece: a safe, a job's tool, the camp
+    for (const auto& d : g_dying) if (d.first == e && util::now() - d.second < 3.0) return true;
+    for (const auto& kv : g_safes) if (kv.second == e) return true;
+    for (const auto& kv : g_jobItems) if (kv.second == e) return true;
+    return camp::partOf(e);
+}
+std::vector<Was> g_went;  // what the last Store took along: Undo brings all of it back
+int storeWhatsOn(const Piece& p, int deep);
+// tintTo: the copy in that colour (Colour on one of the house's things); else the original's own colour. deep: it goes along with what it stands on
+void takeOver(Entity e, bool thenHold, bool toStore, int rideOn = -1, int tintTo = -1, int deep = 0) {
     const uint64_t key = game::modelOf(e);
     const Vector3 at = game::coords(e);
     const float hd = game::heading(e);
@@ -5820,11 +6124,18 @@ void takeOver(Entity e, bool thenHold, bool toStore, int rideOn = -1, int tintTo
     Gone g;
     g.home = id, g.key = key, g.at = at, g.e = e;
     if (toStore) {
+        g_went.push_back({p.nr, key, at, hd, false, p.size});
+        p.e = e;
+        const int along = deep < 3 ? storeWhatsOn(p, deep + 1) : 0;  // (30 Dec: the box on a dresser stayed behind, in the air)
+        p.e = Entity{};
         hideObj(e);
         p.stored = true;
         g_pieces.push_back(p), g_gone.push_back(g);
         saveFurniture(), saveGone();
-        return say(p.label + " put in storage");
+        if (deep) return;
+        say(p.label + " put in storage");
+        if (along) say(std::to_string(along) + " thing(s) on it went to storage too");
+        return;
     }
     const bool posted = jobs::post("take over", [p, g, thenHold, rideOn, mark = parts::counted(g_busy)]() mutable {
         std::string why;
@@ -5839,19 +6150,18 @@ void takeOver(Entity e, bool thenHold, bool toStore, int rideOn = -1, int tintTo
 }
 // The house's own things standing on piece k (a vase on its table): taken over as pieces, then riding on it. Found with
 // probes straight down over its top (4 x 4), objects only; the hidden originals have no collision and aren't found.
-void houseRiders(int k) {
-    if (k < 0 || k >= int(g_pieces.size())) return;
-    const Piece p = g_pieces[size_t(k)];
+std::vector<Entity> houseOn(const Piece& p, const Entity& self) {
+    std::vector<Entity> on;
     const Box b = boxOf(p);
-    if (!b.ok || b.z1 - b.z0 < 0.2f || !game::exists(p.e)) return;
+    if (!b.ok || b.z1 - b.z0 < 0.2f || !game::exists(self)) return on;
     const float top = p.at.z + b.z1, cs = std::cos(p.heading), sn = std::sin(p.heading);
     std::vector<Entity> seen;
     for (int i = 0; i < 4; ++i)
         for (int j = 0; j < 4; ++j) {
             const float lx = b.x0 + (b.x1 - b.x0) * (0.125f + 0.25f * float(i)), ly = b.y0 + (b.y1 - b.y0) * (0.125f + 0.25f * float(j));
             const float x = p.at.x + lx * cs - ly * sn, y = p.at.y + lx * sn + ly * cs;
-            const Hit h = probe(game::vec(x, y, top + 0.9f), game::vec(x, y, top - 0.03f), 16, p.e);
-            if (!h.ok || !game::exists(h.e) || ourPiece(h.e)) continue;
+            const Hit h = probe(game::vec(x, y, top + 0.9f), game::vec(x, y, top - 0.03f), 16, self);
+            if (!h.ok || !game::exists(h.e) || h.e == self || ourPiece(h.e) || notTheirs(h.e)) continue;
             bool dup = false;
             for (const Entity& e : seen) dup = dup || e == h.e;
             if (dup) continue;
@@ -5861,14 +6171,63 @@ void houseRiders(int k) {
             if (!bq.ok || bq.z1 - bq.z0 > 1.6f) continue;  // tall things lean on walls, not on tables
             const float base = game::coords(h.e).z + bq.z0;
             if (std::fabs(base - top) > 0.06f) continue;
-            takeOver(h.e, false, false, k);
+            on.push_back(h.e);
         }
-    if (!seen.empty()) util::log("homes: %zu of the house's things over %s", seen.size(), p.label.c_str());
+    // (30 Dec) and those between the probes, a small cat on a console, or inside: the books of a shelf
+    const std::vector<doors::PoolVeh> about = objectsAbout(p.at, 0.5);
+    const float reach = 0.5f + std::hypot(std::max(std::fabs(b.x0), std::fabs(b.x1)), std::max(std::fabs(b.y0), std::fabs(b.y1)));
+    for (const auto& o : about) {
+        if (on.size() >= 24) break;
+        if (std::hypot(o.at.x - p.at.x, o.at.y - p.at.y) > reach || std::fabs(o.at.z - p.at.z) > 3.f) continue;
+        const Entity e = doors::handleOf(o);
+        if (!game::exists(e) || e == self || e == p.e || ourPiece(e) || isPiece(e) || notTheirs(e) || !ENTITY::IS_ENTITY_VISIBLE(e) || std::find(on.begin(), on.end(), e) != on.end()) continue;
+        Piece q;
+        q.key = o.model, q.at = game::coords(e), q.heading = game::heading(e), q.e = e;
+        if (const Box bq = modelBox(o.model); !bq.ok || bq.z1 - bq.z0 > 1.6f || !standsOn(q, p)) continue;
+        on.push_back(e);
+    }
+    if (!on.empty()) util::log("homes: %zu of the house's things over %s", on.size(), p.label.c_str());
+    return on;
 }
+void houseRiders(int k) {
+    if (k < 0 || k >= int(g_pieces.size())) return;
+    const Piece p = g_pieces[size_t(k)];
+    for (const Entity& e : houseOn(p, p.e)) takeOver(e, false, false, k);
+}
+// P goes to storage: what stands on it goes too, the house's own things and yours, and what stands on those
+int storeWhatsOn(const Piece& p, int deep) {
+    int n = 0;
+    std::vector<unsigned> mine;
+    for (const Piece& q : g_pieces) if (!q.stored && q.home == p.home && q.nr != p.nr && game::exists(q.e) && standsOn(q, p)) mine.push_back(q.nr);
+    for (const Entity& e : houseOn(p, p.e)) if (ENTITY::IS_ENTITY_VISIBLE(e)) takeOver(e, false, true, -1, -1, deep), ++n;  // (gone already with something it stood on: once is enough)
+    for (const unsigned nr : mine)
+        if (Piece* q = pieceNr(nr)) {
+            const Piece was = *q;
+            if (deep < 3) n += storeWhatsOn(was, deep + 1);
+            q = pieceNr(nr);
+            if (!q || q->stored) continue;
+            g_went.push_back({nr, q->key, q->at, q->heading, false, q->size});
+            deletePiece(q->e), q->e = Entity{}, q->stored = true, ++n;
+        }
+    return n;
+}
+void toStorageNow(int k);
 void toStorage(int k) {
     Piece& p = g_pieces[size_t(k)];
-    if (g_ridersOf == k && !g_riders.empty()) say(std::to_string(g_riders.size()) + " thing(s) on it went to storage too"), releaseRiders(true);
-    if (game::exists(p.e)) game::deleteEntity(p.e);
+    size_t n = 0;
+    if (g_ridersOf == k && !g_riders.empty()) n = g_riders.size(), releaseRiders(true);
+    if (g_held != k && game::exists(p.e)) {  // the house's own things on it as well (those of a piece in hand ride on it already)
+        const Piece was = p;
+        const size_t before = g_went.size();
+        for (const Entity& e : houseOn(was, was.e)) if (ENTITY::IS_ENTITY_VISIBLE(e)) takeOver(e, false, true, -1, -1, 1);
+        n += g_went.size() - before;
+    }
+    toStorageNow(k);
+    if (n) say(std::to_string(n) + " thing(s) on it went to storage too");
+}
+void toStorageNow(int k) {
+    Piece& p = g_pieces[size_t(k)];
+    if (game::exists(p.e)) deletePiece(p.e);
     p.e = Entity{}, p.stored = true;
     if (g_held == k) g_held = -1;
     saveFurniture();
@@ -5941,7 +6300,11 @@ void putBack() {  // what's held goes back where it was (from storage: back in s
     if (p.size != g_heldFromSize) {
         heldSize(g_heldFromSize / p.size), p.size = g_heldFromSize;
     }
-    if (g_heldFromStore) { const int k = g_held; g_held = -1; toStorage(k); return; }
+    if (g_heldFromStore) {  // (only this: it isn't standing anywhere yet, and what's near it isn't on it)
+        const int k = g_held;
+        g_held = -1, toStorageNow(k);
+        return;
+    }
     p.at = g_heldFrom, p.heading = g_heldFromHd;
     if (game::exists(p.e)) {
         putAt(p.e, p.at);
@@ -6095,7 +6458,7 @@ int shopThumb(const std::string& model, bool load = true) {
     const auto it = tex.find(model);
     if (it != tex.end()) return it->second;
     if (tex.size() >= 900 || !load) return -2;  // not loaded (rushing past pictures doesn't load them): not the same as having none
-    std::wstring w = util::dataDir() + L"phone\\thumbs\\" + std::wstring(model.begin(), model.end()) + L".jpg";
+    std::wstring w = util::dataDir() + (mypics::has(model) ? L"phone\\mine\\" : L"phone\\thumbs\\") + std::wstring(model.begin(), model.end()) + L".jpg";  // (v1.28: your picture, not the painting it took the place of)
     if (!util::fileExists(w)) w = util::dataDir() + L"phone\\furniture\\" + std::wstring(model.begin(), model.end()) + L".jpg";  // (v1.26) an add-on's piece has no small copy
     int id = -1;
     if (util::fileExists(w)) {
@@ -6323,9 +6686,17 @@ void act(int vk) {
         if (g_hoverPiece >= 0) {
             gatherRiders(g_hoverPiece);  // what's on it goes to storage with it
             remember(g_hoverPiece, g_pieces[size_t(g_hoverPiece)].at, g_pieces[size_t(g_hoverPiece)].heading, false, g_pieces[size_t(g_hoverPiece)].size);
-            toStorage(g_hoverPiece);
+            g_went.clear(), toStorage(g_hoverPiece);
+            std::vector<Was>& moved = g_undo.back().moved;
+            moved.insert(moved.end(), g_went.begin(), g_went.end()), g_went.clear();
+        } else if (game::exists(g_hover)) {
+            Undo u;
+            u.label = houseName(game::modelOf(g_hover));
+            g_went.clear(), takeOver(g_hover, false, true);
+            u.moved.swap(g_went);
+            if (!u.moved.empty()) g_undo.push_back(u);
+            if (g_undo.size() > 20) g_undo.erase(g_undo.begin());
         }
-        else if (game::exists(g_hover)) takeOver(g_hover, false, true);
     } else if (trayKey) {
         if (stored().empty()) say("Storage is empty: buy furniture on the phone, or put things away here");
         else g_tray = true, g_traySel = std::clamp(g_traySel, 0, int(stored().size()) - 1);
@@ -6340,7 +6711,7 @@ bool hoverOn(const Entity& e) {
     for (const auto& kv : g_safes) if (kv.second == e) return false;
     for (const auto& kv : g_jobItems) if (kv.second == e) return false;
     if (camp::partOf(e)) return false;  // (camping on your own lot: packed up on the phone)
-    if (!onFootprint(g_homes[size_t(g_home)], game::coords(e), 0.5f)) return false;
+    if (const Vector3 at = game::coords(e); !onFootprint(g_homes[size_t(g_home)], at, 0.5f) && !(household(game::modelOf(e)) && landAt(at) == g_home)) return false;  // (out on the land: what furniture there is)
     g_hover = e;
     return true;
 }
@@ -6428,7 +6799,15 @@ void draw() {
             const int t = shopThumb(shown(k).model, still);
             const float w = o == 0 ? 0.125f : 0.1f, x = 0.5f + float(o) * 0.14f - w / 2, y = (o == 0 ? 0.56f : 0.573f) + low;
             if (o == 0) drawRect(x - 0.004f, y - 0.006f, w + 0.008f, w * 0.5625f * 16.f / 9.f + 0.012f, 0xF0609CFF);
-            if (t >= 0) drawImage(t, x, y, w, w * 0.5625f * 16.f / 9.f, o == 0 ? 1.f : 0.7f);
+            if (t >= 0) {
+                const float h = w * 0.5625f * 16.f / 9.f;
+                float iw = w, ih = h;
+                if (const float a = mypics::shape(shown(k).model) * 9.f / 16.f; a > 0) {  // yours: in its own shape
+                    drawRect(x, y, w, h, 0x2A2A2EFF);
+                    a < 1 ? iw = w * a : ih = h / a;
+                }
+                drawImage(t, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih, o == 0 ? 1.f : 0.7f);
+            }
             else if (t == -1) {  // no photo of it
                 drawRect(x, y, w, w * 0.5625f * 16.f / 9.f, 0x2A2A2EFF);
                 lang::text("No photo", x + w / 2, y + w * 0.44f, 0.013f, 0xFFFFFF70, 1);
@@ -6587,7 +6966,8 @@ bool frame(double now) {
     if (kept.x != next.x || kept.y != next.y || kept.z != next.z) g_vel = game::vec((kept.x - g_pos.x) / std::max(dt, 0.001f), (kept.y - g_pos.y) / std::max(dt, 0.001f), (kept.z - g_pos.z) / std::max(dt, 0.001f));
     if (const float v = std::sqrt(g_vel.x * g_vel.x + g_vel.y * g_vel.y + g_vel.z * g_vel.z); v > 9.f) g_vel = game::vec(0, 0, 0);  // it popped through a wall
     next = kept;
-    if (onFootprint(h, game::vec(next.x, next.y, floorZ + 1.f), 4.f) && next.z > floorZ - 1.f && next.z < floorZ + 14.f) g_pos = next;  // kept over the house
+    const bool land = g_outdoors && landAt(next) == g_home;
+    if (land || (onFootprint(h, game::vec(next.x, next.y, floorZ + 1.f), 4.f) && next.z > floorZ - 1.f && next.z < floorZ + 14.f)) g_pos = next;  // kept over the house and its land
     else g_vel = game::vec(0, 0, 0);
     CAM::SET_CAM_COORD(g_cam, g_pos, FALSE);
     const float ck = rotDeg() ? 57.2957795f : 1.f;
@@ -6629,7 +7009,7 @@ bool frame(double now) {
             if (game::dist(want, g_aim.at) > 0.03f || sideWas != g_hangSide || keyWas != p.key || noWas != g_holdNo) {  // again only when the aim moves
                 want = g_aim.at, sideWas = g_hangSide, keyWas = p.key, noWas = g_holdNo;
                 const Vector3 front = game::vec(g_aim.at.x + n.x * 0.3f, g_aim.at.y + n.y * 0.3f, g_aim.at.z);
-                const bool in = indoors(g_homes[size_t(g_home)], front);
+                const bool in = indoors(g_homes[size_t(g_home)], front) || outOnLand(g_homes[size_t(g_home)], front);
                 ok = in && hangSlide(p.key, g_aim.at, n, g_hangSide, p.e, 0.3f, &o, &hd);
                 why = in ? g_wallWhy : "that's outside your home";
             }
@@ -6664,7 +7044,8 @@ bool frame(double now) {
                                 if (!over.ok || std::fabs(over.at.z - c.z) > 0.02f) continue;
                             }
                             const Vector3 o = game::vec(c.x - (mx * cs - my * sn), c.y - (mx * sn + my * cs), c.z - b.z1 - 0.005f);
-                            ok = indoors(g_homes[size_t(g_home)], game::vec(c.x, c.y, c.z - 0.3f)) && roomFor(p.key, o, g_heldHd, p.e);
+                            const Vector3 below = game::vec(c.x, c.y, c.z - 0.3f);
+                            ok = (indoors(g_homes[size_t(g_home)], below) || outOnLand(g_homes[size_t(g_home)], below)) && roomFor(p.key, o, g_heldHd, p.e);
                             if (ok) hung = o;
                         }
                 }
@@ -6763,12 +7144,14 @@ bool g_labNoRooms = false;  // (tests: as if the story had taken it away)
 bool noRooms(int i) {
     if (g_homes[size_t(i)].lot) return false;
     if (g_labNoRooms) return true;
+    if (g_homes[size_t(i)].vi) return gone(g_homes[size_t(i)]);  // (its rooms stand in the open for the game: it knows none there)
     if (roomsAt(g_homes[size_t(i)])) return false;
     for (const Home& h : g_homes) if (roomsAt(h)) return true;  // the game knows the others' rooms: this one's really aren't there
     return false;
 }
 std::string notThere(int i) {
     const Home& h = g_homes[size_t(i)];
+    if (h.vi) return h.label + " comes with the mod VI Interiors, and that isn't running: start the game with it";
     return h.design == kBoatDesign ? "The houseboat isn't at any of its piers at this point in the story" : h.label + " isn't there at this point in the story";
 }
 int boatAt() {  // the berth it's at in this story, -1: none the game says
@@ -7041,14 +7424,15 @@ bool write(const Design& d, const std::wstring& to = L"") {  // TO: into that fi
     CreateDirectoryW(folder().c_str(), nullptr);
     return util::writeFile(folder() + util::toWide(d.file) + L".txt", out);
 }
+bool inGarden(const Home& h, const Vector3& at) { return landOf(h) > 0.f && offPlan(h, at) > 3.f; }  // (v1.28) a design is for the rooms: gardens differ
 Design capture(const Home& h) {  // as it stands now; what's in storage isn't part of it
     Design d;
     d.plan = h.design, d.look = interiors::lookNote(h), d.parts = interiors::partsNote(h);
     for (const Piece& p : g_pieces)
-        if (p.home == h.id && !p.stored && !p.buying && !p.safe)
+        if (p.home == h.id && !p.stored && !p.buying && !p.safe && !inGarden(h, p.at))
             d.lines.push_back(Line{p.house, p.model, p.label, p.key, local(h, p.at), p.heading - h.turn, p.tint, p.size});
     if (!build::g_goneLoaded) build::loadGone();
-    for (const build::Gone& g : build::g_gone) if (g.home == h.id) d.moved.push_back(Moved{g.key, local(h, g.at), g.fixed});
+    for (const build::Gone& g : build::g_gone) if (g.home == h.id && !inGarden(h, g.at)) d.moved.push_back(Moved{g.key, local(h, g.at), g.fixed});
     return d;
 }
 const Furn* shop(const std::string& model) {
@@ -7246,7 +7630,7 @@ Work work(const Design& d, const Home& h) {
         for (const bool here : {true, false})  // what stands or waits here first, then what waits in your other homes
             for (size_t k = 0; k < g_pieces.size(); ++k) {
                 const Piece& p = g_pieces[k];
-                if (used[k] || p.house || p.buying || p.safe || p.model != l.model || (p.home == h.id) != here) continue;
+                if (used[k] || p.house || p.buying || p.safe || p.model != l.model || (p.home == h.id) != here || (here && !p.stored && inGarden(h, p.at))) continue;
                 if (!here && !(p.stored && std::any_of(g_homes.begin(), g_homes.end(), [&](const Home& o) { return o.id == p.home && owned(o); }))) continue;
                 used[k] = 1;
                 return int(k);
@@ -7369,7 +7753,7 @@ std::vector<unsigned> put(int i, const Design& d, const Work& w) {  // worker fi
     std::vector<build::Gone> were;
     for (size_t k = build::g_gone.size(); k-- > 0;) {
         build::Gone& g = build::g_gone[k];
-        if (g.home != h.id) continue;
+        if (g.home != h.id || inGarden(h, g.at)) continue;
         ++back[g.key];
         were.push_back(g);
         build::g_gone.erase(build::g_gone.begin() + long(k));
@@ -7377,7 +7761,7 @@ std::vector<unsigned> put(int i, const Design& d, const Work& w) {  // worker fi
     std::vector<char> drop(g_pieces.size(), 0);
     for (size_t k = 0; k < g_pieces.size(); ++k) {
         Piece& p = g_pieces[k];
-        if (p.home != h.id || p.buying || p.safe) continue;
+        if (p.home != h.id || p.buying || p.safe || (!p.stored && inGarden(h, p.at))) continue;
         if (game::exists(p.e)) game::deleteEntity(p.e);
         p.e = Entity{}, p.next = 0, p.stored = true;
         if (p.house && back[p.key]-- > 0) drop[k] = 1;  // the copy of a thing that's back itself
@@ -7791,8 +8175,28 @@ void onKey(DWORD key, BOOL wasDown, BOOL isUp) {
         if (util::now() - g_keyDownAt < 0.7) g_tapQueued = true;
     }
 }
+namespace { Entity houseLamp(const doors::PoolVeh& o); }
 // for fitting.cpp
 bool otherMenusUp() { return otherMenuOpen(); }
+// for skies.cpp (v1.28): thunder; secs: the lamps are out that long after they blinked, 0: they only blink
+void flicker(int secs) {
+    const int i = homeYouAreIn();
+    if (i < 0 || g_power.step >= 0) return;
+    const Vector3 me = game::coords(game::me());
+    Power p;
+    p.home = i, p.secs = secs;
+    for (const Piece& q : g_pieces) if (q.home == g_homes[size_t(i)].id && game::exists(q.e) && lifeKind(q.key) == "lamp" && game::dist(game::coords(q.e), me) < 30.f) p.lamps.push_back({q.e, q.lamp});
+    int look = 12;  // (a line or two each)
+    for (const auto& o : g_houseThings) {
+        if (look <= 0) break;
+        if (game::dist(o.at, me) > 14.f || lifeKind(o.model) != "lamp" || putAway(g_homes[size_t(i)].id, o.model, o.at)) continue;
+        --look;
+        if (const Entity e = houseLamp(o); game::exists(e)) p.lamps.push_back({e, lamps::kept(g_homes[size_t(i)].id, o.model, o.at)});
+    }
+    util::log("homes: %zu lamps blink%s", p.lamps.size(), secs > 0 ? util::fmt(", then they're out for %d s", secs).c_str() : "");
+    if (p.lamps.empty()) return;
+    p.step = 0, g_power = std::move(p);
+}
 namespace {
 // (v1.23) Lamps, yours and the house's own: the one nearest the middle of the view, within a few steps. E: on or off, hold: its color.
 // (A bought lamp is moved in Rearrange House, as a wardrobe is.)
@@ -7848,7 +8252,7 @@ bool lampSpot(const Vector3& me, int i, Spot* sp) {
     Entity e{};
     for (size_t k = 0; k < cands.size() && k < 3 && !game::exists(e); ++k)  // (one no line meets: the next)
         piece = cands[k].piece, own = cands[k].own, e = piece >= 0 ? g_pieces[size_t(piece)].e : houseLamp(*own);
-    if (!game::exists(e)) return false;
+    if (!game::exists(e) || g_power.step >= 0) return false;  // (the power is out: a switch does nothing)
     const int state = piece >= 0 ? g_pieces[size_t(piece)].lamp : lamps::kept(h.id, own->model, own->at);
     *sp = Spot{Use::Lamp, piece >= 0 ? g_pieces[size_t(piece)].at : own->at, 3.f, i, piece, piece >= 0 ? g_pieces[size_t(piece)].label : "Lamp",
                lamps::isOff(state) ? "Turn on the light" : "Turn off the light", "Change the color"};
@@ -7862,7 +8266,7 @@ void lampUse(const Spot& sp, bool hold) {  // E within reach: a hand to its swit
         !jobs::post("lamp", [sp, mark = parts::held(g_acting)] { gesture("lamp", sp.e, [sp] { lampSet(sp, false); }, 0.9f); })) lampSet(sp, hold);
 }
 void lampSet(const Spot& sp, bool hold) {
-    if (!game::exists(sp.e) || sp.home < 0 || sp.home >= int(g_homes.size())) return;
+    if (!game::exists(sp.e) || sp.home < 0 || sp.home >= int(g_homes.size()) || g_power.step >= 0) return;  // (it went out while the hand was on its way)
     const bool mine = sp.piece >= 0 && sp.piece < int(g_pieces.size()) && g_pieces[size_t(sp.piece)].e == sp.e;
     if (sp.piece >= 0 && !mine) return;
     const std::string& home = g_homes[size_t(sp.home)].id;
@@ -8009,14 +8413,32 @@ void screensTick(double now) {
                     if (const Entity e = screens::heldFor(o.model, o.at); game::exists(e)) on.push_back({e, o.model, ch});
                     else if (const Entity f = houseSet(o); game::exists(f)) on.push_back({f, o.model, ch});
     }
+    if (g_power.out) on.clear();  // (v1.28) the power is out
     if (!on.empty() && game::exists(g_seatedEnt)) g_screenOnAt = now;
     screens::tick(on, now);
+}
+// Thunder right above (v1.28, skies.cpp): the lamps around you blink, and once in a storm they stay out for a while
+void powerTick(double now) {
+    if (g_power.step < 0) return;
+    const bool home = homeYouAreIn() == g_power.home;
+    if (now < g_power.next && home) return;
+    static const float kSteps[] = {0.07f, 0.11f, 0.05f, 0.16f, 0.12f};  // out, on, out, on, out
+    const int k = home ? g_power.step : 99;
+    const bool off = k < 5 ? k % 2 == 0 : k == 5 && g_power.secs > 0;
+    for (const auto& [e, state] : g_power.lamps) if (game::exists(e)) lamps::put(e, off ? 1 : state);
+    if (k < 5) g_power.next = now + kSteps[k], ++g_power.step;
+    else if (k == 5 && off) g_power.out = true, g_power.next = now + g_power.secs, g_power.step = 6, util::notify("The power is out");
+    else {
+        if (g_power.out && home) util::notify("The power is back");
+        g_power = {};
+    }
 }
 // The game makes a lamp's light anew when you come back to it: what you chose is put on again, a second apart
 void lampsTick(double now, const Vector3& me, const Home& h) {
     static double next = 0;
     if (now < next) return;
     next = now + 1.0;
+    if (g_power.step >= 0) return;  // (they're blinking, or out)
     for (const Piece& p : g_pieces) if (p.lamp && p.home == h.id && !screens::channels(p.key) && game::exists(p.e)) lamps::put(p.e, p.lamp);
     if (!lamps::anyKept(h.id)) return;
     int left = 4;  // (a few lines each: not all of a big house at once)
@@ -8359,7 +8781,7 @@ int missionPedsNear(float r, std::string* who = nullptr) {
     const Vector3 at = game::coords(me);
     for (const Ped& p : game::nearbyPeds(r, 40)) {
         if (!game::exists(p) || p == me || ENTITY::IS_ENTITY_DEAD(p) || !ENTITY::IS_ENTITY_A_MISSION_ENTITY(p)) continue;
-        if (game::spawnedByKerosene(p) || pets::isPet(p) || party::isGuest(p) || neighbours::isThem(p) || livein::isThem(p) || crew::isThem(p) || trouble::isThem(p) || crime::isThem(p) || p == partnerPed(false)) continue;
+        if (game::spawnedByKerosene(p) || pets::isPet(p) || party::isGuest(p) || neighbours::isThem(p) || livein::isThem(p) || burglary::isThem(p) || haunt::isThem(p) || crew::isThem(p) || trouble::isThem(p) || crime::isThem(p) || p == partnerPed(false)) continue;
         ++n;
         if (who) *who += util::fmt("%s%016llX at %.0f m", who->empty() ? "" : ", ", (unsigned long long)game::modelOf(p), game::dist(at, game::coords(p)));
     }
@@ -8451,7 +8873,7 @@ void frame(double now) {
     if (now - goneAt > 0.5) goneAt = now, keepTidy(), interiors::keep();
     if (fitting::frame(now)) return;  // the Boutique's fitting room has the screen
     leavesTick(now);
-    screensTick(now);  // (before Rearrange House: the pictures go while things move)
+    powerTick(now), screensTick(now);  // (before Rearrange House: the pictures go while things move)
     if (build::frame(now)) return;
     // a carried piece that cuts into a wall or other furniture shows see-through (Put Down slides it clear, or says there's no room)
     static double carryAt = 0;
@@ -8472,6 +8894,8 @@ void frame(double now) {
         designs::emptyTick(now, near1 ? homeYouAreIn() : -1);
     }
     strangerTick(now);
+    landTick(now);
+    restTick(now);
     hiddenTick(now);
     signTick(now);
     camp::tick(now);
@@ -8543,10 +8967,12 @@ void frame(double now) {
         }
         // on your own doorstep going in is always on offer: with your back to the house the camera is squeezed against its wall
         // and the door is nowhere in the picture. Whatever you do look at comes first.
-        if (sp.kind == Use::DoorIn && d < 1.0f && std::fabs(sp.at.z - me.z) <= 2.0f && 5.f < bs) bs = 5.f, best = &sp, bx = 0.5f, by = 0.55f;
+        if ((sp.kind == Use::DoorIn || (sp.kind == Use::Burglar && !burglary::inside())) && d < 1.0f && std::fabs(sp.at.z - me.z) <= 2.0f && 5.f < bs) bs = 5.f, best = &sp, bx = 0.5f, by = 0.55f;
+        // somebody you deal with, right beside you: they walked up to you, from the side as well. What you look at comes first here too
+        if (sp.kind == Use::Dealer && d < 2.3f && std::fabs(sp.at.z - me.z) <= 1.5f && 6.f < bs) bs = 6.f, best = &sp, bx = 0.5f, by = 0.55f;
         if (d > sp.radius + 1.2f || std::fabs(sp.at.z - me.z) > (wholeHouse ? 12.f : 2.0f) || !sp.seen) continue;
         // looked at: near the middle of the view. A door counts in its whole height: close to one, with a wall behind the camera, its handle is below the picture
-        const bool door = sp.kind == Use::DoorIn || sp.kind == Use::DoorOut || sp.kind == Use::Checkin || (sp.kind == Use::Visitor && sp.home >= 0);
+        const bool door = sp.kind == Use::DoorIn || sp.kind == Use::DoorOut || sp.kind == Use::Checkin || (sp.kind == Use::Visitor && sp.home >= 0) || (sp.kind == Use::Burglar && (!burglary::inside() || sp.arg < 0));
         float x, y;
         bool looked = false;
         for (float up = door ? 0.8f : 0.4f; !looked && up < (door ? 1.7f : 0.5f); up += 0.4f)
@@ -8558,7 +8984,7 @@ void frame(double now) {
     if (g_carrying >= 0)
         for (const Spot& sp : g_spots) if (sp.kind == Use::PutDown) best = &sp;
     for (const Spot& sp : g_spots)  // at the customer's door on a shift: Hand over, wherever the camera looks (the idle camera too)
-        if (sp.kind == Use::Deliver && g_carrying < 0) { best = &sp; bx = 0.5f, by = 0.55f; break; }
+        if ((sp.kind == Use::Deliver || (sp.kind == Use::Dealer && cinematic)) && g_carrying < 0) { best = &sp; bx = 0.5f, by = 0.55f; break; }  // (somebody buys while you wait on your corner: the idle camera is on by then)
     if (lifeActive())  // at the mirror (the camera turned round) or the like: Stop, wherever the camera looks
         for (const Spot& sp : g_spots)
             if (sp.kind == Use::Activity) { best = &sp; bx = 0.5f, by = 0.55f; break; }
@@ -8658,6 +9084,31 @@ std::string lab(const std::string& sub, const std::string& arg) {
         return id.empty() ? std::string("no home to wake up in") : "waking up in " + (homeIndex(id) >= 0 ? g_homes[size_t(homeIndex(id))].label : id) + [] { std::string who; const int n = missionPedsNear(120.f, &who); return util::fmt("; %d mission people near", n) + (who.empty() ? "" : " (" + who + ")"); }();
     }
     if (sub == "enter") { const int i = find(arg); enter(i, false); return i < 0 ? "no such home" : "entering " + g_homes[size_t(i)].label; }
+    if (sub == "rested") {  // rested [0|1]: what the game holds of your stamina, or the night's bonus on and off
+        if (arg.rfind("rate ", 0) == 0) PED::_SET_STAMINA_RECHARGE_MULTIPLIER(game::me(), float(atof(arg.c_str() + 5)));
+        else if (!arg.empty()) wellRested(game::me(), arg == "1");
+        std::string others;
+        for (const Ped& p : game::nearbyPeds(40.f, 6)) if (others.size() < 200 && PED::IS_PED_HUMAN(p)) others += util::fmt("; somebody near: comes back x%.2f", PED::_GET_STAMINA_RECHARGE_MULTIPLIER(p));
+        return restNote(game::me()) + others;
+    }
+    if (sub == "land") {  // whose land you're on, and who keeps to a spot there
+        const Vector3 me = game::coords(game::me());
+        const int i = landAt(me), n = nearestHome(me, false, nullptr);
+        std::string o = util::fmt("on the land of %s, %.1f m from the walls of %s;", i >= 0 ? g_homes[size_t(i)].label.c_str() : "nobody", n >= 0 ? offPlan(g_homes[size_t(n)], me) : -1.f, n >= 0 ? g_homes[size_t(n)].label.c_str() : "?");
+        int all = 0;
+        for (const auto& v : doors::poolPeds()) {
+            if (!v.model || !std::isfinite(v.at.x) || game::dist(v.at, me) < 0.2f || game::dist(v.at, me) > 120.f) continue;
+            const int k = lotAt(v.at);
+            if (k < 0 && game::dist(v.at, me) > 30.f) continue;
+            if (++all > 12) break;
+            const Ped p = doors::handleOfPed(v);
+            const Entity spot = game::exists(p) ? TASK::_GET_SCENARIO_POINT_PED_IS_USING(p, TRUE) : Entity{};
+            const bool has = spot.valid() && TASK::DOES_SCENARIO_POINT_EXIST(spot);
+            o += util::fmt(" [%016llx %.1f %.1f %.1f, %.0f m from you, %.0f m from %s: %s%s, spot %08X%s]", (unsigned long long)v.model, v.at.x, v.at.y, v.at.z, game::dist(v.at, me), k >= 0 ? offPlan(g_homes[size_t(k)], v.at) : -1.f,
+                           k >= 0 ? g_homes[size_t(k)].label.c_str() : "no land", game::exists(p) ? standerNo(p).c_str() : "no handle", byTheRoad(v.at) ? ", by the road" : "", has ? uint32_t(TASK::_GET_SCENARIO_POINT_TYPE_PED_IS_USING(p)) : 0u, has ? "" : " (none)");
+        }
+        return o;
+    }
     if (sub == "leave") { const int i = homeYouAreIn(); leave(i); return i < 0 ? "not in a home" : "leaving"; }
     if (sub == "buy") { const int i = find(arg); if (i < 0) return "no such home"; buy(i, false); return "buying"; }
     if (sub == "fixer") { const int i = find(arg); if (i < 0) return "no such home"; buy(i, true); return "buying as a fixer-upper"; }
@@ -8949,6 +9400,36 @@ std::string lab(const std::string& sub, const std::string& arg) {
         p.at.z -= lift, p.old = true;
         putAt(p.e, p.at);
         return util::fmt("%s sunk %.2f m, at %.3f", p.model.c_str(), lift, p.at.z);
+    }
+    if (sub == "bot") {  // (v1.28) everything a play-test script looks at after each thing it does, on one line: name=value;...
+        const Ped me = game::me();
+        if (!game::exists(me)) return "nobody=1;";
+        const Vector3 p = game::coords(me);
+        const int in = homeYouAreIn();
+        int64_t cash = -1, bal[4] = {-1, -1, -1, -1};
+        const bool read = wallet::read(&cash) == wallet::Result::Ok && wallet::balances(bal) == wallet::Result::Ok;
+        int here = 0, missing = 0, stored = 0, own = 0, let = 0;
+        std::string lost;
+        for (const Home& h : g_homes) own += owned(h), let += rented(h);
+        for (const Piece& c : g_pieces) {
+            stored += c.stored;
+            if (in < 0 || c.home != g_homes[size_t(in)].id || c.stored || c.buying) continue;
+            ++here;
+            if (!c.e.valid() || !game::exists(c.e)) ++missing, lost = c.model;
+        }
+        Vector3 down{};
+        const bool floor = rayHit(game::vec(p.x, p.y, p.z + 0.2f), game::vec(p.x, p.y, p.z - 60.f), &down);
+        std::string s = util::fmt("frame=%d;ms=%d;x=%.2f;y=%.2f;z=%.2f;hd=%.3f;floor=%.2f;hp=%d;dead=%d;seen=%d;fade=%d;in=%s;kind=%s;", MISC::GET_FRAME_COUNT(), MISC::GET_GAME_TIMER(), p.x, p.y, p.z,
+                                  game::heading(me), floor ? p.z - down.z : 99.f, ENTITY::GET_ENTITY_HEALTH(me), ENTITY::IS_ENTITY_DEAD(me) ? 1 : 0, ENTITY::IS_ENTITY_VISIBLE(me) ? 1 : 0,
+                                  CAM::IS_SCREEN_FADED_IN() ? 0 : CAM::IS_SCREEN_FADED_OUT() ? 2 : 1, in < 0 ? "" : g_homes[size_t(in)].id.c_str(), in < 0 ? "" : g_homes[size_t(in)].kind.c_str());
+        s += util::fmt("car=%d;swim=%d;fall=%d;rag=%d;air=%d;wanted=%d;idle=%d;gamecam=%d;story=%d;who=%s;read=%d;cash=%lld;buckme=%lld;savings=%lld;own=%d;let=%d;pieces=%d;stored=%d;here=%d;missing=%d;lost=%s;",
+                       game::vehicle().valid() ? 1 : 0, PED::IS_PED_SWIMMING(me) ? 1 : 0, PED::IS_PED_FALLING(me) ? 1 : 0, PED::IS_PED_RAGDOLL(me) ? 1 : 0, ENTITY::IS_ENTITY_IN_AIR(me) ? 1 : 0,
+                       PLAYER::GET_PLAYER_WANTED_LEVEL(me), CAM::IS_CINEMATIC_IDLE_CAM_RENDERING() ? 1 : 0, CAM::IS_GAMEPLAY_CAM_RENDERING() ? 1 : 0, story::on() ? 1 : 0, game::lead() == 1 ? "M" : game::lead() == 0 ? "F" : "?", read ? 1 : 0,
+                       (long long)cash, (long long)bal[1], (long long)economy::savings(), own, let, int(g_pieces.size()), stored, here, missing, lost.c_str());
+        s += util::fmt("phone=%d;rearr=%d;carry=%d;dress=%d;seat=%d;bed=%d;mirror=%d;design=%d;party=%d;job=%d;queue=%d;trip=%d;room=%d;prompt=%s", PED::IS_PED_RUNNING_MOBILE_PHONE_TASK(me, FALSE) ? 1 : 0, build::g_on ? 1 : 0, g_carrying >= 0 ? 1 : 0,
+                       fitting::on() ? 1 : 0, g_seatedEnt.valid() ? 1 : 0, g_bedCam >= 0 ? 1 : 0, g_mirrorCam >= 0 ? 1 : 0, g_designing ? 1 : 0, party::hereId().empty() ? 0 : 1, jobs::busy() ? 1 : 0, int(jobs::queued()),
+                       teleport::busy() ? 1 : 0, vspawn::room(), g_promptNow.c_str());
+        return s;
     }
     if (sub == "handles") return doors::handleRoom() + util::fmt("; %d places left for things scripts make, %d of your pieces stand", vspawn::room(),
         int(std::count_if(g_pieces.begin(), g_pieces.end(), [](const Piece& p) { return p.e.valid() && game::exists(p.e); })));
@@ -9793,6 +10274,34 @@ std::string lab(const std::string& sub, const std::string& arg) {
         });
         return "listing";
     }
+    if (sub == "laden") {  // laden [N]: the Nth of the house's things with something standing on it, and the camera of Rearrange House looks at it (tests)
+        const int hi = homeYouAreIn();
+        if (hi < 0) return "not in a home";
+        const Vector3 me = game::coords(game::me());
+        int nth = std::max(1, atoi(arg.c_str()));
+        std::vector<doors::PoolVeh> all = doors::poolObjects();
+        std::sort(all.begin(), all.end(), [&](const auto& a, const auto& b) { return game::dist(a.at, me) < game::dist(b.at, me); });
+        for (const auto& o : all) {
+            const Box b = modelBox(o.model);
+            if (game::dist(o.at, me) > 14.f || !b.ok || b.z1 - b.z0 < 0.35f || b.z1 - b.z0 > 1.3f || b.x1 - b.x0 < 0.4f || !insideHome(g_homes[size_t(hi)], o.at)) continue;
+            const Entity e = doors::handleOf(o);
+            if (!game::exists(e) || !ENTITY::IS_ENTITY_VISIBLE(e) || build::isPiece(e)) continue;
+            Piece p;
+            p.key = o.model, p.at = game::coords(e), p.heading = game::heading(e), p.e = e;
+            const size_t n = build::houseOn(p, e).size();
+            if (!n || --nth) continue;
+            const float top = p.at.z + b.z1, back = 1.7f + (b.y1 - b.y0) / 2;
+            for (int k = 0; k < 8; ++k) {  // from a side with nothing in the way
+                const float a = p.heading + float(k) * 0.785f;
+                const Vector3 from = game::vec(p.at.x + std::sin(a) * back, p.at.y - std::cos(a) * back, top + 0.9f), to = game::vec(p.at.x + std::sin(a) * (b.y1 - b.y0) * 0.42f, p.at.y - std::cos(a) * (b.y1 - b.y0) * 0.42f, top - 0.12f);
+                const build::Hit h = build::probe(from, game::vec(to.x + (to.x - from.x) * 0.2f, to.y + (to.y - from.y) * 0.2f, to.z + (to.z - from.z) * 0.2f), 17, game::me(), 4);  // (4: glass stops it, as it stops the crosshair)
+                if (!h.ok || !(h.e == e)) continue;
+                return util::fmt("%016llX, %zu on it, %.2f %.2f %.2f %.2f %.2f %.2f", (unsigned long long)o.model, n, from.x, from.y, from.z, to.x, to.y, to.z);
+            }
+            nth = 1;  // no way to look at that one: the next
+        }
+        return "none near you";
+    }
     if (sub == "mine") {  // mine: your own pieces in the home you're in: how many are there, and which don't show (tests of a design)
         const int hi = homeYouAreIn();
         if (hi < 0) return "not in a home";
@@ -10510,6 +11019,44 @@ bool between(const Vector3& a, const Vector3& b) {  // is something between two 
     }
     return false;
 }
+// ---- for burglary.cpp (v1.28): the houses nobody of ours owns ----
+std::vector<Stranger> strangers(const Vector3& from, float hi) {  // with a real front door, nearest first
+    std::vector<Stranger> v;
+    for (int i = 0; i < int(g_homes.size()); ++i) {
+        const Home& h = g_homes[size_t(i)];
+        if (!h.front || h.mission || h.gas || h.motel || h.lot || h.vi || h.rv || h.price <= 0 || yours(h) || game::dist(h.origin, from) > hi || noRooms(i)) continue;
+        Stranger s;
+        s.id = h.id, s.label = h.label, s.area = h.district, s.kind = h.kind, s.price = h.price;
+        s.in = entry(h, turnSign(h)), s.floor = h.origin.z + h.lz;
+        if (doorOf(h, &s.door, &s.heading)) v.push_back(s);
+    }
+    std::sort(v.begin(), v.end(), [&](const Stranger& a, const Stranger& b) { return game::dist(a.door, from) < game::dist(b.door, from); });
+    return v;
+}
+void goInto(const std::string& id) { if (const int i = homeIndex(id); i >= 0) enter(i, false); }
+void goOutOf(const std::string& id) { if (const int i = homeIndex(id); i >= 0) leave(i); }
+bool inHouse(const std::string& id) { const int i = homeIndex(id); return i >= 0 && insideHome(g_homes[size_t(i)], game::coords(game::me())); }
+std::vector<Lying> lying(const std::string& id, bool (*wanted)(uint64_t key)) {
+    std::vector<Lying> v;
+    const int i = homeIndex(id);
+    if (i < 0) return v;
+    const Home& h = g_homes[size_t(i)];
+    for (const auto& o : doors::poolObjects()) {
+        if (!wanted(o.model) || !insideHome(h, game::vec(o.at.x, o.at.y, std::max(o.at.z, h.origin.z + h.lz + 0.1f)))) continue;
+        const Entity e = doors::handleOf(o);
+        if (game::exists(e) && ENTITY::IS_ENTITY_VISIBLE(e) && !build::isPiece(e)) v.push_back({e, o.model, o.at});
+    }
+    return v;
+}
+void outOfSight(const Entity& e, bool gone) { if (gone) build::hideObj(e); else build::showObj(e); }
+float floorUnder(const Vector3& at, float otherwise) {
+    const build::Hit h = build::probe(at, game::vec(at.x, at.y, at.z - 3.2f), 1, game::me());
+    return h.ok ? h.at.z : otherwise;
+}
+bool wallTo(const Vector3& a, const Vector3& b, bool glass) {  // glass: a pane counts too (at night it's a mirror: nobody sees who stands behind it)
+    const build::Hit h = build::probe(game::vec(a.x, a.y, a.z + 0.4f), b, 1, game::me(), glass ? 0 : 7);
+    return h.ok && game::dist(h.at, b) > 0.35f;
+}
 bool besideYou(const Vector3& from, livein::Spot* out) {
     const Entity e = g_seatedEnt;
     const auto no = [](const char* why) { util::log("homes: no seat beside you: %s", why); return false; };
@@ -10550,6 +11097,34 @@ bool payFor(int64_t price, std::string* how) { return pay(price, how); }  // for
 std::string homeHereId() { const int i = homeYouAreIn(); return i >= 0 ? g_homes[size_t(i)].id : std::string(); }
 std::string petHomeHere() { const int i = homeYouAreIn(); return i >= 0 && yours(g_homes[size_t(i)]) && !rented(g_homes[size_t(i)]) && !g_homes[size_t(i)].motel && !g_homes[size_t(i)].lot ? g_homes[size_t(i)].id : std::string(); }
 bool isYours(const std::string& id) { return g_ini.geti("own." + id, 0) == 1; }
+// For haunt.cpp (v1.28)
+void dark(double secs) { g_fadeStart = util::now(), g_fadeUntil = g_fadeStart + secs; }
+void lightIn(double secs) { g_fadeUntil = std::min(g_fadeUntil, util::now() + secs); }
+bool owns(const std::string& id) { return isYours(id); }
+std::string nameOf(const std::string& id) { const int i = homeIndex(id); return i >= 0 ? g_homes[size_t(i)].label : id; }
+bool askOnly(const std::string& id, int64_t price) { g_oddId = id, g_oddPrice = price; return price > 0; }
+std::string lonely() {  // a whole house on the market, as far as can be from every other home of the list
+    std::string best;
+    float most = 0;
+    for (const Home& h : g_homes) {
+        if (h.kind != "House" || h.motel || h.lot || h.vi || h.rv || h.mission || h.gas || h.rooms < 5 || gone(h) || g_ini.geti("own." + h.id, 0) == 1) continue;
+        float d = 1e9f;
+        for (const Home& o : g_homes) if (&o != &h && !o.lot && !o.rv) d = std::min(d, std::hypot(o.origin.x - h.origin.x, o.origin.y - h.origin.y));
+        if (d > most) most = d, best = h.id;
+    }
+    return best;
+}
+bool chairTurns(const std::string& id, const Vector3& me, Entity* e, float* was) {
+    for (const Lying& c : lying(id, [](uint64_t key) { return seatKeys().count(key) > 0; })) {
+        const float d = game::dist(c.at, me);
+        const Box b = modelBox(c.key);
+        if (d < 1.6f || d > 9.f || std::fabs(c.at.z - me.z) > 1.8f || !b.ok || b.x1 - b.x0 > 1.1f || ENTITY::IS_ENTITY_ON_SCREEN(c.e)) continue;  // (a chair, not a sofa)
+        *e = c.e, *was = game::heading(c.e);
+        ENTITY::SET_ENTITY_HEADING(c.e, std::atan2(me.x - c.at.x, -(me.y - c.at.y)));  // its front (-y) towards you
+        return true;
+    }
+    return false;
+}
 bool stillAt(const std::string& id) {  // inside, or out on its own patio or pool side
     const int i = homeIndex(id);
     if (i < 0) return false;
@@ -10565,6 +11140,9 @@ std::string visitHome() {  // the home you're in, when somebody could knock ther
 }
 bool visitFree() { return !g_acting && !g_working && g_carrying < 0 && !g_designing && !build::g_on && !lifeActive(); }
 bool visitsOn() { return g_ini.geti("neighbours", 1) != 0; }
+bool voicesOn() { return g_ini.geti("voices", 1) != 0; }  // voices.cpp
+void setVoices(bool on) { g_ini.seti("voices", on ? 1 : 0), saveIni(); }
+bool screenDark() { return util::now() < g_fadeUntil || CAM::IS_SCREEN_FADED_OUT(); }
 bool doorstep(const std::string& id, Vector3* step, Vector3* sill, float* heading) {  // worker fiber: a metre out from the front door, on whatever is there
     const int i = homeIndex(id);
     if (i < 0 || !g_homes[size_t(i)].front) return false;
@@ -10904,13 +11482,15 @@ bool photoView(int i, Vector3* stand, Vector3* cam, Vector3* look) {
     float dx = d.x - c.x, dy = d.y - c.y;
     const float l = std::hypot(dx, dy);
     if (l < 1.5f) dx = -std::sin(hd), dy = std::cos(hd); else dx /= l, dy /= l;
-    const float dist = std::max(13.f, std::min(26.f, extent * 0.9f));
+    const float farAway = std::max(13.f, std::min(26.f, extent * 0.9f));
     *look = game::vec(d.x * 0.65f + c.x * 0.35f, d.y * 0.65f + c.y * 0.35f, d.z + 2.5f);
     // Turned a little to one side; when a wall, a tree or another building stands between, the next angle round.
     static const float kAngles[] = {0.3f, -0.3f, 0.f, 0.65f, -0.65f, 1.0f, -1.0f, 1.35f, -1.35f};
     int tried = 0;
     bool clear = false;
-    for (float a : kAngles) {
+    for (int k = 0; k < (h.vi ? 27 : 9) && !clear; ++k) {  // (VI Interiors' homes: some have another house right before the door, so from closer too)
+        const float a = kAngles[k % 9], dist = k < 9 ? farAway : k < 18 ? 9.f : 6.5f;
+        if (k == 9) *look = game::vec(d.x * 0.85f + c.x * 0.15f, d.y * 0.85f + c.y * 0.15f, d.z + 1.2f);
         ++tried;
         const float rx = dx * std::cos(a) - dy * std::sin(a), ry = dx * std::sin(a) + dy * std::cos(a);
         *cam = game::vec(d.x + rx * dist, d.y + ry * dist, d.z + dist * 0.3f + 2.f);
@@ -10918,7 +11498,7 @@ bool photoView(int i, Vector3* stand, Vector3* cam, Vector3* look) {
         alignas(16) uint64_t hit[2] = {}, normal[2] = {}, ent[2] = {};
         alignas(16) float end[4] = {};
         if (vh::invoke<uint32_t>(0xAEF704E212175383ull, sh, hit, end, normal, ent, FALSE) != 2) continue;
-        if (!(hit[0] & 0xFF) || game::dist(game::vec(end[0], end[1], end[2]), *look) < 5.f) { clear = true; break; }
+        if (!(hit[0] & 0xFF) || game::dist(game::vec(end[0], end[1], end[2]), *look) < (k < 9 ? 5.f : 3.f)) clear = true;
     }
     if (!clear) {  // boxed in (an apartment over a street, a yard of trees): the drone's view from above after all
         const float a = 0.55f, rx = dx * std::cos(a) - dy * std::sin(a), ry = dx * std::sin(a) + dy * std::cos(a);
@@ -10927,6 +11507,23 @@ bool photoView(int i, Vector3* stand, Vector3* cam, Vector3* look) {
         *cam = game::vec(c.x + rx * away, c.y + ry * away, o.z + away * 0.7f + 2.f);
     }
     util::log("homes: photo of %s: %d roof hits, %.0f m across, %s (angle %d)", h.id.c_str(), hits, extent, clear ? "from the front" : "from above", tried);
+    return true;
+}
+// (v1.28, issue 55) The house and its land from straight above, for the page next to the floor plan. The front door is at the bottom.
+bool aboveView(int i, Vector3* stand, Vector3* cam, Vector3* look) {
+    if (i < 0 || i >= int(g_homes.size()) || landOf(g_homes[size_t(i)]) <= 0.f || g_homes[size_t(i)].roomList.empty()) return false;
+    Home& h = g_homes[size_t(i)];
+    float hd;
+    doorOf(h, stand, &hd);
+    float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+    for (const Room& r : h.roomList) x0 = std::min(x0, r.x - r.w / 2), x1 = std::max(x1, r.x + r.w / 2), y0 = std::min(y0, r.y - r.d / 2), y1 = std::max(y1, r.y + r.d / 2);
+    const Vector3 c = world(h, (x0 + x1) / 2, (y0 + y1) / 2, h.lz, turnSign(h));
+    Vector3 out = game::vec(stand->x - c.x, stand->y - c.y, 0);  // the way out of the front door, along the house's own walls
+    if (h.front) { const Vector3 a = world(h, 0, 0, 0, turnSign(h)), b = world(h, h.front->ox, h.front->oy, 0, turnSign(h)); out = game::vec(b.x - a.x, b.y - a.y, 0); }
+    const float l = std::max(0.01f, std::hypot(out.x, out.y)), across = std::max(x1 - x0, y1 - y0) + (h.kind == "Mansion" ? 84.f : landOf(h) * 2.f);  // metres from top to bottom of the picture
+    const float back = h.kind == "Mansion" ? 8.f : 0.f, up = across / 2.f / 0.364f;  // tan(20 degrees): the camera's opening is 40
+    *look = game::vec(c.x - out.x / l * back, c.y - out.y / l * back, c.z);
+    *cam = game::vec(look->x + out.x / l * up * 0.03f, look->y + out.y / l * up * 0.03f, c.z + up);
     return true;
 }
 int furnCount() { if (!g_loaded) load(); return int(g_furn.size()); }
@@ -10987,25 +11584,31 @@ bool planDrawn(const std::string& layout) {
     if (k != known.end()) return k->second;
     return known[layout] = GetFileAttributesW((util::dataDir() + L"phone\\homes\\plan-" + util::toWide(layout) + L".png").c_str()) != INVALID_FILE_ATTRIBUTES;
 }
+bool shotFromAbove(const std::string& id) {  // (v1.28) phone\homes\ID-above.jpg
+    static std::map<std::string, bool> known;
+    const auto k = known.find(id);
+    if (k != known.end()) return k->second;
+    return known[id] = GetFileAttributesW((util::dataDir() + L"phone\\homes\\" + util::toWide(id) + L"-above.jpg").c_str()) != INVALID_FILE_ATTRIBUTES;
+}
 std::string phoneJson() {
     if (!g_loaded) load();
     std::string s = "\"homes\":[";
     for (size_t i = 0, n = 0; i < g_homes.size(); ++i) {
         const Home& h = g_homes[i];
-        if (h.motel || ((h.mission || h.lot) && !owned(h))) continue;
+        if (h.motel || ((h.mission || h.lot || gone(h)) && !owned(h))) continue;
         s += util::fmt("%s{\"id\":%s,\"name\":%s,\"kind\":%s,\"area\":%s,\"region\":%s,\"rooms\":%d,\"beds\":%d,\"baths\":%d,\"m2\":%.0f,\"price\":%lld,\"fixer\":%lld,\"owned\":%s,\"repair\":%d,\"sells\":%lld,"
                        "\"rv\":%s,\"rent\":%lld,\"rented\":%s,\"story\":%s,\"gas\":%s,\"bare\":%s,\"map\":%s,\"down\":%lld,\"daily\":%lld,\"bills\":%lld,\"owes\":%lld,\"ask\":%d,\"asks\":[%lld,%lld,%lld],\"empty\":%d,\"extra\":%lld",
                        n++ ? "," : "", phone::js(h.id).c_str(), phone::js(h.label).c_str(), phone::js(h.kind).c_str(), phone::js(h.district).c_str(),
-                       phone::js(h.region).c_str(), h.rooms, bedsOf(h).first, bedsOf(h).second, h.area, (long long)priceOf(h), (long long)(economy::justFlipped(h.id) ? 0 : fixerPriceOf(h)), owned(h) ? "true" : "false",
+                       phone::js(h.region).c_str(), h.rooms, bedsOf(h).first, bedsOf(h).second, h.area, (long long)priceOf(h), (long long)(economy::justFlipped(h.id) || haunt::state(h.id) ? 0 : fixerPriceOf(h)), owned(h) ? "true" : "false",
                        owned(h) ? condition(h) : 100, (long long)(owned(h) ? sellsFor(h) : 0), h.rv ? util::fmt("\"%016llx\"", (unsigned long long)garage::rvKey()).c_str() : "null", (long long)rentNow(h), rented(h) ? "true" : "false",
                        h.mission ? "true" : "false", h.gas ? "true" : "false", bareInside(h) ? "true" : "false", g_ini.geti("map." + h.id, 0) == 1 ? "true" : "false",
                        (long long)economy::downPayment(priceOf(h)), (long long)economy::loanDaily("home", priceOf(h)), (long long)billsOf(h), (long long)economy::owes("home", h.id), askOf(h),
                        (long long)rentAt(h, 0), (long long)rentAt(h, 1), (long long)rentAt(h, 2), rented(h) ? emptyDays(h) : 0, (long long)furnishedExtra(h));
         s += (         h.lot ? util::fmt(",\"lot\":%.0f", std::sqrt(h.area)).c_str()
                        : owned(h) ? ((unfurnished(h) ? util::fmt(",\"unf\":%lld", (long long)oldFurniturePrice(h)) : std::string()) + tenants::json(h.id, rented(h), rented(h) && emptyDays(h) > 0)).c_str()
-                       : h.rv || bareInside(h) ? "" : util::fmt(",\"e\":[%lld,%lld,%lld,%lld,%lld]", (long long)emptyPriceOf(h), (long long)economy::downPayment(emptyPriceOf(h)), (long long)economy::loanDaily("home", emptyPriceOf(h)),
+                       : h.rv || bareInside(h) || haunt::state(h.id) ? "" : util::fmt(",\"e\":[%lld,%lld,%lld,%lld,%lld]", (long long)emptyPriceOf(h), (long long)economy::downPayment(emptyPriceOf(h)), (long long)economy::loanDaily("home", emptyPriceOf(h)),
                                                                 (long long)emptyPriceOf(h, true), (long long)rentAt(h, askOf(h), true)).c_str());
-        s += (!h.lot && planDrawn(h.design) ? util::fmt(",\"plan\":%s", phone::js(h.design).c_str()) : std::string()) + interiors::json(h) + "}";  // (v1.25) without its furniture: price, down, a day, as a fixer-upper, its rent
+        s += (!h.lot && planDrawn(h.design) ? util::fmt(",\"plan\":%s", phone::js(h.design).c_str()) : std::string()) + (landOf(h) > 0.f && shotFromAbove(h.id) ? util::fmt(",\"above\":%.0f", landOf(h)) : std::string()) + interiors::json(h) + (haunt::state(h.id) ? util::fmt(",\"odd\":%d", haunt::state(h.id)) : std::string()) + "}";  // (v1.25) without its furniture: price, down, a day, as a fixer-upper, its rent
     }
     s += "]," + interiors::json() + ",\"motels\":[";
     int m = 0;
@@ -11015,8 +11618,10 @@ std::string phoneJson() {
                            phone::js(h.district).c_str(), phone::js(h.region).c_str(), h.area, (long long)stayPrice(h, 1), (long long)stayPrice(h, 7), staying(h) ? phone::js(stayText(h)).c_str() : "null",
                            g_ini.geti("map." + h.id, 0) == 1 ? "true" : "false");
     s += util::fmt("],\"wake\":%d,\"sleepIn\":%s,\"saleMap\":%s", wakeHour(), phone::js(sleepwearName()).c_str(), g_showForSale ? "true" : "false");  // (the furniture has a file of its own: furniture.json)
-    const int in = homeYouAreIn();
-    s += util::fmt(",\"inHome\":%s", in >= 0 && owned(g_homes[size_t(in)]) ? phone::js(g_homes[size_t(in)].label).c_str() : "null");
+    s += "," + mypics::phoneJson();
+    const int inside = homeYouAreIn(), in = homeToFurnish();
+    s += util::fmt(",\"inHome\":%s", inside >= 0 && owned(g_homes[size_t(inside)]) ? phone::js(g_homes[size_t(inside)].label).c_str() : "null");
+    if (inside < 0 && in >= 0) s += ",\"onLand\":" + phone::js(g_homes[size_t(in)].label);  // (v1.28) out on the land of one of yours
     s += util::fmt(",\"partyAt\":%s,\"partyEnding\":%s", phone::js(party::hereId()).c_str(), phone::js(party::endingId()).c_str());
     s += util::fmt(",\"liveAt\":%s,\"liveName\":%s,\"liveNow\":%s", phone::js(livein::home()).c_str(), phone::js(livein::name()).c_str(), phone::js(livein::line()).c_str());
     s += ",\"designs\":" + designs::json();  // (v1.23) home designs that fit it
@@ -11050,7 +11655,7 @@ std::string phoneAct(const std::string& act, const std::string& id) {
         g_ini.seti("neighbours", visitsOn() ? 0 : 1), saveIni();
         return visitsOn() ? "Your neighbors come by now and then" : "Nobody knocks at your door";
     }
-    if (act == "bring") return homes::mine() + biz::mine() + garage::mine() ? "You own something here already" : backup::bring();  // (issue 49) from an earlier game folder
+    if (act == "voices") return voices::flip();  // (v1.28) what the two say at home
     if (act == "alarm") {  // (v1.22) the hour a night's sleep ends: 5 to 12, one on with each press
         const int next = wakeHour() >= 12 ? 5 : wakeHour() + 1;
         g_ini.seti("wake_hour", next), saveIni();
@@ -11059,6 +11664,14 @@ std::string phoneAct(const std::string& act, const std::string& id) {
     if (act == "prompts") return prompts::nextStyle();  // (v1.27) the game's own, with names, our bar
     if (act == "promptfade") return prompts::fadeOnOff();
     if (act == "lang") return id.empty() ? lang::next() : lang::use(id);  // (v1.23) automatic, English, or one there's a file for
+    if (act == "bring") return homes::mine() + biz::mine() + garage::mine() ? "You own something here already" : backup::bring();  // (v1.28, issue 49) from an earlier game folder
+    if (act == "picfolder") return mypics::open();  // (v1.28) your own pictures on the wall
+    if (act == "priest") return haunt::flip();  // (v1.28)
+    if (act == "picframe") {
+        for (const Piece& p : g_pieces) if (p.model == id) return "You have that one already: sell it first, then it can get another frame";
+        return mypics::another(id);
+    }
+    if (act == "weather") return skies::act("");  // (v1.28) storms and showers: never, now and then, often
     if (act == "worldseats") {  // (v1.25, issue #34) chairs away from your homes, or not
         const bool on = g_ini.geti("world_seats", 1) != 1;
         g_ini.seti("world_seats", on ? 1 : 0), saveIni();
@@ -11073,12 +11686,12 @@ std::string phoneAct(const std::string& act, const std::string& id) {
     if (act == "camp") return camp::dispatch(id);  // (v1.25) buy | up | pack
     if (act == "design") return designs::dispatch(id);  // (v1.23) save how it's furnished, or furnish it like a file says
     if (act == "rearrange") {
-        if (const std::string no = build::whyNot(homeYouAreIn()); !no.empty()) return no;
+        if (const std::string no = build::whyNot(homeToFurnish()); !no.empty()) return no;
         build::g_want = true, build::g_wantAt = util::now();
         return "Put the phone away to start rearranging";
     }
     if (act == "seefurn") {  // (v1.21) See It in the Room: Rearrange opens with that piece at the crosshair, to buy or to leave
-        if (const std::string no = build::whyNot(homeYouAreIn()); !no.empty()) return no;
+        if (const std::string no = build::whyNot(homeToFurnish()); !no.empty()) return no;
         build::g_shopFirst = id;
         build::g_want = true, build::g_wantAt = util::now();
         return "Put the phone away to see it in the room";

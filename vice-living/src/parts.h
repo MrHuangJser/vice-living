@@ -24,6 +24,7 @@ inline std::shared_ptr<void> counted(std::atomic<int>& n) { ++n; return {static_
 // The world has been on the screen for a while (6 s): what's yours is put into it from then on, not into the middle of the game's own loading.
 // watchWorld: the main loop, every frame.
 void watchWorld(double now);
+void gone();  // the file is unloaded (a reload): nothing of ours may be called any more
 bool settled();
 // What to do when the part of that name has faulted, so that it doesn't rest with the player frozen or a camera of ours on.
 void letGo(const char* name, void (*fn)());

@@ -158,7 +158,7 @@ std::string setUp() {
             WAIT(1500);
             g_ini.set("camp.at", util::fmt("%.3f,%.3f,%.3f,%.4f", at.x, at.y, at.z, hd)), g_ini.seti("camp.up", 1), saveIni();
             raise(true);
-            CLOCK::ADD_TO_CLOCK_TIME(0, 20, 0);
+            config::clockOn(0, 20);
             blip(), phone::touch();
             util::notify("Your camp is up. Sleep in the tent, cook on the fire, or sit down by it.");
         })) return "Too much is going on: try again in a moment";
@@ -205,7 +205,7 @@ void sleepAboard() {
         if (!game::exists(me) || !(me == game::me()) || ENTITY::IS_ENTITY_DEAD(me)) return;
         bool night = false;
         const int mins = sleepMinutes(&night), hours = (mins + 30) / 60;
-        CLOCK::ADD_TO_CLOCK_TIME(mins / 60, mins % 60, 0);
+        config::clockOn(mins / 60, mins % 60);
         const std::string rested = needs::slept(hours, night);
         ENTITY::SET_ENTITY_HEALTH(me, ENTITY::GET_ENTITY_MAX_HEALTH(me, FALSE), Entity{}, FALSE, FALSE);
         PED::_RESTORE_PED_STAMINA(me, 100.f);

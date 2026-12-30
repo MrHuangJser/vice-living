@@ -8,6 +8,7 @@
 // New Game: VISE keeps the last save's bytes then, so the new story would have gone on in the old one's homes. The game's own date tells: beside
 // the id stands the last date that save was at, and a new story begins on 1 January 1970 (loaded saves are in 2019).
 #include "kerosene.h"
+#include "config.h"
 #include "lang.h"
 #include "parts.h"
 #include "story.h"
@@ -44,7 +45,7 @@ std::string field(const std::string& payload, const char* key) {  // "id=1a2b3c4
 }
 // What's yours, by file. Everything else in the folder came with the mod or is a setting for the whole game.
 const wchar_t* const kYours[] = {L"homes.ini", L"homes-furniture.txt", L"homes-rearranged.txt", L"home-lamps.txt", L"garage.txt", L"garages.ini", L"businesses.ini", L"economy-state.ini",
-                                 L"bank.ini", L"pets.ini", L"crime.ini", L"needs.ini", L"career.ini", L"skills.ini", L"neighbours.ini", L"tenants.ini", L"livein.ini",
+                                 L"bank.ini", L"pets.ini", L"crime.ini", L"dealer.ini", L"burglary.ini", L"haunt.ini", L"needs.ini", L"career.ini", L"skills.ini", L"neighbours.ini", L"tenants.ini", L"livein.ini",
                                  L"wardrobe.ini", L"salon-own.ini", L"clothes-own.ini", L"outfits.ini"};
 // How you've set the mod up comes along into a new world; what you own doesn't.
 void settingsInto(const std::wstring& to) {
@@ -75,7 +76,7 @@ std::string payloadFor(const std::string& id, const std::string& was) {
     const int d = economy::dateNumber();
     return id.empty() ? (was.empty() ? "" : "was=" + was) : "id=" + id + (d >= 0 ? ";at=" + std::to_string(d) : "");
 }
-bool intoSave(const std::string& payload) { return bank::send("vice_living.world_set", util::fmt("{\"gen\":%d,\"data\":\"%s\"}", g_gen, payload.c_str())); }
+bool intoSave(const std::string& payload) { return config::may(config::Saves) && bank::send("vice_living.world_set", util::fmt("{\"gen\":%d,\"data\":\"%s\"}", g_gen, payload.c_str())); }
 bool startAgain() {
     g_changing = true;
     HMODULE vh = GetModuleHandleW(L"ViceHook.dll");
@@ -107,6 +108,7 @@ void keepDate(double now) {
         else if (now - back > 20.0) {
             util::log("worlds: a new game (day %d, the save was at day %d): it doesn't take the homes of %s along", d, g_at, g_id.c_str());
             if (intoSave(payloadFor("", g_id))) g_new = true, g_newGen = g_gen;
+            else if (static bool told = false; !told && !config::may(config::Saves)) told = true, util::notify("A new story, but the homes of the one before: Vice Living may not write into your saves. Allow it in Real Estate, Settings, Playing on a Server");
             back = 0, next = now + 20.0;
         }
         return;
@@ -188,6 +190,7 @@ void tick(double now) {
 bool afresh() { return startAgain(); }
 std::string request(const std::string& act, const std::string& arg) {
     if (g_state != "ok") return g_state == "unknown" ? "This save can't be read right now. Load it again, then try once more" : "This needs a newer VISE (0.6 or later)";
+    if (!config::may(config::Saves)) return "Switched off: see Playing on a Server in the settings";
     if (g_changing) return "One moment";
     if (act == "shared") {
         if (g_id.empty()) return "This save shares its homes and businesses already";

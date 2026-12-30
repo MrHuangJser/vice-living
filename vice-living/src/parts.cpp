@@ -5,6 +5,9 @@
 // Caught are C++ exceptions, and faults that happen inside our own file. A fault inside the game's code is left alone: the
 // game may be in the middle of something there, and its own crash report is the better answer. Built with /EHa, so what a
 // faulting function held (a lock, a "busy" mark) is let go on the way out.
+//
+// (v1.28) Where it left the game's code alone nobody knew afterwards who had called it: the runner stops every mod's script then, and its log
+// has one address. So the calls that led there are written down, ours or another mod's, before anybody else deals with it.
 #include "kerosene.h"
 #include "parts.h"
 
@@ -22,6 +25,10 @@ std::map<std::string, Part> g_parts;
 std::string g_faultIn;            // lab: this part faults on its next turn
 struct Fault { DWORD code; uint64_t at, address; char what[160]; } g_fault;
 
+const char* volatile g_running = nullptr;  // the part whose turn it is
+DWORD g_thread = 0;                         // the thread scripts run on
+PVOID g_witness = nullptr;
+char g_job[64] = "";                        // the job under way, if there is one
 uint64_t moduleSize() {
     const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(g_module);
     return reinterpret_cast<const IMAGE_NT_HEADERS*>(reinterpret_cast<const uint8_t*>(g_module) + dos->e_lfanew)->OptionalHeader.SizeOfImage;
@@ -34,6 +41,46 @@ int filter(const EXCEPTION_POINTERS* e) {
     g_fault.code = r->ExceptionCode, g_fault.at = at - base, g_fault.address = r->NumberParameters > 1 ? uint64_t(r->ExceptionInformation[1]) : 0;
     g_fault.what[0] = 0;
     return EXCEPTION_EXECUTE_HANDLER;
+}
+bool isCode(uint64_t a, MEMORY_BASIC_INFORMATION* m) {
+    return a > 0x10000 && a < (1ull << 47) && VirtualQuery(reinterpret_cast<const void*>(a), m, sizeof *m) && m->State == MEM_COMMIT && (m->Protect & 0xF0) && !(m->Protect & (PAGE_GUARD | PAGE_NOACCESS));
+}
+// Is there a call right before A? (Else it's no way back, only something that looks like an address.)
+bool afterCall(uint64_t a) {
+    MEMORY_BASIC_INFORMATION m;
+    if (!isCode(a - 8, &m) || !isCode(a, &m)) return false;
+    const uint8_t* p = reinterpret_cast<const uint8_t*>(a);
+    if (p[-5] == 0xE8) return true;
+    for (int k = 2; k <= 7; ++k) if (p[-k] == 0xFF && (p[-k + 1] & 0x38) == 0x10) return true;
+    return false;
+}
+std::string placeOf(uint64_t a) {
+    MEMORY_BASIC_INFORMATION m{};
+    if (!VirtualQuery(reinterpret_cast<const void*>(a), &m, sizeof m) || !m.AllocationBase) return util::fmt("0x%llX", (unsigned long long)a);
+    char name[MAX_PATH] = "";
+    GetModuleFileNameA(static_cast<HMODULE>(m.AllocationBase), name, MAX_PATH);
+    const char* last = strrchr(name, '\\');
+    const std::string n = uint64_t(m.AllocationBase) == uint64_t(getGameBase()) ? "game" : last ? last + 1 : "?";
+    return util::fmt("%s+0x%llX", n.c_str(), (unsigned long long)(a - uint64_t(m.AllocationBase)));
+}
+LONG CALLBACK witness(EXCEPTION_POINTERS* e) {
+    static uint64_t told[6];  // (only the script thread comes this far)
+    static int n0 = 0;
+    const EXCEPTION_RECORD* r = e->ExceptionRecord;
+    if (r->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || GetCurrentThreadId() != g_thread) return EXCEPTION_CONTINUE_SEARCH;  // (an instruction the runner translates is one of these too: not a fault)
+    const uint64_t at = uint64_t(r->ExceptionAddress), base = uint64_t(g_module);
+    if ((at >= base && at < base + moduleSize()) || n0 >= 6) return EXCEPTION_CONTINUE_SEARCH;  // (our own file's: filter() has it)
+    for (int i = 0; i < n0; ++i) if (told[i] == at) return EXCEPTION_CONTINUE_SEARCH;
+    told[n0++] = at;
+    std::string s;
+    const uint64_t sp = e->ContextRecord->Rsp, top = uint64_t(reinterpret_cast<const NT_TIB*>(NtCurrentTeb())->StackBase);
+    int n = 0;
+    for (uint64_t p = sp & ~7ull; p + 8 <= top && p < sp + 0x6000 && n < 22; p += 8)
+        if (const uint64_t a = *reinterpret_cast<const uint64_t*>(p); afterCall(a)) s += " < " + placeOf(a), ++n;
+    util::log("a fault in the game's code (%08X at %s, address 0x%llX) while %s:", unsigned(r->ExceptionCode), placeOf(at).c_str(), (unsigned long long)(r->NumberParameters > 1 ? r->ExceptionInformation[1] : 0),
+              g_running ? g_running : *g_job ? g_job : "none of our parts had its turn");
+    for (size_t i = 0; i < s.size(); i += 800) util::log("  %s", s.substr(i, 800).c_str());
+    return EXCEPTION_CONTINUE_SEARCH;
 }
 using Call = void (*)(void*);
 bool callCpp(Call fn, void* with) {
@@ -61,6 +108,7 @@ std::map<std::string, void (*)()>& letGos() { static std::map<std::string, void 
 }  // namespace
 
 static double g_shownAt = 0, g_hidAt = 0, g_nowAt = 0;
+void gone() { if (g_witness) RemoveVectoredExceptionHandler(g_witness), g_witness = nullptr; }
 void watchWorld(double now) {
     static double next = 0;
     g_nowAt = now;
@@ -83,6 +131,9 @@ void run(const char* name, void (*fn)(double), double now) {
     if (p->restUntil > now) return;
     struct Turn { void (*fn)(double); double now; bool fault; } t{fn, now, !g_faultIn.empty() && g_faultIn == name};
     if (t.fault) g_faultIn.clear();
+    if (!g_thread) g_thread = GetCurrentThreadId(), g_witness = AddVectoredExceptionHandler(1, witness);
+    struct Mark { ~Mark() { g_running = nullptr; } } mark;
+    g_running = name;
     if (call([](void* v) { const Turn& x = *static_cast<Turn*>(v); if (x.fault) faultNow(); x.fn(x.now); }, &t)) return;
     ++p->faults;
     const bool forGood = p->faults > 1;
@@ -98,6 +149,8 @@ void job(const std::string& label, const std::function<void()>& fn) {
     // A job that is asked for again and again (a pet that should be here) would fail again and again: three times is enough.
     const auto had = g_parts.find("job " + label);
     if (had != g_parts.end() && had->second.faults >= 3) return;
+    struct Mark { ~Mark() { *g_job = 0; } } mark;
+    strncpy_s(g_job, label.c_str(), _TRUNCATE);
     if (call([](void* v) { const Turn& x = *static_cast<Turn*>(v); if (x.fault) faultNow(); (*x.fn)(); }, &t)) return;
     const int n = ++g_parts["job " + label].faults;
     util::log("FAULT in the job \"%s\" (%d): %s. The job is dropped%s; the rest of the mod goes on", label.c_str(), n, place().c_str(), n >= 3 ? ", and isn't run again until the game is started again" : "");

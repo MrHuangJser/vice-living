@@ -15,4 +15,13 @@ bool theirGround(const Vector3& at);                  // in or right by a gang's
 bool protects(const std::string& bizId);
 void ownedIds(std::vector<std::string>* out);         // "op.<hideout>", for a career from nothing
 std::string mapMarks();
+// For dealer.cpp (v1.28)
+int heatNow();
+void warmUp(int d);                                   // more heat, or less
+void callPolice(int stars);                           // when config.ini lets us
+bool garageNear(const Vector3& from, float lo, float hi, Vector3* to, std::string* area);  // a driveway any car gets to
+int hideoutCount();                                   // the ones you run
+std::string areaName(const Vector3& p);
+int64_t fullest(std::string* id);                     // the goods at the hideout of yours that has the most
+bool takeGoods(const std::string& id, int64_t v);     // out of it (V < 0: back into it)
 }  // namespace crime

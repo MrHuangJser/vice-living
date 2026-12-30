@@ -3,6 +3,7 @@
 // It ends by itself after about three of the game's hours, and at once when you leave, get into trouble or hit somebody.
 //
 // Everything that takes time is a step in tick(), never a wait there. Only paying and making people run as jobs.
+#include "config.h"
 #include "career.h"
 #include "kerosene.h"
 #include "parts.h"
@@ -182,7 +183,7 @@ void bringOne(double now) {
         const uint64_t key = util::modelKey(look);
         bool ok = game::loadModel(key, 6000);  // first, so that making them doesn't have to wait for it
         if (!ok) why = "their model didn't load";
-        else if (ok = vspawn::ped(key, from, heading, &e, &why); !ok) g_lateAt = place, g_lateTill = util::now() + 60;
+        else if (ok = config::person(key, from, heading, &e, &why); !ok) g_lateAt = place, g_lateTill = util::now() + 60;
         *mark = g_making = false;
         if (number != g_number || g_id.empty() || g_ending) { if (ok) sendAway(e); return; }
         if (!ok) { ++g_failed; util::log("party: %s didn't come (%s)", look.c_str(), why.c_str()); return; }

@@ -120,9 +120,23 @@ const FRONTS = {
   'Gym & Games': 'prop_am_desktop_arcade_01a', 'Pets & Plants': 'prop_am_dog_bed_01a', 'Garage & Shop': 'prop_am_tool_drawer_01e',
   Appliances: 'prop_am_vacuum_01a', Chairs: 'prop_am_chair_wicker_09a',
   Treasures: 'prop_am_excon_gold_funeralmask_01a', 'From the Sea': 'prop_am_excon_spyglass_01a', Curiosities: 'prop_am_excon_mask_wrestling_01a',
+  Horror: 'prop_am_excon_skeleton_01a', Graves: 'prop_am_headstone_01a', 'Haunted House': 'prop_am_excon_skeleton_01a', Asylum: 'prop_am_gurney_01a', Aliens: 'prop_am_ld_ufo_crystal_ball_01a',
   Holidays: 'prop_am_excon_snowman_01a', 'Roadside Giants': 'prop_am_excon_giant_peachsign_01a',
 };
+const SPOOKY = /halloween_|skull|candle_voodoo|pumpkin_0|card_tarot|mug_alien/;  // sold elsewhere, and at home in the Horror department too (v1.28)
+const MINE = 'Your Pictures', minePhoto = (id) => `/mine/${id}.jpg?${T0}`, T0 = Date.now();  // (v1.28) your own pictures on the wall; made anew each time the game starts
 const WALL_OF = new Set(['Framed Pictures', 'Paintings', 'Photo Frames', 'Posters', 'Books & Magazines', 'Neon Signs', 'Rugs', 'Door & Bath Mats']);
+// Your own pictures (v1.28): a folder on the PC. Every picture in it gets a frame of the shop, from the next start of the game on
+function minePage(m, all, where) {
+  const l = m.list.map((x) => ({ x, f: all.find((y) => y.id === x[0]) })).filter((y) => y.f), out = m.list.filter((x) => x[4] === 1).length;
+  page(MINE, (l.length ? tiles(l.map(({ x, f }) => tile({ href: '#item/' + x[0], photo: minePhoto(x[0]), title: x[1], price: money(f.price), line: `${x[2].toFixed(1)} x ${x[3].toFixed(1)} m` })), 'fit') : '') +
+    (m.wait ? `<div class="note"><b>${m.wait} more picture${m.wait === 1 ? '' : 's'} in the folder.</b> ${l.length + m.wait > m.slots ? `There are ${m.slots} frames.` : 'Start the game again to hang them.'}</div>` : '') +
+    ((m.bad || []).length ? `<div class="note"><b>${esc(m.bad.slice(0, 3).join(', '))}</b> can't be read as a picture. Save it as JPG or PNG.</div>` : '') +
+    (out ? '<div class="note">The game didn\'t take them this time. Start it again; if that doesn\'t help, this runner can\'t do it.</div>' : '') +
+    btn('Open the Folder', `ask('homes','picfolder','x','Opening it')`, l.length ? 'sv-outline' : '') +
+    `<div class="note">Put any pictures (JPG or PNG) in the folder ViceLiving\\my-pictures on your PC, up to ${m.slots}, and start the game again. Each gets a canvas, a frame or a small stand of its own shape, and hangs here to buy. Only you see them: nothing is sent anywhere.</div>` +
+    '<div class="note">They take the place of paintings the game has too: where one of those hangs, yours does.</div>', where);
+}
 async function seeInRoom(id) {
   await ask('homes', 'seefurn', id, 'One moment');
   phone.close();
@@ -574,7 +588,7 @@ function homeCard(x) {
 }
 function bizCard(x) {
   return card({ href: '#place/' + x.id, photo: APP.photos + x.id + '.jpg', title: x.name,
-    price: x.rests ? 'Yours · Rests during your career' : x.owned ? 'Yours · ' + money(x.income) + ' a day' + (x.shift ? ' · On shift' : x.run ? ' · Run under way' : x.boost ? ` · Stock ${x.stock}%` : ' · Out of stock') : money(x.price) + (x.crane ? ' · Crane\'s' : ''), line: `${x.cat} · ${x.area}` });
+    price: x.rests ? 'Yours · Rests during your career' : x.shut ? `Yours · Closed by the police, ${x.shut} day${x.shut === 1 ? '' : 's'}` : x.owned ? 'Yours · ' + money(x.income) + ' a day' + (x.shift ? ' · On shift' : x.run ? ' · Run under way' : x.boost ? ` · Stock ${x.stock}%` : ' · Out of stock') : money(x.price) + (x.crane ? ' · Crane\'s' : ''), line: `${x.cat} · ${x.area}` });
 }
 function garageCard(x) {
   return card({ href: '#gar/' + x.id, photo: APP.photos + x.id + '.jpg', title: x.name,
@@ -698,6 +712,55 @@ const ADD_IDEAS = ['My Finds', 'Street Finds', 'Beach Stuff', 'Neon Nights', 'Sw
 const LOOK_IDEAS = ['Night Out', 'Beach Day', 'Work', 'Lazy Sunday', 'Date Night', 'Low Profile'], PLACE_IDEAS = ['Corner Shop', 'Night Owl', 'Sunset Bar', 'Lucky Star', 'Big Sal', 'The Dock'];
 let MAKING = '';  // the add-on that's being made
 
+// ---- Search and favorites (v1.28), in every app that sells something ----
+// Favorites are kept by the phone itself, for all your saves: a list of what you like, nothing the game needs.
+const FAVS = (() => { try { const l = JSON.parse(localStorage.getItem('vl-favorites') || '[]'); return new Set(Array.isArray(l) ? l.filter((x) => typeof x === 'string').slice(0, 600) : []); } catch (e) { return new Set(); } })();
+const favLabel = (key) => (FAVS.has(key) ? '\u2665 In Your Favorites' : '\u2661 Add to Favorites');
+const heart = (key) => btn(favLabel(key), `favor(${attrId(key)}, this)`, 'sv-outline');
+function favor(key, el) {
+  if (FAVS.has(key)) FAVS.delete(key); else FAVS.add(key);
+  try { localStorage.setItem('vl-favorites', JSON.stringify([...FAVS])); } catch (e) { /* for this time then */ }
+  el.textContent = favLabel(key);
+  toast(FAVS.has(key) ? 'In your favorites' : 'Out of your favorites');
+}
+const favsOf = (kind, list, id) => list.filter((x) => FAVS.has(kind + ':' + id(x)));
+const findRows = (kind, n) => row('#find', 'Search', '') + (n ? row('#favs', 'Favorites', n) : '');
+const FIND = {};  // what was typed last, per app
+const plain = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// HAY(x): the words a thing is found by. The names in your language count too.
+function found(list, hay, text) {
+  const words = plain(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (!words.length) return [];
+  return list.map((x) => {
+    const own = hay(x), t = plain(own.concat(LANG.code ? own.map((s) => langText(String(s))) : []).join(' ')), first = plain(own[0]);
+    return words.every((w) => t.includes(w)) ? [first.startsWith(words[0]) ? 0 : words.every((w) => first.includes(w)) ? 1 : 2, x] : null;
+  }).filter(Boolean).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+}
+let findNow = null;
+function findPage(kind, hint, show, sub) {  // SHOW(text): [how many, what it looks like]
+  findNow = (t) => {
+    FIND[kind] = t.slice(0, 24);
+    const [n, html] = show(FIND[kind]);
+    if ($('#find-type').value !== FIND[kind]) $('#find-type').value = FIND[kind];
+    $('#find-out').innerHTML = !FIND[kind].trim() ? `<div class="note">${hint}</div>` : `<div class="sec">${n === 1 ? '1 found' : n + ' found'}</div>` + (html || '<div class="empty">Nothing by that name. Try a shorter word.</div>');
+  };
+  page('Search', '<input id="find-type" maxlength="24" placeholder="Type here (keyboard)" style="width:100%;font-size:18px;padding:8px;margin-bottom:8px" oninput="findNow(this.value)">' +
+    '<div class="keys">' + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((c) => `<button class="sv-outline" style="padding:8px 0;font-size:18px" onclick="findNow(FIND['${kind}'] + '${c.toLowerCase()}')">${c}</button>`).join('') +
+    `<button class="sv-outline" style="padding:8px 0;font-size:14px" onclick="findNow(FIND['${kind}'] + ' ')">Space</button>` +
+    `<button class="sv-outline" style="padding:8px 0;font-size:14px" onclick="findNow(FIND['${kind}'].slice(0, -1))">\u232b</button></div><div id="find-out"></div>`, sub);
+  findNow(FIND[kind] || '');
+}
+// What you like, on one page, with what all of it costs
+const favPage = (n, html, sum, sub) => page('Favorites', n ? (sum > 0 ? `<div class="price">${money(sum)} for all of them</div>` : '') + html : none('What you mark with a heart is listed here.'), sub);
+
+// What the mod may change around you (v1.28): config.ini, from the phone
+function serverView() {
+  const K = C.config, by = (x) => K.locked ? `<div class="line sum"><b>${esc(x[1])}</b><span>${x[3] ? 'On' : 'Off'}</span></div>` : btn(`${x[1]}: ${x[3] ? 'On' : 'Off'}`, `ask('config','${x[0]}','x','Changing')`, 'sv-outline');
+  return page('Playing on a Server', (K.locked ? '<div class="note">These are set by the server you play on.</div>' : btn('Server Mode: ' + (K.server ? 'On' : 'Off'), "ask('config','server_mode','x','Changing')")) +
+    '<div class="note">Server Mode leaves the world around you alone: the clock, the police, the people on the street. Each has a switch of its own, and Server Mode remembers its own set.</div>' +
+    '<div class="sec">' + (K.server ? 'On a Server' : 'On Your Own') + '</div>' + K.list.map((x) => by(x) + `<div class="note">${esc(x[2])}</div>`).join('') +
+    '<div class="note">All of this is in config.ini in the ViceLiving folder too, with an explanation above every line.</div>');
+}
 // Real Estate's switches, on a page of their own (v1.27; they had grown to ten rows under the towns)
 function settingsView(homes) {
   const sec = (name, rows) => rows ? `<div class="sec">${name}</div>` + rows : '';
@@ -706,6 +769,7 @@ function settingsView(homes) {
   page('Settings',
     (C.langs ? row('#language', 'Language', C.lang ? 'Language / English' : C.langRow || 'English') : flip('Language: ' + (C.langRow || 'English'), 'lang')) +
     (C.bring ? row('#bring', 'Bring My Things Over', bringWhat()) : '') +
+    (C.config ? row('#server', 'Playing on a Server', C.config.server ? 'Server Mode on' : 'No') : '') +
     (C.world && C.world.can ? row('#world', 'This Save', C.world.own ? 'Has its own homes' : 'Shares its homes') : '') +
     sec('Button Prompts', P ? flip('Button Prompts: ' + ['Like the Game', 'Like the Game, With Names', 'In a Bar'][P.style], 'prompts') +
       (P.style < 2 ? flip('Prompts Fade Away: ' + (P.fade ? 'On' : 'Off'), 'promptfade') +
@@ -713,7 +777,9 @@ function settingsView(homes) {
     sec('At Home', (lives ? flip(`Alarm Clock: ${String(C.wake || 7).padStart(2, '0')}:00`, 'alarm', 'Setting the alarm') +
       flip('Sleep In: ' + (C.sleepIn || 'What You Have On'), 'sleepwear', 'Choosing what to sleep in') : '') +
       flip(C.knocks === false ? 'Visits From Neighbors: Off' : 'Visits From Neighbors: On', 'neighbours') +
+      flip(C.voices === false ? 'Voices at Home: Off' : 'Voices at Home: On', 'voices') +
       flip(C.seats === false ? 'Sit Down Away From Home: Off' : 'Sit Down Away From Home: On', 'worldseats')) +
+    (C.sky && C.sky.on ? sec('Outside', flip('Storms, Showers and Fog: ' + ['Never', 'Now and Then', 'Often'][C.sky.often], 'weather') + '<div class="note">Rain keeps buyers off your corner, and covers the noise you make in other people\'s houses.</div>') : '') +
     sec('Homes For Sale', flip(C.saleMap ? 'Take Homes For Sale Off the Map' : 'Show All Homes For Sale on the Map', 'salemap', 'Marking') +
       flip(C.fixers ? 'No Fixer-Uppers, Please' : 'Offer Fixer-Uppers Too', 'fixers', 'Changing the listings')), 'Real Estate');
 }
@@ -797,6 +863,11 @@ const VIEWS = {
         facts(x) +
         '<div class="note">The rooms as they really are, with the furniture that comes with them. The green arrow is the front door, orange lines are doors, blue is water. The top floor is drawn first.</div>', x.name);
     }
+    if (h[0] === 'homeland') {  // (v1.28) its land from straight above
+      const x = homes.find((y) => y.id === h[1]);
+      if (x && x.above) return page('The Land', `<img class="plan" src="${APP.photos}${esc(x.id)}-above.jpg" onerror="this.remove()">` + facts(x) +
+        `<div class="note">The front door is at the bottom. Once it's yours, Rearrange House works out here as well, up to ${x.above} m from the walls.</div>`, x.name);
+    }
     if (['looks', 'homelook', 'parts', 'part', 'partone'].includes(h[0])) return insideView(h, homes.find((y) => y.id === h[1]));
     if (h[0] === 'home') {
       const x = homes.find((y) => y.id === h[1]);
@@ -807,6 +878,7 @@ const VIEWS = {
         facts(x) +
         `<div class="line">${esc(x.area)}${x.rv ? '' : ', ' + esc(x.region)}</div>`;
       if (x.plan) b += `<a class="line" href="#homeplan/${encodeURIComponent(x.id)}">Floor plan ›</a>`;
+      if (x.above) b += `<a class="line" href="#homeland/${encodeURIComponent(x.id)}">The land from above ›</a>`;
       const gar = (C.garages || []).filter((g) => g.home === x.id);
       if (gar.length) b += gar.map((g) => `<a class="line" href="#gar/${encodeURIComponent(g.id)}">With a ${g.spaces}-car garage${g.owned && g.cars.length ? ` · ${g.cars.length} parked` : ''} ›</a>`).join('');
       if (x.owned && resting(x.id)) {
@@ -842,24 +914,29 @@ const VIEWS = {
           if (l.p.length) b += row('#parts/' + encodeURIComponent(x.id), 'Floors and Walls', Object.keys(x.wear.parts).length || '');
         }
         if (x.unf && !x.rented) b += btn('Buy Its Old Furniture Back · ' + money(x.unf), `confirm2(this, () => ask('homes','refurnish',${id},'Bringing it back'), 'Press again to buy')`, 'sv-outline');  // v1.25
+        if (x.odd) b += btn(x.odd === 3 ? 'Let Them Come Back' : 'Call a Priest', `ask('homes','priest',${id},'Calling')`, 'sv-outline') + `<div class="note">${x.odd === 3 ? 'It\'s quiet at night.' : 'Whatever it is, it comes between ten at night and five in the morning. A priest makes it stop.'}</div>`;  // (v1.28) haunt.cpp
         b += x.rv ? '<div class="note">It\'s yours as long as you have it: sell it in Cars, under My Garage. Your things wait for the next one.</div>' : btn('Sell for ' + money(x.sells || 0), `confirm2(this, () => ask('homes','sell',${id},'Selling'))`, 'sv-destructive');
       } else {
         const e = EMPTY ? x.e : null, act = (a) => a + (e ? 'empty' : '');  // (v1.25) with the last owner's furniture, or without
-        b += `<div class="price">${money(e ? e[0] : x.price)}</div>` + market(x.area) + (e ? '<div class="note">The last owner takes the furniture along: 10% less, and rooms to fill your way. Kitchen, bathroom and lights stay.</div>' : '') + (x.bare ? '<div class="note">Unfurnished: a building site inside, with no bed, seat or kitchen. Bring your own from Furniture.</div>' : '') + (x.bills ? `<div class="line">Bills: ${money(x.bills)} a day · Rents for ${money(e ? e[4] : x.rent)}</div>` : '') +
+        b += `<div class="price">${money(e ? e[0] : x.price)}</div>` + (x.odd ? '<div class="note">Sold as seen. No questions, please. The last four owners moved out at night.</div>' : market(x.area)) + (e ? '<div class="note">The last owner takes the furniture along: 10% less, and rooms to fill your way. Kitchen, bathroom and lights stay.</div>' : '') + (x.bare ? '<div class="note">Unfurnished: a building site inside, with no bed, seat or kitchen. Bring your own from Furniture.</div>' : '') + (x.bills ? `<div class="line">Bills: ${money(x.bills)} a day · Rents for ${money(e ? e[4] : x.rent)}</div>` : '') +
           btn((e ? 'Buy Empty · ' : 'Buy · ') + money(e ? e[0] : x.price), `confirm2(this, () => ask('homes','${act('buy')}',${id},'Buying'), 'Press again to buy')`) +
           (x.e ? btn(e ? 'Furniture: None, 10% Less' : 'Furniture: Included', 'EMPTY=!EMPTY;render()', 'sv-outline') : '') +
-          loanBtn('homes', act('loan'), e ? { ...x, down: e[1], daily: e[2] } : x, id) +
+          (x.odd ? '' : loanBtn('homes', act('loan'), e ? { ...x, down: e[1], daily: e[2] } : x, id)) +
           (x.fixer ? btn('Buy as a fixer-upper · ' + money(e ? e[3] : x.fixer), `confirm2(this, () => ask('homes','${act('fixer')}',${id},'Buying'), 'Press again to buy')`, 'sv-outline') : '') +
           btn('Look Inside', `ask('homes','look',${id},'Going inside')`, 'sv-outline') +
           btn('Go There', `ask('homes','go',${id},'Going there')`, 'sv-outline') +
           btn(x.map ? 'Take Off the Map' : 'Show on the Map', `ask('homes','map',${id},'Marking')`, 'sv-outline');
       }
+      if (!x.owned && !x.story) b += heart('home:' + x.id);
       return page(x.name, b, bank());
     }
     if (h[0] === 'warp') return page('Go Home', goHomes(homes).map((x) => btn(x.name, `ask('homes','enter',${attrId(x.id)},'Going home')`, 'sv-outline')).join('') +
       '<div class="note">Put the phone away, and you\'re there.</div>', '');
     if (h[0] === 'you') return youView();
+    if (h[0] === 'find') return findPage('home', 'A name, a town or a region: "trailer", "keys", "mansion".', (t) => { const l = found(homes.filter((x) => !x.lot), (x) => [x.name, x.area, x.region], t); return [l.length, l.slice(0, 40).map(homeCard).join('')]; }, bank());
+    if (h[0] === 'favs') { const l = favsOf('home', homes, (x) => x.id); return favPage(l.length, l.map(homeCard).join(''), l.reduce((s, x) => s + (x.owned ? 0 : x.price), 0), bank()); }
     if (h[0] === 'settings') return settingsView(homes);
+    if (h[0] === 'server' && C.config) return serverView();
     if (h[0] === 'language' && C.langs) return languageView();
     if (h[0] === 'mine') return page('My Homes', homes.filter((x) => x.owned).map(homeCard).join('') || none('Homes you buy are listed here: go in, repair, furnish, rent out or sell.'), bank());
     if (h[0] === 'area') {
@@ -870,7 +947,7 @@ const VIEWS = {
     const reg = groups(homes.filter((x) => !x.owned), 'region');
     const go = goHomes(homes);
     let b = langOffer() + (C.bring ? row('#bring', 'Bring My Things Over', bringWhat()) : '') + row('#mine', 'My Homes', mine) + row('#you', 'Needs and Skills', !C.needs ? 'Off' : (C.feel || '').split('. ')[0]) + (go.length > 1 ? row('#warp', 'Go Home', go.length) : go.length ? btn('Go Home', `ask('homes','enter',${attrId(go[0].id)},'Going home')`, 'sv-outline') : '') +
-      row('#area/*', 'All Listings', homes.length - mine) +
+      findRows('home', favsOf('home', homes, (x) => x.id).length) + row('#area/*', 'All Listings', homes.length - mine) +
       row('#garages', 'Garages', (C.garages || []).filter((g) => !g.owned && !g.home).length) +
       ((C.motels || []).length ? row('#motels', 'Motels', C.motels.some((x) => x.till) ? 'Staying' : C.motels.length) : '') +
       (C.land ? row('#lots', 'Empty Lots', C.land.have ? `${C.land.have} of ${C.land.most}` : 'New') : '') +
@@ -878,7 +955,7 @@ const VIEWS = {
       (C.addons ? row('#addons', 'Add-ons', C.addons.length ? C.addons.filter((x) => x.now).length + ' on' : 'New') : '') +
       '<div class="note">Cars, Furniture, Businesses, Rearrange House, Boutique, Pets, Career and Underworld have their own apps. Not on the home screen? Press Down past its last row, or open Next Page.</div>';
     b += '<div class="sec">By Area</div>' + [...reg].map(([k, v]) => row('#area/' + encodeURIComponent(k), k, v.length)).join('');
-    b += row('#settings', 'Settings', C.lang ? 'Settings / Language' : C.langRow || '');  // (the way back stays in English)
+    b += row('#settings', 'Settings', C.lang ? 'Settings / Language' : C.langRow || '');  // (1.28: the way back stays in English)
     page('Real Estate', b, bank());
   },
 
@@ -892,7 +969,7 @@ const VIEWS = {
       if (!x) return page('Gone', '<div class="empty">Not sold any more.</div>');
       return page(x.name, hero(photo(x.id), x.name) + `<div class="line">${esc(x.cat)}</div><div class="price">${money(x.price)}</div>` +
         (x.id === C.rvKey ? '<div class="note"><b>A home too:</b> a bed, two benches and room for your own things. Park it anywhere and go in at its side door.</div>' : '') +
-        btn('Buy · ' + money(x.price), `confirm2(this, () => ask('garage','buy','${x.id}','Buying'), 'Press again to buy')`) +
+        btn('Buy · ' + money(x.price), `confirm2(this, () => ask('garage','buy','${x.id}','Buying'), 'Press again to buy')`) + heart('car:' + x.id) +
         `<div class="note">${{ Boats: 'Delivered onto open water near you (or, with none near, to a marina) and kept with its paint and parts.',
           Helicopters: 'Delivered to open ground under open sky near you (or, with none near, to an airfield\'s helipad).',
           Planes: 'Delivered where it can taxi out: open level ground near you, or, with none near, an airfield.' }[x.cat] ||
@@ -961,6 +1038,11 @@ const VIEWS = {
         `<div class="note">${x.near ? '' : 'Get in it or stand beside it for its Mod Shop. '}${x.kind === 1 ? 'Bring It Here puts it on open water near you. ' : ''}` +
         `${x.flip ? (x.broken.length ? `A project car: fix what's broken and it sells for ${money(x.flip)}.` : 'All fixed up, and worth its money.') : x.papers === 2 ? 'Registered with the state, so it has papers. It sells for 10% of its price, $100,000 at most.' : x.papers ? 'Sells for 60% of what you paid, or a little more if you got it cheap.' : 'Taken off the street, no papers: it counts as stolen, and sells for 10% of its price, $100,000 at most.' + (x.papersFee > 0 ? ' Papers make it legally yours.' : '')}</div>`, bank());
     }
+    if (h[0] === 'find' || h[0] === 'favs') {
+      const show = (l) => l.map((x) => card({ href: '#car/' + x.id, photo: photo(x.id), title: x.name, price: money(x.price), line: x.cat })).join('');
+      if (h[0] === 'favs') { const l = favsOf('car', dealer, (x) => x.id); return favPage(l.length, show(l), l.reduce((s, x) => s + x.price, 0), bank()); }
+      return findPage('car', 'A maker, a model or a kind: "sports", "boat", "pickup".', (t) => { const l = found(dealer, (x) => [x.name, x.cat], t); return [l.length, show(l.slice(0, 40))]; }, bank());
+    }
     if (h[0] === 'cat') {
       const list = dealer.filter((x) => x.cat === h[1]).sort((a, b) => a.price - b.price);
       return page(h[1], list.map((x) => card({ href: '#car/' + x.id, photo: photo(x.id), title: x.name, price: money(x.price), line: x.cat })).join(''), `${list.length} models`);
@@ -969,7 +1051,7 @@ const VIEWS = {
       return page('My Garage', mine.map((x) => card({ href: '#mycar/' + x.i, photo: photo(x.key), title: x.name, price: x.where, line: x.model === x.name ? '' : x.model })).join('') ||
         none('Cars you buy are listed here, wherever you left them. One press brings one to you.', 'See the Dealer'), bank());
     const cats = groups(dealer, 'cat');
-    page('Cars', row('#garage', 'My Garage', mine.length) + (C.projects ? row('#projects', 'Project Cars', C.projects.length ? `${C.projects.length} today` : 'Sold out') : '') + '<div class="sec">Dealer</div>' +
+    page('Cars', row('#garage', 'My Garage', mine.length) + (C.projects ? row('#projects', 'Project Cars', C.projects.length ? `${C.projects.length} today` : 'Sold out') : '') + '<div class="sec">Dealer</div>' + findRows('car', favsOf('car', dealer, (x) => x.id).length) +
       [...cats].map(([k, v]) => row('#cat/' + encodeURIComponent(k), k, v.length)).join(''), bank());
   },
 
@@ -988,9 +1070,11 @@ const VIEWS = {
     };
     if (!FURN) { page('Furniture', '<div class="empty">Opening the showroom…</div>'); loadFurniture(); return; }
     const all = FURN;
-    const where = C.inHome ? `Shopping for ${C.inHome}` : 'Go inside one of your homes to buy';
-    const pic = (x) => APP.photos + x.id + '.jpg';
+    const at = C.inHome || C.onLand, where = at ? `Shopping for ${at}` : 'Go inside one of your homes to buy';
+    const mine = C.mine || { slots: 0, wait: 0, list: [] };
+    const pic = (x) => x.cat === MINE ? minePhoto(x.id) : APP.photos + x.id + '.jpg';
     const enc = encodeURIComponent;
+    if (h[0] === 'mine') return minePage(mine, all, where);
     // one tile a design: its first colour's picture, what it costs, how many colours
     const designs = (list) => [...groups(list, 'design').values()];
     const name = (v) => v.length > 1 ? v[0].name.replace(/, [^,]*$/, '') || v[0].name : v[0].name;
@@ -998,12 +1082,15 @@ const VIEWS = {
       const x = all.find((y) => y.id === h[1]);
       if (!x) return page('Gone', '');
       const same = all.filter((y) => y.design === x.design && y.kind === x.kind);
-      let b = hero(pic(x), x.name) + `<div class="line">${esc(x.kind)}</div><div class="price">${money(x.price)}</div>`;
-      b += C.inHome
-        ? btn('See It in the Room', `seeInRoom('${x.id}')`) + btn('Buy · ' + money(x.price), `confirm2(this, () => ask('homes','furn','${x.id}','Buying'), 'Press again to buy')`, 'sv-outline')
-        : '<div class="note">Go inside one of your homes first: there you can see it in the room before you buy.</div>';
+      const own = mine.list.find((y) => y[0] === x.id);
+      let b = hero(pic(x), x.name, '', own ? 'fit' : '') + `<div class="line">${own ? `Your own picture, ${own[2].toFixed(1)} x ${own[3].toFixed(1)} m` : esc(x.kind)}</div><div class="price">${money(x.price)}</div>`;
+      b += at
+        ? btn(C.inHome ? 'See It in the Room' : 'See It Out Here', `seeInRoom('${x.id}')`) + btn('Buy · ' + money(x.price), `confirm2(this, () => ask('homes','furn','${x.id}','Buying'), 'Press again to buy')`, 'sv-outline')
+        : '<div class="note">Go inside one of your homes, or onto its land: there you can see it before you buy.</div>';
+      b += heart('furn:' + x.id);
       if (same.length > 1) b += `<div class="sec">${same.length} looks</div>` + swatches(same, x, (y) => 'item/' + y.id, (y) => y.name);
-      if (C.inHome) b += '<div class="note">See it where it would stand first, and buy it there. Bought here, it goes into storage: <b>Rearrange House</b> puts it in its place.</div>';
+      if (at) b += '<div class="note">See it where it would stand first, and buy it there. Bought here, it goes into storage: <b>Rearrange House</b> puts it in its place.</div>';
+      if (own) b += btn('Another Frame', `ask('homes','picframe','${x.id}','Looking for one')`, 'sv-outline') + '<div class="note">A frame of about the same shape, from the next start of the game on.</div>';
       const use = furnUse(x);
       if (use) b += '<div class="note">' + use + '</div>';
       page(x.name, b, where);
@@ -1015,18 +1102,26 @@ const VIEWS = {
       return page(h[2], tiles(list.map((v) => tile({ href: '#item/' + v[0].id, photo: pic(v[0]), title: wall ? '' : name(v), price: money(v[0].price), line: v.length > 1 ? `${v.length} looks` : '' })), wall ? 'three' : ''),
         `${list.length} design${list.length === 1 ? '' : 's'} · ${where}`);
     }
+    if (h[0] === 'find' || h[0] === 'favs') {
+      const show = (l) => tiles(l.slice(0, 60).map((v) => tile({ href: '#item/' + v[0].id, photo: pic(v[0]), title: name(v), price: money(v[0].price), line: v.length > 1 ? `${v.length} looks` : v[0].kind })));
+      if (h[0] === 'favs') { const l = favsOf('furn', all, (x) => x.id); return favPage(l.length, show(l.map((x) => [x])), l.reduce((s, x) => s + x.price, 0), where); }
+      return findPage('furn', 'A piece, a color or a kind: "white sofa", "neon", "skull".', (t) => { const l = designs(found(all, (x) => [x.name, x.kind, x.cat], t)); return [l.length, show(l)]; }, where);
+    }
     const front = (v, k) => v.find((x) => x.id === FRONTS[k]) || v[Math.floor(v.length / 2)];
     if (h[0] === 'cat') {
-      const kinds = groups(all.filter((x) => x.cat === h[1]), 'kind');
-      return page(h[1], tiles([...kinds].map(([k, v]) => tile({ href: `#kind/${enc(h[1])}/${enc(k)}`, photo: pic(front(v, k)), title: k, line: `${designs(v).length} design${designs(v).length === 1 ? '' : 's'}` }))), where);
+      const kinds = groups(all.filter((x) => x.cat === h[1]), 'kind'), more = h[1] === 'Horror' ? designs(all.filter((x) => x.cat !== 'Horror' && SPOOKY.test(x.id))) : [];
+      return page(h[1], tiles([...kinds].map(([k, v]) => tile({ href: `#kind/${enc(h[1])}/${enc(k)}`, photo: pic(front(v, k)), title: k, line: `${designs(v).length} design${designs(v).length === 1 ? '' : 's'}` }))) +
+        (more.length ? '<div class="sec">Goes With It</div>' + tiles(more.map((v) => tile({ href: '#item/' + v[0].id, photo: pic(v[0]), title: name(v), price: money(v[0].price), line: v.length > 1 ? `${v.length} looks` : v[0].cat }))) : ''), where);
     }
-    const cats = groups(all, 'cat');
-    page('Furniture', tiles([...cats].map(([k, v]) => tile({ href: '#cat/' + enc(k), photo: pic(front(v, k)), title: k, line: `${v.length} pieces` }))), `${all.length.toLocaleString('en-US')} pieces · ${where}`);
+    const cats = groups(all.filter((x) => x.cat !== MINE), 'cat');
+    page('Furniture', findRows('furn', favsOf('furn', all, (x) => x.id).length) + (mine.slots ? row('#mine', MINE, mine.list.length || '') : '') + tiles([...cats].map(([k, v]) => tile({ href: '#cat/' + enc(k), photo: pic(front(v, k)), title: k, line: `${v.length} pieces` }))), `${all.length.toLocaleString('en-US')} pieces · ${where}`);
   },
 
   // ---- Rearrange House: starts the free camera (the game does the rest) ----
   rearrange(h) {
-    if (!C.inHome) return page('Rearrange House', '<div class="empty">Go inside one of your homes first.</div>');
+    const at = C.inHome || C.onLand;
+    if (!at) return page('Rearrange House', '<div class="empty">Go inside one of your homes, or onto its land.</div>');
+    if (!C.inHome) h = [];  // (designs are for the rooms)
     const st = C.storage || [], ds = C.designs || [], ready = ds.filter((x) => x.r), own = ds.filter((x) => !x.r);  // r: comes with the mod
     if (h[0] === 'designs')  // (v1.23) a home's furniture as a file: keep it, share it, use it in a home with the same floor plan
       return page('Home Designs', btn('Save This Home\'s Design', `ask('homes','design','save','Saving')`) +
@@ -1070,8 +1165,8 @@ const VIEWS = {
     }
     page('Rearrange House',
       btn('Start Rearranging', `startRearrange()`) +
-      `<div class="note">The phone goes back to its home screen: put it away (B, or R on a keyboard). You get a free camera over the house: move, turn and put away anything in it, the house's own furniture too, and place what you bought.</div>` +
-      row('#designs', 'Home Designs', ds.length || '') +
+      `<div class="note">The phone goes back to its home screen: put it away (B, or R on a keyboard). You get a free camera over the house and its land: move, turn and put away anything there, the house's own furniture too, and place what you bought.</div>` +
+      (C.inHome ? row('#designs', 'Home Designs', ds.length || '') : '') +
       `<div class="sec">In Storage · ${st.length}</div>` +
       (st.map((x) => `<div class="row"><span class="grow">${esc(x.name)}</span><span class="r">${x.house ? "The house's" : 'Bought'}</span></div>`).join('') ||
         '<div class="empty">Nothing in storage. Furniture you buy waits here.</div>') +
@@ -1079,7 +1174,7 @@ const VIEWS = {
       'Fly: left stick (WASD). Up / down: RT / LT (Space / Q). Look: right stick (mouse).<br>' +
       'A (Enter, click): pick up, then put down. LB / RB (Z / X): turn it.<br>' +
       'With a piece in hand, D-pad up / down (Up / Down): larger or smaller.<br>' +
-      'X (Delete): put it in storage. Y (Tab): storage. B (Esc): put it back, or finish.</div>', C.inHome);
+      'X (Delete): put it in storage. Y (Tab): storage. B (Esc): put it back, or finish.</div>', at);
   },
 
   // ---- Businesses ----
@@ -1094,6 +1189,7 @@ const VIEWS = {
         `<div class="price">${x.owned ? 'Yours' : money(x.price)}</div><div class="note">Makes about ${money(x.income)} an in-game day, at midnight, into BuckMe${eco().mode ? ', after its running costs. Weekends and luck move it' : ''}.</div>` + market(x.area);
       if (x.owned && x.rests) b += RESTS;
       else if (x.owned) {
+        if (x.shut) b += said('Closed by the police', `Nobody buys anything here for ${x.shut === 1 ? 'one more day' : x.shut + ' more days'}, and the bills go on. A lawyer keeps this from happening (Underworld app).`);
         if (x.trouble) b += `<div class="price owed">Trouble!</div><div class="note">Somebody is making trouble here. Get there before the time is up and tell them to leave (E or D-pad right beside them).</div>`;
         if (x.costs) b += `<div class="line">Takes ${money(x.takes)} · costs ${money(x.costs)} a day</div>`;
         b += owesLine('biz', x);
@@ -1190,7 +1286,7 @@ VIEWS.boutique = function (h) {
         : got && (street || (salon && ['Tattoos', 'Nails', 'Brow Gel', 'Chest Hair'].includes(x.c))) && (C.clothesOn || []).includes(x.i) ? btn('Take Off', `ask('clothes','takeoff','${x.i}','Changing')`, 'sv-outline')
         : got ? btn(salon ? 'Have It Done Again' : 'Put On', `ask('clothes','wear','${x.i}','Changing')`)
         : btn('Try It On', `tryOn('${x.i}')`) + btn((salon ? 'Have It Done \u00b7 ' : 'Buy \u00b7 ') + money(x.p), `confirm2(this, () => ask('clothes','buy','${x.i}','Buying'), 'Press again to buy')`, 'sv-outline')) +
-      (same.length > 1 ? `<div class="sec">${same.length} colors${worn.length && mine ? ` \u00b7 ${worn.length} yours` : ''}</div>` + swatches(same, x, (y) => 'piece/' + y.i, (y) => y.col || y.n) : '') +
+      heart('wear:' + x.w + x.i) + (same.length > 1 ? `<div class="sec">${same.length} colors${worn.length && mine ? ` \u00b7 ${worn.length} yours` : ''}</div>` + swatches(same, x, (y) => 'piece/' + y.i, (y) => y.col || y.n) : '') +
       (x.h ? '<div class="note">No picture of this one: it\'s small, or it sits where clothes or an arm cover it.</div>' : '') +
       (salon ? `<div class="note">Try It On shows it on you before you pay. Paid once, it's yours: ${x.c === 'Tattoos' ? 'it stays on when you load or switch, and you can take it off and have it back for free' : 'it stays on when you load or switch. Have another one done over it, and come back to this one for free'}.</div>` :
       street ? '<div class="note">Seen on the people of Leonida: no store has it. Try It On puts it on you before you pay. Bought, it stays yours: put it on and take it off here.</div>' :
@@ -1225,6 +1321,12 @@ VIEWS.boutique = function (h) {
     if (x.w !== who) return page(x.n, hero(APP.photos + x.i + '.jpg', x.n, '', 'whole') + `<div class="line">${esc(x.c)} \u00b7 for ${LEAD[x.w]}</div><div class="price">${money(costs(x))}</div><div class="note">This is ${LEAD[x.w]}'s. Play as ${LEAD[x.w]} to buy it.</div>`, bank());
     return lookPage(x.l, `${x.c} \u00b7 ${x.l.length} pieces`, '', x.n, APP.photos + x.i + '.jpg');
   }
+  if (h[0] === 'find' || h[0] === 'favs') {
+    const w = who || 'M', mine = CL.filter((x) => x.w === w && x.o !== 4 && x.n);
+    const show = (l) => tiles(l.slice(0, 60).map((v) => { const one = v.find((y) => !y.h) || v[0]; return tile({ href: '#piece/' + one.i, photo: pic1(one), title: one.b || one.n, price: money(one.p), line: v.length > 1 ? `${v.length} colors` : one.col || one.c }); }));
+    if (h[0] === 'favs') { const l = favsOf('wear', mine, (x) => x.w + x.i), got = (x) => (C.clothesMine || []).includes(x.i); return favPage(l.length, show(l.map((x) => [x])), l.reduce((s, x) => s + (got(x) ? 0 : x.p), 0), playing); }
+    return findPage('wear', 'A piece, a color or a kind: "black hoodie", "jeans", "gold".', (t) => { const l = [...groups(found(mine, (x) => [x.b || x.n, x.col || '', x.c], t).map((x) => ({ ...x, key: x.o + x.c + (x.b || x.n) })), 'key').values()]; return [l.length, show(l)]; }, playing);
+  }
   if (h[0] === 'cat' || h[0] === 'scat' || h[0] === 'salcat') {
     const list = [...groups(CL.filter((x) => x.w === h[1] && x.c === h[2] && (h[0] === 'salcat' ? x.o === 3 : h[0] === 'scat' ? x.o === 2 : !x.o)), 'b')].sort((a, b) => a[0].localeCompare(b[0]));
     return page(h[2], tiles(list.map(([b, v]) => { const one = v.find((y) => !y.h) || v[0]; return tile({ href: '#piece/' + one.i, photo: pic1(one), title: b, price: money(one.p), line: v.length > 1 ? `${v.length} colors` : '' }); })),
@@ -1245,7 +1347,7 @@ VIEWS.boutique = function (h) {
   const own = order.map((w) => [w, CL.filter((x) => x.o === 1 && x.w === w).length]).filter(([, n]) => n);
   const seen = order.map((w) => [w, CL.filter((x) => x.o === 2 && x.w === w).length]).filter(([, n]) => n);
   const done = order.map((w) => [w, CL.filter((x) => x.o === 3 && x.w === w).length]).filter(([, n]) => n);
-  page('Boutique', (who ? row('#near', 'Get the Look', 'People near you') : '') + (own.length ? '<div class="sec">Originals</div>' + own.map(([w, n]) => row('#own/' + w, LEAD[w] + "'s Originals", n)).join('') : '') + (outfits('M').length + outfits('F').length ? '<div class="sec">Outfits</div>' + order.map((w) => row('#looks/' + w, LEAD[w] + "'s Outfits", outfits(w).length)).join('') : '') +
+  page('Boutique', findRows('wear', favsOf('wear', CL.filter((x) => x.w === (who || 'M')), (x) => x.w + x.i).length) + (who ? row('#near', 'Get the Look', 'People near you') : '') + (own.length ? '<div class="sec">Originals</div>' + own.map(([w, n]) => row('#own/' + w, LEAD[w] + "'s Originals", n)).join('') : '') + (outfits('M').length + outfits('F').length ? '<div class="sec">Outfits</div>' + order.map((w) => row('#looks/' + w, LEAD[w] + "'s Outfits", outfits(w).length)).join('') : '') +
     (own.length || seen.length ? '<div class="sec">The Whole Wardrobe</div>' : '') +
     order.map((w) => row('#who/' + w, LEAD[w] + "'s Clothes", CL.filter((x) => !x.o && x.w === w).length)).join('') +
     (done.length ? '<div class="sec">Salon &amp; Tattoos</div>' + done.map(([w, n]) => row('#salon/' + w, LEAD[w] + "'s Salon", n)).join('') : '') +
@@ -1278,11 +1380,50 @@ function workView(k) {  // a shift for somebody else
     ((k.work || []).map((w) => `<div class="sec">${esc(w[2])}</div><div class="line"><b>${esc(w[1])}</b> · about ${money(w[3])} an order</div>` + btn('Work here', `ask('career','work',${attrId(w[0])},'Asking')`)).join('') ||
       '<div class="empty">Nobody near you needs help today.</div>') + btn('Look around here', `ask('career','jobs','x','Looking')`, 'sv-outline'), bank());
 }
+// ---- What now? (v1.28): what needs you today, and what you could do next: [title, what about it, the app it's in] ----
+function nowLists() {
+  const homes = (C.homes || []).filter((x) => x.owned && !resting(x.id)), biz = (C.biz || []).filter((x) => x.owned && !resting(x.id)), e = eco(), k = C.crime || {}, d = C.deal || {}, b = C.burg || {};
+  const have = (C.cash || 0) + (C.bank || 0), mine = (k.places || []).filter((x) => x.own), need = [], next = [], N = (t, l, app) => need.push([t, l, app]), X = (t, l, app) => next.push([t, l, app]);
+  const cheapest = (l, p) => l.filter((x) => p(x) > 0).sort((x, y) => p(x) - p(y))[0];
+  for (const x of mine) if (x.raid) N(`Raid on ${x.name}`, `In about ${x.raid} minute${x.raid === 1 ? '' : 's'}. Get the goods out first.`, 'Underworld');
+  for (const x of mine) if (x.back) N(`They want ${x.name} back`, 'The old crew is on its way. Be there, or pay.', 'Underworld');
+  if (e.overdue > 0) N(`${money(e.overdue)} overdue`, 'It grows 5% a day. Pay it under Books and Loans.', 'Real Estate');
+  for (const [n, v] of (C.needs && C.me && C.me.needs) || []) if (v < 25) N(`${n}: ${v}%`, { Food: 'Eat something: at your fridge or stove, or in any restaurant.', Sleep: 'Go to bed, at home or in a motel.', Hygiene: 'Take a shower at home.', Fun: 'Watch TV, play something, or throw a party.' }[n] || 'Look after it at home.', 'Home');
+  for (const x of biz) if (x.shut) N(`${x.name} is closed`, `The police shut it for ${x.shut} day${x.shut === 1 ? '' : 's'} more. A lawyer keeps that from happening.`, 'Underworld');
+  for (const x of biz) if (!x.shut && x.stock !== undefined && x.stock < 25) N(`${x.name} runs out`, `Stock is at ${x.stock}%. Bring some, or send for it.`, 'Businesses');
+  if ((k.heat || 0) >= 60) N(`Heat: ${k.heat} of 100`, 'Stay quiet for a few days, or pay somebody to look away.', 'Underworld');
+  const ready = mine.filter((x) => x.stock > 0 && x.full && x.stock >= x.full);
+  if (ready.length) N(`${ready[0].name} is full`, `${money(ready[0].stock)} of goods wait for a buyer.`, 'Underworld');
+  if (b.loot > 0) N('Things to sell', `A fence pays ${money(b.loot)} for what you took.`, 'Underworld');
+  if (d.dirty >= 1000) N(`${money(d.dirty)} of dirty money`, 'Wash it through your businesses: an arrest takes a part of it.', 'Underworld');
+  for (const x of homes) if (x.repair < 100) { N(`${x.name} needs work`, `${x.repair}% done. Every repair adds to what it's worth.`, 'Real Estate'); break; }
+  const c = C.career || {}, goal = c.on && (c.goals || []).find((g) => !g.s && !(g.n >= g.of));
+  if (goal) X(goal.t, `Chapter ${c.ch}: ${goal.h}`, 'Career');
+  if (!homes.length) { const h = cheapest((C.homes || []).filter((x) => !x.owned && !x.lot && !x.rv), (x) => x.price); if (h) X('A home of your own', `${h.name}: ${money(h.price)}${h.down ? `, or ${money(h.down)} down` : ''}. A motel room does for now.`, 'Real Estate'); }
+  if (!(C.cars || []).length) { const p = cheapest(C.projects || [], (x) => x.ask); X('Something to drive', p ? `One to fix up: ${p.name}, ${money(p.ask)}. Fixed, it sells for about ${money(p.flip)}.` : 'Have one brought to your door.', 'Cars'); }
+  const shop = (C.biz || []).filter((x) => !x.owned && x.price <= Math.max(have, 1) && x.income > 0).sort((x, y) => y.income / y.price - x.income / x.price)[0];
+  if (shop) X(biz.length ? 'One more business' : 'Your first business', `${shop.name} in ${shop.area}: ${money(shop.price)}, about ${money(shop.income)} a day.`, 'Businesses');
+  else if (!biz.length) { const s = cheapest((C.biz || []).filter((x) => !x.owned), (x) => x.price); if (s) X('Save for a business', `The cheapest is ${s.name}: ${money(s.price)}, about ${money(s.income)} a day.`, 'Businesses'); }
+  if (d.on && d.people && d.step <= 5 && d.goal) X(`Dealing: ${d.name}`, `${d.n} of ${d.goal} ${d.what}.`, 'Underworld');
+  if (homes.length && !C.liveAt) X(`Move in with ${C.liveName || 'your partner'}`, 'You two live together, talk, and meet up at home.', 'Real Estate');
+  if (homes.length && !(C.pets || []).length) X('A pet for the house', 'Dogs, cats and stranger ones. Pick a coat and a name.', 'Pets');
+  if (homes.length && C.mine && C.mine.slots && !C.mine.list.length) X('Your own pictures on the wall', 'Put photos of yours in a folder on your PC, and hang them in the game.', 'Furniture');
+  if (homes.length && !(C.designs || []).length) X('Make the place yours', 'Move, swap and buy furniture with a free camera, or start with a ready-made design.', 'Rearrange House');
+  if (!c.on && !c.nothing) X('A career', 'Eight chapters, from $500 to the whole city. Every one pays.', 'Career');
+  if (b.on && b.people && !b.loot) X('A house at night', 'Other people\'s houses are quiet from 9 PM to 5 AM.', 'Underworld');
+  return [need, next];
+}
+function nowPage() {
+  const [need, next] = nowLists(), line = (x) => `<a class="card now" href="#now"><div class="grow"><div class="t"><b>${esc(x[0])}</b><span>${esc(x[2])}</span></div><div class="l">${esc(x[1])}</div></div></a>`;
+  page('What Now?', (need.length ? '<div class="sec">Needs You</div>' + need.slice(0, 6).map(line).join('') : '<div class="line">Nothing needs you today.</div>') +
+    '<div class="sec">You Could</div>' + next.slice(0, 7).map(line).join(''), bank());
+}
 VIEWS.career = function (h) {
   const k = C.career || {};
+  if (h[0] === 'now') return nowPage();
   if (!k.on) {
     const own = (C.homes || []).some((x) => x.owned) || (C.biz || []).some((x) => x.owned);
-    return page('Career', steps(0, k.of || 8) + '<div class="price">From $500 to the whole city</div>' +
+    return page('Career', row('#now', 'What Now?', nowLists()[0].length ? nowLists()[0].length + ' need you' : '') + steps(0, k.of || 8) + '<div class="price">From $500 to the whole city</div>' +
       '<div class="line">Eight chapters: a motel room, a wreck to fix, a home, a business, and somebody who wants yours. Every chapter pays. You can stop any time and keep all of it.</div>' +
       '<div class="sec">Start with what you have</div><div class="note">Your money, homes and businesses stay as they are, and what you own already counts.</div>' +
       btn('Start My Career', `ask('career','start','have','Starting')`, own ? '' : 'sv-outline') +
@@ -1310,7 +1451,7 @@ VIEWS.career = function (h) {
       btn('End My Career', `confirm2(this, () => askBack('career','stop','x','Ending it'), 'Press again to end it')`, 'sv-destructive'));
   }
   const over = k.ch > k.of;
-  return page(over ? 'The Whole City' : k.title, steps(k.ch, k.of) + said('Marisol', k.say || '') +
+  return page(over ? 'The Whole City' : k.title, row('#now', 'What Now?', nowLists()[0].length ? nowLists()[0].length + ' need you' : '') + steps(k.ch, k.of) + said('Marisol', k.say || '') +
     (over ? '' : `<div class="sec">To do · pays ${money(k.pay)}</div>` + goals.map((g) => `<a class="row goal${g.s ? ' done' : ''}" href="#goal/${g.id}"><span class="tick">${g.s === 1 ? '✓' : ''}</span><span class="grow">${esc(g.t)}</span><span class="r">${g.s || g.of > 1 ? goalNow(g) : ''}</span><span class="chev">›</span></a>`).join('')) +
     '<div class="sec">More</div>' + row('#work', 'Find Work', k.shift ? 'On a shift' : '') +
     (crane.length ? row('#crane', 'Crane', crane.some((c) => !c[2]) ? `${crane.filter((c) => !c[2]).length} places left` : 'Gone') : '') +
@@ -1320,17 +1461,19 @@ VIEWS.career = function (h) {
 // ---- Underworld (v1.24): hideouts, cars to order, protection ----
 VIEWS.crime = function (h) {
   const k = C.crime || {}, all = k.places || [], mine = all.filter((x) => x.own), shops = k.shops || [], late = shops.filter((x) => x[4]);
-  const hideRow = (x) => row('#hide/' + x.id, x.name, x.own ? (x.stock ? money(x.stock) + ' ready' : 'Yours') : x.area);
+  const hideRow = (x) => row('#hide/' + x.id, x.name, x.back ? 'They want it back' : x.raid ? 'Raid coming' : x.own ? (x.stock ? money(x.stock) + ' ready' : 'Yours') : x.area);
   if (h[0] === 'hide') {
     const x = all.find((y) => y.id === h[1]);
     if (!x) return page('Gone', '');
     const id = attrId(x.id);
     let b = `<div class="line">${esc(x.kind)} · ${esc(x.area)}${x.crew === 'Independent' ? '' : ' · ' + esc(x.crew)}</div>`;
     if (x.own) {
+      if (x.back) b += said(x.crew + ' want it back', 'Their people stand there, and nothing is made. Go there and send them away. After three nights the goods are gone.');
+      if (x.raid) b += said('The police are coming', `In about ${x.raid} minute${x.raid === 1 ? '' : 's'}. Be there first, take the goods out, and lose them.`);
       b += bar('Product', `${money(x.stock)} of ${money(x.full)}`, x.stock / x.full, x.stock >= x.full ? 'low' : '') +
         `<div class="note">It makes ${money(x.day)} a day, and four days' worth fits in it.</div>`;
       b += k.run ? said('The goods', k.run) + btn('Throw the goods away', `confirm2(this, () => ask('crime','stoprun','x','Stopping'), 'Press again: the goods are lost')`, 'sv-outline')
-        : x.stock ? btn('Take it to a buyer · ' + money(x.stock), `ask('crime','sell',${id},'Finding a buyer')`) + btn('Send somebody · ' + money(x.stock * 0.6), `ask('crime','send',${id},'Sending somebody')`, 'sv-outline') : '';
+        : x.back || x.raid ? '' : x.stock ? btn('Take it to a buyer · ' + money(x.stock), `ask('crime','sell',${id},'Finding a buyer')`) + btn('Send somebody · ' + money(x.stock * 0.6), `ask('crime','send',${id},'Sending somebody')`, 'sv-outline') : '';
       b += btn(x.map ? 'Take It Off the Map' : 'Show on the Map', `ask('crime','map',${id},'Marking it')`, 'sv-outline') +
         btn('Give it up · ' + money(x.setup / 2), `confirm2(this, () => askBack('crime','drop',${id},'Giving it up'), 'Press again to give it up')`, 'sv-destructive');
     } else {
@@ -1365,15 +1508,94 @@ VIEWS.crime = function (h) {
         btn(k.visit === s[0] ? 'On the map: go there' : 'Offer protection', `ask('crime','offer',${attrId(s[0])},'Marking it')`, 'sv-outline')).join('') + btn('Look around here', `ask('crime','look','x','Looking')`) : ''),
       `${shops.length} of ${k.most || 6} · ${money(k.night || 0)} a night`);
   }
+  if (h[0] === 'deal') return h[1] === 'corners' ? cornersPage() : h[1] === 'corner' ? cornerPage(+h[2]) : dealPage(k);
+  if (h[0] === 'dirty') return dirtyPage(k);
+  if (h[0] === 'burg') return burgPage(h[1]);
+  const D = C.deal || {};
   const heat = k.heat || 0, open = (k.orders || []).filter((o) => o[3] !== 1).length, ready = mine.reduce((n, x) => n + x.stock, 0);
   return page('Underworld', bar('Heat', heat < 20 ? 'Quiet' : heat < 50 ? 'They ask questions' : heat < 80 ? 'They watch you' : 'They\'re coming', heat / 100, heat < 20 ? '' : heat < 50 ? 'low' : 'hot') +
     (k.run ? said('The goods', k.run) : '') + (k.car ? said('The car', k.car) : '') +
+    mine.filter((x) => x.raid || x.back).map((x) => row('#hide/' + x.id, x.name, x.raid ? `Raid in ${x.raid} min` : 'They want it back')).join('') +
+    (D.on ? row('#deal', 'Dealing', (D.own || []).some((o) => o[5]) ? 'Trouble at a corner' : D.corner ? 'On your corner' : D.meet ? 'On the map' : D.name || 'At the top') : '') + (D.dirtyOn ? row('#dirty', 'Dirty Money', money(D.dirty || 0)) : '') +
+    (C.burg && C.burg.on ? row('#burg', 'Burglary', C.burg.job ? 'On the map' : C.burg.loot ? money(C.burg.loot) + ' to sell' : '') : '') +
     row('#hideouts', 'Hideouts', mine.length ? (ready ? money(ready) + ' ready' : `${mine.length} yours`) : 'None yet') +
     row('#cars', 'Car Orders', open ? `${open} open` : (k.orders || []).length ? 'All sold' : '') +
     row('#shops', 'Protection', late.length ? `${late.length} hasn\'t paid` : shops.length ? money(k.night) + ' a night' : 'None yet') +
     (heat >= 20 ? '<div class="sec">The police</div><div class="note">They can raid a hideout of yours at midnight. Every quiet day helps.</div>' + btn('Make it go away · ' + money(k.bribe), `confirm2(this, () => ask('crime','bribe','x','Making a call'), 'Press again to pay')`, 'sv-outline')
-      : '<div class="note">Everything here is against the law. The more you do, the hotter it gets.</div>'), bank());
+      : '<div class="note">Everything here is against the law. The more you do, the hotter it gets.</div>') +
+    (k.lawyer ? btn(k.lawyer[0] ? 'Let Your Lawyer Go' : `Keep a Lawyer \u00b7 ${money(k.lawyer[1])} a night`, `confirm2(this, () => ask('crime','lawyer','x','Making a call'), '${k.lawyer[0] ? 'Press again to let them go' : 'Press again to hire'}')`, 'sv-outline') +
+      `<div class="note">${k.lawyer[0] ? `Your lawyer gets ${money(k.lawyer[1])} every midnight.` : 'An arrest costs you bail, your bags and some dirty money.'} With a lawyer it's half the bail, and they can't close a business of yours.</div>` : ''), bank());
 };
+
+// ---- The dealer career (v1.28): from a corner to the top ----
+function dealPage() {
+  const D = C.deal || {}, G = D.goods || [], have = G.reduce((n, g) => n + g[2], 0), busy = D.corner || D.meet;
+  let b = D.goal ? bar(D.name, `${D.n} of ${D.goal} ${D.what}`, D.n / D.goal, '') : '';
+  if (D.corner) b += said('Your corner in ' + D.corner, `${D.sold} sold, ${money(D.made)} made. Put the phone away: people come to you.`) + btn('Call It a Day', "ask('deal','stop','x','Leaving')", 'sv-outline');
+  else if (/^The fence/.test(D.meet)) b += said('Your haul', D.meet + '. It\'s on the map.') + '<div class="note">Sell that first.</div>';
+  else if (D.meet) b += said(D.run ? 'Your run' : 'Your order', D.meet + '. It\'s on the map.') + btn(D.run ? 'Call Off the Run' : 'Call Off the Order', `confirm2(this, () => ask('deal','stop','x','Calling it off'), 'Press again to call it off')`, 'sv-outline');
+  else {
+    b += btn('Work This Corner', "ask('deal','corner','x','Looking around')", have ? '' : 'sv-outline') +
+      '<div class="note">Stand on a busy street. People come over with an offer: take it, or ask for more and see. Somebody who pays far too much and asks a lot may be a cop.</div>';
+    if (D.step >= 2) b += btn('Take a Delivery Run', "ask('deal','run','x','Making a call')", 'sv-outline') + `<div class="note">A package and ${D.stops} stops against the clock. Late pays half.</div>`;
+    if (D.step >= 4) b += '<div class="sec">A Big Sale</div>' + btn(`Pack a Bag \u00b7 ${money(D.big[0])}`, `confirm2(this, () => ask('deal','big','buy','Packing the bag'), 'Press again to pay ${money(D.big[0])}')`, 'sv-outline') +
+      (D.big[2] ? btn(`From Your Hideout \u00b7 they pay ${money(D.big[3])}`, "ask('deal','big','own','Packing the bag')", 'sv-outline') : '') +
+      `<div class="note">After dark only, 20:00 to 5:00. Three of them wait with ${money(D.big[1])} for a packed bag. Now and then it's an ambush: bring a gun.</div>`;
+    if (D.step >= 5) b += '<div class="sec">A Shipment</div>' + (D.ship[1] ? `<div class="line">The next one comes in ${D.ship[1]} day${D.ship[1] === 1 ? '' : 's'}</div>` : !D.ship[0] ? `<div class="line">${D.own.length ? 'Your corners are full' : 'You have no corners to fill'}</div>` : btn(`Order a Shipment \u00b7 ${money(D.ship[0])}`, `confirm2(this, () => ask('deal','ship','x','Making a call'), 'Press again to pay ${money(D.ship[0])}')`, 'sv-outline')) +
+      '<div class="note">Fetch it, and every corner of yours is full again. The police may hear of it.</div>';
+  }
+  if (D.step >= 3) b += '<div class="sec">Your People</div>' + row('#deal/corners', 'Your Corners', `${D.own.length} of ${D.most}` + (D.own.some((o) => o[5]) ? ' \u00b7 trouble' : D.own.some((o) => !o[2]) ? ' \u00b7 need bags' : ''));
+  b += '<div class="sec">Your Pockets</div>' + G.map((g) => `<div class="line sum"><span><b>${esc(g[1])}</b><br><small>${g[5] ? `Sells for about ${money(g[4])}` : 'Nobody sells you that yet'}</small></span><b>${g[2]}</b></div>` +
+    (g[5] && !busy && have + 10 <= D.pocket ? btn(`Order 10 \u00b7 ${money(g[3] * 10)}`, `ask('deal','order','${g[0]}:10','Making a call')`, 'sv-outline') : '')).join('') +
+    `<div class="note">You can carry ${D.pocket} bags. You pay when you pick them up, with dirty money first.</div>`;
+  return page('Dealing', b, D.dirtyOn ? `Dirty ${money(D.dirty || 0)} \u00b7 ` + bank() : bank());
+}
+// Burglary (v1.28): list = [id, name, area, kind, metres away]
+function burgPage(id) {
+  const B = C.burg || {}, D = C.deal || {}, L = B.list || [], fence = /^The fence/.test(D.meet || ''), job = L.find((x) => x[0] === B.job), one = L.find((x) => x[0] === id);
+  const away = (m) => m < 950 ? `${Math.max(1, Math.round(m / 50)) * 50} m away` : `${(m / 1000).toFixed(1)} km away`, face = (x) => `/homes/${x[0]}.jpg`;
+  const foot = D.dirtyOn ? `Dirty ${money(D.dirty || 0)} \u00b7 ` + bank() : bank();
+  if (one && one !== job)
+    return page(one[1], hero(face(one), one[1]) + `<div class="price">${esc(one[3])}</div><div class="line">${one[1].includes(one[2]) ? '' : esc(one[2]) + ' \u00b7 '}${away(one[4])}</div>` +
+      (B.in ? '<div class="note">Get out of the other one first.</div>' : btn('Pick This House', `ask('burg','go',${attrId(one[0])},'Marking it')`)) +
+      `<div class="note">${B.dark ? 'It\'s dark enough now.' : 'Be there between 9 PM and 5 AM.'} Bigger houses have more in them, and more in the safe.</div>`, foot);
+  let b = '';
+  if (B.loot) b += said('Your haul', fence ? `${money(B.loot)} for you. ${D.meet}: it's on the map.` : `A fence pays ${money(B.loot)} for what you have.`) + (fence ? '' : btn('Call a Fence', "ask('burg','sell','x','Making a call')"));
+  if (job) b += hero(face(job), job[1]) + said(job[1], B.in ? 'You\'re in it. Take what fits in the bag and get out.' : B.dark ? 'It\'s on the map, and it\'s dark enough: force the lock at the front door.' : 'It\'s on the map. Be at the front door between 9 PM and 5 AM.') +
+    (B.in ? '' : btn('Leave It', "ask('burg','stop','x','Leaving it')", 'sv-outline'));
+  const rest = L.filter((x) => x !== job);
+  if (rest.length) b += (job ? '<div class="sec">Others</div>' : '') + rest.map((x) => card({ href: '#burg/' + x[0], photo: face(x), title: x[1], price: x[3], line: x[1].includes(x[2]) ? away(x[4]) : `${x[2]} \u00b7 ${away(x[4])}` })).join('');
+  if (!B.in) b += btn(L.length ? 'Look for Others' : 'Look for Houses Near You', "ask('burg','find','x','Looking around')", L.length ? 'sv-outline' : '');
+  return page('Burglary', b + `<div class="note">After 9 PM you force the lock and take what lies about: TVs, laptops, what's in the drawers, the safe. The bag holds ${B.room}. Running makes noise, and ${B.people ? 'somebody may be asleep' : 'the neighbors listen'}.</div>` +
+    `<div class="note">Money you find is yours at once. For the rest a fence pays ${B.share}% of what it's worth. A house you've been in is no use for ${B.days} days.</div>`, foot);
+}
+// Corners of your own (v1.28): own = [number, area, bags, sold last night, made last night, a gang leans on it]
+function cornersPage() {
+  const D = C.deal || {}, O = D.own || [];
+  let b = O.map((o) => row('#deal/corner/' + o[0], o[1], o[5] ? 'A gang wants it' : o[2] ? `${o[2]} bags` : 'Needs bags')).join('') || '<div class="note">Nobody works for you yet.</div>';
+  if (O.length < D.most) b += btn(`Put Somebody Here \u00b7 ${money(D.hire)}`, `confirm2(this, () => ask('deal','hire','x','Making a call'), 'Press again to pay ${money(D.hire)}')`) +
+    '<div class="note">Stand where they should sell. They get the bags in your pockets, sell every night and keep a third.</div>';
+  return page('Your Corners', b + `<div class="note">You can look after ${D.most} corners.</div>`, D.dirtyOn ? `Dirty ${money(D.dirty || 0)} \u00b7 ` + bank() : bank());
+}
+function cornerPage(i) {
+  const D = C.deal || {}, o = (D.own || []).find((x) => x[0] === i);
+  if (!o) return cornersPage();
+  return page(o[1], (o[5] ? said('A gang wants this corner', 'Nothing gets sold until somebody talks to them, and after three nights it\'s theirs. Go there: tell them to leave, or pay them.') : '') +
+    `<div class="line sum"><span>Bags left</span><b>${o[2]} of ${D.pocket}</b></div><div class="line sum"><span>Sold last night</span><b>${o[3]}</b></div><div class="line sum"><span>Your share</span><b>${money(o[4])}</b></div>` +
+    btn('Show on the Map', `ask('deal','map','${i}','One moment')`) +
+    (o[2] + 10 <= D.pocket ? btn(`Send 10 Bags of ${esc(D.sendWhat)} \u00b7 ${money(D.send)}`, `confirm2(this, () => ask('deal','supply','${i}','Making a call'), 'Press again to pay')`, 'sv-outline') : '') +
+    '<div class="note">Bags you bring yourself cost less: order them, then stand beside your seller.</div>' +
+    btn('Give Up This Corner', `confirm2(this, () => askBack('deal','letgo','${i}','Making a call'), 'Press again to give it up')`, 'sv-outline'), D.dirtyOn ? `Dirty ${money(D.dirty || 0)}` : bank());
+}
+function dirtyPage() {
+  const D = C.deal || {}, n = D.dirty || 0;
+  return page('Dirty Money', `<div class="price">${money(n)}</div><div class="note">What crime brings in is dirty first. It buys what the Underworld sells: bags, hideouts, a favor at the station. For the rest it has to be clean.</div>` +
+    '<div class="sec">Through Your Businesses</div>' + (D.places ? `<div class="line">${D.places === 1 ? 'Your business hides' : `Your ${D.places} businesses hide`} up to ${money(D.cap)} a night</div>` + btn('How Much: ' + ['Careful', 'Twice as Much', 'All They Can'][D.push || 0], "ask('deal','push','x','Changing')", 'sv-outline') +
+      '<div class="note">Free, every midnight. The more you push through, the more Heat.</div>' : '<div class="note">Buy a business and it cleans some every midnight, for free.</div>') +
+    '<div class="sec">Right Now</div>' + (n > 0 ? [...new Set([1000, 5000].filter((v) => v < n))].map((v) => btn(`Clean ${money(v)} \u00b7 you get ${money(v * (100 - D.fee) / 100)}`, `confirm2(this, () => ask('deal','wash','${v}','Making a call'), 'Press again to clean it')`, 'sv-outline')).join('') +
+      btn(`Clean All of It \u00b7 you get ${money(Math.floor(n * (100 - D.fee) / 100))}`, `confirm2(this, () => ask('deal','wash','all','Making a call'), 'Press again to clean it all')`, 'sv-outline') : '<div class="note">Nothing to clean.</div>') +
+    `<div class="note">Somebody does it at once and keeps ${D.fee}%.</div>`, bank());
+}
 
 // ---- Pets (2026-12-20): animals for your homes, shared by Jason and Lucia ----
 let PL = null;  // pets.json, read once: [{m model, n name, c category, p price, f fights}]
@@ -1426,7 +1648,7 @@ function namePage(key, ideas, note) {
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   return page('Name', `<div class="hero-name" id="pet-name" style="font-size:28px;font-weight:700;text-align:center;margin:8px 0 4px">${esc(PET_DRAFT[key] || '—')}</div>` +
     `<input id="pet-type" maxlength="16" value="${esc(PET_DRAFT[key] || '')}" placeholder="Type a name (keyboard)" style="width:100%;font-size:18px;padding:8px;margin-bottom:8px" oninput="petSet('${key}', this.value)">` +
-    '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">' +
+    '<div class="keys">' +
     letters.map((c) => `<button class="sv-outline" style="padding:8px 0;font-size:18px" onclick="petKey('${key}','${c}')">${c}</button>`).join('') +
     `<button class="sv-outline" style="padding:8px 0;font-size:14px" onclick="petKey('${key}','_')">Space</button>` +
     `<button class="sv-outline" style="padding:8px 0;font-size:14px;grid-column:span 2" onclick="petKey('${key}','<')">⌫ Delete</button></div>` +
@@ -1521,6 +1743,7 @@ function confirm2(el, fn, text) {
   setTimeout(() => { if (el.dataset.armed === mine) { delete el.dataset.armed; el.textContent = was; } }, 6000);
 }
 
+let undrawn = false;
 load();
 // A change in the game (money, a car moved) draws the page again: the highlight stays where it was, on a link by where it
 // goes, on a button by its place on the page (buttons have no href: it used to jump to the first one).
@@ -1528,15 +1751,18 @@ setInterval(() => {
   if (busy) return;
   if (!C) return load();  // the first one also sets the language
   readData('catalog').then((t) => {
-    if (C && t === catText) return;
+    if (C && t === catText && !undrawn) return;
     C = JSON.parse(t); catText = t;
+    // Somebody is typing (a search, a name): drawing the page again would take the keyboard out of the field. Once they're done.
+    if (undrawn = !!document.querySelector('#app input[data-pk-editing="1"]')) return;
     const a = document.activeElement, f = a && a.getAttribute && a.getAttribute('href'), act = a && a.getAttribute && a.getAttribute('onclick');
     const all = () => [...document.querySelectorAll('#app a, #app button')];
     const on = a ? all().includes(a) : false, y = window.scrollY;
+    const alike = () => f ? all().filter((x) => x.getAttribute('href') === f) : [], nth = alike().indexOf(a);  // (What Now?: every card goes to the same page)
     render();
     // The same button when it's still there. Otherwise the page's first one: after buying a home, the button in the old
     // one's place was "Rent it out" (v1.21).
-    const e = f ? document.querySelector(`#app [href="${f}"]`) : on ? sameButton(act) || all()[0] : null;
+    const e = f ? alike()[nth] || alike()[0] : on ? sameButton(act) || all()[0] : null;
     // The page kit moves its highlight to [autofocus] once it sees its old element gone (its MutationObserver): e.focus()
     // alone doesn't reach it.
     if (e) { document.querySelectorAll('#app [autofocus]').forEach((x) => x.removeAttribute('autofocus')); e.setAttribute('autofocus', 'keep'); }

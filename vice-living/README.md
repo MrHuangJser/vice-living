@@ -10,8 +10,8 @@ Buy homes, furniture, businesses, cars, clothes and pets from the game's own pho
 
 Vice Living adds nine apps to the iFruit phone's home screen: **Real Estate**, **Cars**, **Furniture**, **Businesses**, **Rearrange House**, **Boutique**, **Pets**, **Career** and **Underworld**. The first seven list what you can buy, with the price and the details. **Career** gives it all a goal, and **Underworld** is the other way to make money.
 
-- **Homes:** buy one outright, or as a cheaper fixer-upper. Buy it furnished, or [empty](#rearrange-house) for 10% less and fill it yourself. You can look inside before you buy, go there, go inside once it's yours, and sell it for 80% of what it's worth that day. Each home's page has its **Floor plan**, with the rooms and their sizes. A trip from the phone starts when you put the phone away.
-- **Furniture:** over 4,400 pieces in 21 departments, **Building** (walls, doors, floors, fences) and **Treasures** among them (gold, jewels, curiosities, roadside signs and figures), bought inside a home you own. A piece that comes in several colors is one entry, with the colors on its page. **See It in the Room** sets it down in front of you before you pay. What you buy goes into that home's storage until you place it with Rearrange House.
+- **Homes:** buy one outright, or as a cheaper fixer-upper. Buy it furnished, or [empty](#rearrange-house) for 10% less and fill it yourself. You can look inside before you buy, go there, go inside once it's yours, and sell it for 80% of what it's worth that day. Each home's page has its **Floor plan**, with the rooms and their sizes, and its **land from above**. A trip from the phone starts when you put the phone away.
+- **Furniture:** over 4,600 pieces in 22 departments, **Building** (walls, doors, floors, fences) and **Treasures** among them (gold, jewels, curiosities, roadside signs and figures), bought inside a home you own. A piece that comes in several colors is one entry, with the colors on its page. **See It in the Room** sets it down in front of you before you pay. What you buy goes into that home's storage until you place it with Rearrange House.
 - **Cars, boats and aircraft:** a car is delivered beside you (or to the road outside when you're indoors), a boat onto the water, a helicopter or plane onto open ground near you. Each is kept with its paint and parts, and each one left out in the world has a marker on the map. Bring any of them to you, go to them, or sell them: 60% of what you paid, or 10% of its price for one taken off the street (at most $100,000). The [Mod Shop](#mod-shop) changes paint and parts on any of them.
 - **Garages:** about 140 house garages across the map that no mission uses, for sale under Real Estate > Garages. A garage on a home's lot comes with that home.
 - **Businesses:** shops, restaurants, gas stations, motels and clubs. Each pays what it made into BuckMe every in-game day. Upgrade one three times, for 20% more income each time, or do a restock run for 50% more over the next three days (see below).
@@ -114,8 +114,62 @@ The **Underworld** app is organized crime as an income. It's built on what the g
 - **The product:** every hideout of yours makes product at midnight, up to four days' worth. **Take it to a buyer** pays the full price: somebody waits at a garage 1 to 3.5 km away, and now and then somebody talks and the police know what's in your trunk. **Send somebody** pays 60% and you don't have to do a thing. If the game is closed on the way, the goods are back at the hideout.
 - **Car Orders:** three cars a day that somebody wants, a cheap one, a middling one and a dear one, picked from what has been driving around you. Get into one that isn't yours, lose the police and leave it at the garage on the map. It pays 18% of what the car is worth, half with a badly bent one.
 - **Protection:** up to six shops pay you every night. Choose one near you in the app, go there and talk to the owner. They agree, or they don't: a gun in your hand helps, and so do a few blows, but a dead owner pays nobody. One in ten nights a shop doesn't pay. Pay it a visit within three nights and it's double. Banks don't pay protection.
-- **Heat:** every job adds some, and every night takes 12 off. Above 20, one of your hideouts can be raided at midnight, and its product is gone. **Make it go away** pays somebody at the station.
+- **Heat:** every job adds some, and every night takes 12 off. Above 20, one of your hideouts can be raided at midnight. You hear about it first, with a few minutes to get there: **E** / **D-pad right** at the door takes the goods out, and then you have to lose the police and bring them to a buyer. Too late, and the product is gone. **Make it go away** pays somebody at the station.
+- **They want it back:** now and then the crew you threw out returns. A hideout makes and sells nothing until you've been there and sent them away.
 - **Give it up:** a hideout you don't want any more pays half of what you put in.
+
+### Dealing
+
+**Dealing** in the Underworld app starts with nothing but a street corner.
+
+- **Your pockets:** order ten bags in the app. Tyrone's man waits at a garage near you, and you pay when you pick them up. You can carry 40.
+- **Work This Corner:** stand on a busy street and press it, then put the phone away. People come over with an offer. **E** / **D-pad right** sells, **R** / **X** asks for more: some agree, some insist, some walk away. Walk off yourself to turn somebody down.
+- **Watch out:** somebody who pays far too much and asks a lot of questions may be a cop. Now and then one runs off without paying. Nobody comes over while the police are near. After eight sales a corner has had enough for the day, and a gang's ground isn't yours to work.
+- **Take a Delivery Run** (after 12 bags): a package and three stops against the clock. Late pays half. Now and then a stop is a trap.
+- **Corners of your own** (after three runs): stand where somebody should sell and press **Put Somebody Here** ($600). They get the bags in your pockets, sell every night and keep a third. You can look after three corners, later five and eight. Bring them bags yourself, or send ten from the app for more.
+- **A gang leans on it:** a corner can get trouble. It sells nothing until you go there and tell them to leave, or pay them. After three nights it's theirs.
+- **A Big Sale** (after 60 bags sold by your people): from 20:00 to 5:00 three people wait with $10,000 for a packed bag. Now and then it's an ambush, so bring a gun.
+- **A Shipment** (after three big sales): fetch it, and every corner of yours is full again. The police may hear of it.
+
+### Burglary
+
+**Burglary** in the Underworld app is somebody else's house at night, and what lies about in it.
+
+- **Look for Houses Near You** lists up to three. Pick one and it's on your map. Be at its front door between 9 PM and 5 AM: **E** / **D-pad right** forces the lock. The game's own **Break Open** works too: that kicks the door in, and everybody hears it.
+- **What's in there is what you get:** TVs, laptops, what's in the drawers, the safe if it has one. Look at a thing and press **E** / **D-pad right**. The bag holds 12.
+- **Be quiet:** walk. Running, jumping and heavy things make noise. Somebody may be asleep in there, and when they wake up they hide and call the police, or they come for you. An empty house doesn't stay empty for long: headlights outside mean half a minute. Rain covers some of the noise.
+- **The money** you find is yours at once. For the rest a fence pays 35% of what it's worth new; he waits at a garage near you.
+- It's never a home of yours, and a house you've been in is no use for five days. Nothing is really gone from it either: the next time you see it, everything is back.
+
+### Getting caught
+
+An arrest costs you bail, the bags in your pockets, what you took from somebody's house and 30% of your dirty money. When you're hot, the police also close a business of yours for two days. A shipment you've paid for goes on waiting for you.
+
+- **A lawyer** in the Underworld app takes some money every midnight. With one it's half the bail and 10% of the dirty money, and your businesses stay open.
+- In the relaxed economy only the bags are gone.
+
+### Dirty money
+
+What crime brings in is dirty first. It pays for what the Underworld sells: bags, setting up a hideout, a favor at the station. For the rest it has to be clean.
+
+- **Your businesses** clean some every midnight, for free. The more they earn, the more they hide. You can push more through them, for more Heat.
+- **Right Now:** somebody cleans it at once and keeps 25%.
+- Money you had before stays clean. Don't want any of this? Set `dirty_money = no` in `config.ini`, or switch it off in Real Estate → Settings → Playing on a Server.
+
+## The weather
+
+Now and then a storm builds up, breaks and clears, a shower comes through, the evening turns wet, or fog lies over everything before sunrise. After a few minutes the game's own weather is back. It never happens during a mission.
+
+- **At home** the lamps blink when it thunders right above you, and once in a storm the power may go out for a moment.
+- **Real Estate → Settings → Storms, Showers and Fog:** Never, Now and Then, Often.
+
+## Playing on a server
+
+Vice Living is made for playing on your own. For multiplayer there's **Server Mode**: Real Estate → Settings → **Playing on a Server**. It leaves the world around you alone: sleeping doesn't move the clock, crimes don't call the police, no people or pets are put on the street, nobody breaks into houses, and the weather stays the game's own.
+
+Everything in it is in `config.ini` in the `ViceLiving` folder too, with an explanation above every line. Change a yes or a no and save the file: the game picks it up while it runs. Two lists are in there, one for playing on your own and one for a server.
+
+**For server owners:** set `server_mode = yes` and `locked = yes`, and hand the file out with your mod list. Players can't change it from the phone then.
 
 ## Setup
 
@@ -146,7 +200,7 @@ You don't need phone-kit. If you have it for other mods, leave it: the two run s
 | VODKA (no longer made since December 24) | 0.7.7, 0.8.1 |
 | [larp-more-better](https://github.com/larp-more-better/larp-more-better) | 0.8.1, 0.9.1 (homes, the phone apps, money and menus; not our whole test) |
 | Tequila | 0.7.1 and 0.8.1, each with its classic and its native engine (the phone apps and homes, not our whole test) |
-| VODKA Continued | 1.1.3 with its normal renderer (the phone apps and homes, not our whole test) |
+| VODKA Continued | 1.1.3 with its normal renderer (the phone apps and homes, not our whole test); its native one with our whole test, started without its launcher (1.1.3's own launcher switches mods off for it) |
 | VISE | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9, 0.9.10, 1.0.1, 1.1.0, 1.2.0, 1.2.1, 1.2.2 |
 
 Others will most likely work. The installer says so when yours isn't on the list.
@@ -154,6 +208,7 @@ Others will most likely work. The installer says so when yours isn't on the list
 - **On larp-more-better 0.8,** drop its main folder onto Install.cmd. VISE belongs in its `bin` folder, beside `larp.exe`.
 - **larp-more-better 0.9** needs VISE 1.1.0 or newer: older ones can't show the phone apps of any mod there. Other than in 0.8, VISE goes into the main folder, next to `larp.exe`. Vice Living 1.22.1 and older can't read your money there ("needs game build 1.0.2.1"); 1.23 can.
 - **Tequila has two engines, and since 0.7.2 both use the main folder's mods:** install VISE and Vice Living once, into the main folder. If you put a second copy in `native` because we said so in 1.25, run Install.cmd on the main folder: both copies ran at once, and it keeps one, with your homes. With the native engine, pictures on the mod's own shirts don't load yet. Tequila 0.7.1 and Darner keep a second set in `native` for their native engine: if you play with that one, drop the `native` folder onto VISE's installer and onto ours too.
+- **What native engines can't do yet:** show your own pictures (on the wall and on the mod's shirts) and, on VODKA Continued's, play the recorded lines. Everything else we tried works there too.
 - **Coroq and VIctory-Bogdy for NVIDIA cards** load VISE from a folder of VISE's own (its Kelvaroq package), which you add in their Mods tab. Drop that folder onto Install.cmd, not the runner's. We haven't played with these two yet.
 - **Don't mix VODKA versions in one folder.** Unpack a new one into a new, empty folder. The installer warns you when `vodka.exe` and its launcher are different versions.
 - **Skip VISE 0.9.0.** Other mods have trouble with it.
@@ -206,7 +261,9 @@ About 40 seconds after the game starts, Vice Living checks that everything is in
 | **The game doesn't start, or closes at the start** | Start it once without mods, to see whether the runner itself works. Then look at the notes under [Runners we have played with](#runners-we-have-played-with). |
 | **No apps on the phone** | Press Down past the last row of the home screen: they're on its second page. With VISE 0.6 to 0.8, use the **Next Page** tile. Not there either: run Install.cmd again, it says what's missing. On larp-more-better 0.9, see [above](#runners-we-have-played-with). |
 | **No apps on the phone, and you have many VISE scripts** | VISE runs 32 scripts unless `vise.ini` says more, and none at all when there are too many. Install.cmd raises the limit for you; by hand, write `max_scripts = 64` under `[luau]`. |
+| **No apps on the phone, on Coroq** | Players report that Coroq's spin-lock fix hides the phone apps of every mod ([VISE issue 678](https://github.com/letilav0/VISE/issues/678)), and that they come back when Coroq is started with the environment variable `COROQ_TTAS_SPINFIX=0`. We haven't tried it ourselves. |
 | **The phone jumps back to an older page with every key** (Tequila or Darner with the native engine) | Update to 1.25 ([issue 33](https://github.com/pictoe/vice-living/issues/33)). |
+| **The phone jumps back to its first app about twice a second** | A mod keeps reloading and puts its app on the phone again each time ([issue 52](https://github.com/pictoe/vice-living/issues/52)). Open `vise.log` and look for lines with `(reload)`: they name it. It can sit in `packages\` or `scripts\`, not only in `plugins\`. Take that mod out. |
 | **A hitch every few seconds, or the phone stutters** | With VISE 1.0.0 or 1.0.1, update to VISE 1.1.0: it fixes a stutter several runners had, Darner most of all. If the picture on the phone flickers with frame generation on, turn that off in your runner and tell us in [issue 33](https://github.com/pictoe/vice-living/issues/33). |
 | **"ViceLiving.asi isn't running"** | The mod is in the folder nothing loads. Restart the game once: it moves itself to the right one. |
 | **An app stays dark** | WebView2 is missing, or an antivirus stopped `ViceLivingPhone.exe`. Allow it there, then press the app again. |
@@ -255,7 +312,7 @@ In Real Estate > **Settings**, **Button Prompts** changes how they look: **Like 
 - **Front door:** press **E** at it and you open it and walk through, in or out. A home whose door isn't a real one in the world takes you through in the dark; `front_door=jump` in `ViceLiving\homes.ini` does that everywhere. Outside your home, looking at the house offers **Go inside**. The first time, the place you stand becomes the front door.
 - **Wake up here:** press **R** at the front door inside one of your homes, or at one of the house's own beds. You then start in that home when the game starts and after you die. Hold it again to stop. One home at a time. When you die during a mission, the game's own respawn is kept.
 - **Safe:** stands against a wall near the way in. Tap to put all your cash in; hold to take it out. With no cash on you, a tap takes it out. Selling the home pays out what's in it.
-- **Beds**, yours and the house's own (look at one): sleep until 07:00 at night, or take a 3-hour nap by day. **Alarm Clock** in Real Estate > Settings sets another hour to wake up, from 05:00 to 12:00. Either one heals you, and you get up beside the bed. Hold to move a bed you bought.
+- **Beds**, yours and the house's own (look at one): sleep until 07:00 at night, or take a 3-hour nap by day. **Alarm Clock** in Real Estate > Settings sets another hour to wake up, from 05:00 to 12:00. Either one heals you, and you get up beside the bed. A whole night gives you the game's own bonus for being well rested: more stamina. Hold to move a bed you bought.
 - **Wardrobes and chests of drawers** (ones you bought, and the house's own): change clothes. Tap to put on your next saved outfit; hold to save what you're wearing as an outfit. A piece you bought in the Boutique and haven't worn yet is offered first. Jason and Lucia have 8 outfits each; when all 8 are used, saving goes over the one worn last. An outfit is clothes, shoes and accessories only: hair, face and makeup stay as they are, so the Character Creator's look is kept. Move a wardrobe of yours in Rearrange House. Outfits are kept in `ViceLiving\wardrobe.ini`.
 - **Chairs and sofas:** tap to sit down, tap again to stand up. Hold to pick it up and move it instead. The house's own chairs, sofas and stools work too: look at one within a couple of metres and tap. Out in the world, benches, chairs and loungers take a hold instead of a tap, so they don't get in the way of picking things up, and not with a weapon out or at a gang's hideout. **Sit Down Away From Home** in Real Estate > Settings turns that off.
 - **Furniture:** everything else: tap to pick it up, walk, then tap to put it down. It goes see-through while it cuts into a wall or other furniture. Putting it down slides it up to a metre clear; if there's no room, it says so and you keep carrying it.
@@ -319,6 +376,7 @@ The one you aren't playing can live with you. On a home's page in Real Estate, a
 - **At home,** press **E** / **D-pad right** at them for a moment together (good for your Fun). Hold it to take them along: they walk with you and get into your car. Come home together, or tell them to go home.
 - **Hug:** **E** while they're standing, and they come up to you and you hold each other.
 - **Sit down** at home and they come and sit next to you, or on the nearest seat when there's no room. They stay until you get up. `sit_with_you=0` in `ViceLiving\livein.ini` turns it off.
+- **You two talk:** a word when you come home, a greeting, a "Mornin'", something on the sofa. These are lines the game itself has for the two of them, with its own subtitles. Real Estate → Settings → **Voices at Home** turns them off.
 - They wear what the game has them in. When the game itself puts your partner beside you, or during a mission, ours stays away: there's never two of them.
 
 ## Needs
@@ -432,7 +490,7 @@ Indoors, a car you buy, bring or claim goes to the nearest road outside, facing 
 
 ## Rearrange House
 
-A free camera over the home you're in, as in The Sims. Open the app and choose **Start Rearranging**. The phone goes back to its home screen; put it away (B, or R on a keyboard) and the camera starts.
+A free camera over the home you're in, as in The Sims, and over the land around it. Open the app in one of your homes, or outside on its land, and choose **Start Rearranging**. The phone goes back to its home screen; put it away (B, or R on a keyboard) and the camera starts.
 
 | | Pad | Keyboard and mouse |
 |---|---|---|
@@ -451,6 +509,7 @@ A free camera over the home you're in, as in The Sims. Open the app and choose *
 | Storage: choose, then A / Enter to place | Y, then d-pad | Tab, then arrows |
 | Put back what you hold, close storage, or finish | B | Esc or right click |
 
+- **Outside:** the land around a house goes with it: 40 m around a mansion, 14 m around a house or cabin, 8 m around a trailer. Swap the loungers on the terrace, put a grill in the garden, take the old mattress away. What the shop sells can be moved out there; a hedge, a lamp post or the pool can't.
 - **Buy:** D-pad right (F) opens the whole furniture catalogue here, as The Sims' buy mode, with a photo of each piece and your cash and BuckMe. The piece you choose appears at the crosshair, the real thing, and follows it as anything you hold (room check, snapping, turning). Left / Right change the piece, Up / Down the category, Y / Tab sorts (by name, cheapest first, dearest first), A / Enter pays and puts it there, then shows the same piece again to place another. B / Esc closes the catalogue; nothing is paid for what you didn't place.
 - **Copy:** point at any piece, yours or the house's, and press R3 (G): Buy opens on that same piece, to place another.
 - **Tidy up:** many homes come lived-in, with clothes and shoes on the floor, litter, party leftovers or drugs lying about. That mess is part of the house itself and can't be picked up. T (View on a controller) clears it away, and it stays gone every time you come back. Press it again to bring it back. The help line shows the key only in a home that has mess to clear (11 of the game's home designs). A few small things the house keeps with its furniture stay.
@@ -460,7 +519,7 @@ A free camera over the home you're in, as in The Sims. Open the app and choose *
 - **Only where it fits:** what you hold goes where it has room, indoors in this home. It slides up to 60 cm clear of walls, glass and other furniture. Where it can't fit, it stays where it last fit and the line at the bottom says "No room there". Rugs can go anywhere. It also keeps clear of where you come in, the safe and a fixer-upper's tools.
 - **Hanging things:** point a painting or frame at a wall and it hangs flat on it, slid up to 30 cm along it to where it fits. Glass, doorways, pillars, cupboards and other frames are refused, and the line at the bottom says why. Z X / LB RB turn it round.
 - **Neat against walls:** a piece held within 25 cm of a wall, and nearly square to it, turns square and sits flush against it. Hold Ctrl to place it freely.
-- **Undo:** with nothing in your hand, Backspace or D-pad down steps back through what you placed or put in storage, up to 20 steps, until you close Rearrange.
+- **Undo:** with nothing in your hand, Backspace or D-pad down steps back through what you placed or put in storage, up to 20 steps, until you close Rearrange. What went to storage along with a piece comes back with it.
 - **The house's things back:** Home or D-pad up, pressed twice, puts everything of the house's own that you moved or stored back where the house had it. Your own furniture stays; anything of yours that stood on a moved house table is set down on the floor.
 - **Any size:** with a piece in hand, D-pad up / down (Up / Down) makes it larger or smaller, 5% a press, from half to twice its size; hold it to go on. What stands on it stays on top, you can still sit or sleep on it, and a TV's picture grows along. The size is kept with the piece and in home designs. It has to fit where it is: if it doesn't, the line at the bottom says so. The safe always keeps its size.
 - **Big pieces stay on the floor:** sofas, beds, wardrobes and other big pieces go on the floor under the crosshair, never on a table.
@@ -471,6 +530,18 @@ A free camera over the home you're in, as in The Sims. Open the app and choose *
 - **Ready-made homes:** under Home Designs, **Ready-Made** has two finished designs for each of the three floor plans most homes have, 45 homes in all: two for the long trailers, four for the houses. They empty the rooms first (your things go to storage, the kitchen and bathroom stay as they are), and "How it was before" brings everything back.
 - **Homes from Players:** under Home Designs too: homes other players furnished, for the same floor plan as the one you're in, with a picture of each. **Get This Home** puts it among your own designs, and from there you furnish your home with it like with any other. The page is read from this mod's GitHub page when you press **Show Them**, and nothing is sent. To share yours, see [shared-homes](https://github.com/pictoe/vice-living/tree/main/shared-homes).
 - Selling the home brings all of the house's own furniture back. Your own furniture sells with it, for half of what it cost: the phone's Sell button shows the total.
+
+### Your own pictures
+
+Hang any picture of yours on the wall: a photo, a drawing, your band's poster, a screenshot.
+
+1. On the phone, open **Furniture > Your Pictures > Open the Folder** (or open `ViceLiving\my-pictures` where the mod is installed yourself).
+2. Put your pictures in it: JPG or PNG, any size and shape, up to 32.
+3. Start the game again. Each picture has a canvas, a frame or a small stand for a table that fits its shape, and waits in **Your Pictures** to be bought like any other piece.
+
+A picture keeps its frame from then on. **Another Frame** on its page gives it a different one of about the same shape. A picture nobody has a frame for (a very long panorama, say) is shown whole, with white around it.
+
+Good to know: your pictures stay on your PC, and only you see them. They take the place of some of the game's own paintings, so where one of those hangs in the city, yours does. Take a picture out of the folder and the game's painting is back.
 
 ## Add-ons
 
@@ -495,6 +566,17 @@ Then zip the folder and give it to anyone. Clothes with your own pictures, and c
 
 The two mods talk over VISE's event bus. `plugins\ViceLivingLink.asi` is a small VISE plugin that carries the messages. The installer also adds a short block to Leonida Account's script that answers them (`link\leonida_account_link.luau`), and keeps the old file beside it. `-NoBankLink` skips both. Without Leonida Account, nothing changes.
 
+## Homes from VI Interiors
+
+[VI Interiors for Windows](https://github.com/CrumbleCode/vi-interiors-win) by CrumbleCode (the original mod is by [PhialsBasement](https://github.com/PhialsBasement/vi-interiors)) opens buildings that the game keeps closed. When it runs beside Vice Living, 176 of its homes are for sale in Real Estate as well: houses, trailers, houseboats, stilt houses, cabins and two mansions.
+
+- You walk in through the building's own door, without a loading screen. **Go Inside** in the app takes you there too.
+- Everything you can do in your other homes works in them: sleep, wake up there, use the safe, buy furniture, move it around, live with Jason or Lucia.
+- Buy one, and the people who lived there are gone and the door stays open for you. Sell it, and they're back the next time you come by.
+- Without VI Interiors, these homes aren't in the list. One you already own waits for you, with everything in it, until the mod is back.
+
+To get them, install VI Interiors and its extension **147 more homes** as its page describes, then start the game twice: the first start builds the homes from your own game's files. We tried version 0.7.1-win.16 with VODKA. On the native engine of VODKA Continued, the game closed at the start with it.
+
 ## Photos
 
 The photos are taken in the game by Vice Living's photo studio. Put a line in `mods\ViceLiving\command.txt`, for example `phone shoot homes`, `phone shoot biz`, `phone shoot clothes` (the Boutique's, on a stand-in of Jason's or Lucia's model), `phone shoot pets`, or `phone studio` followed by `phone shoot cars`. The studio stops as soon as you press a key or touch the controller.
@@ -502,3 +584,5 @@ The photos are taken in the game by Vice Living's photo studio. Put a line in `m
 ## Credits
 
 Vice Living is built with the shared helper code of [Kerosene](https://github.com/ACDevkit/Kerosene) (MIT License, © ACDevkit and the Kerosene contributors). That code covers logging, money, teleporting, spawning, car parts and the game calls; see `LICENSE-Kerosene`. The homes, furniture, businesses, garage, photo studio and phone apps are Vice Living's own. [Real Garages VI](https://portwatch-vi.xyz/mods/#real-garages-vi) (korpsicle, MIT License) showed how to put a delivered boat on the water, where its marina and airfield spots are, and the shape of a phone mod shop. The phone (the page drawer `ViceLivingPhone.exe`, the page kit in `phone\sdk\` and `vice_living_phone.luau`) is a fork of [phone-kit](https://github.com/dazacode/phone-kit) 0.3.0 by dazacode (MIT or Apache-2.0, see `licenses\`), changed so Vice Living carries everything it needs. The Leonida Account link uses VISE's SDK header (`link\vise.h`, MIT License, see `link\LICENSE-VISE`).
+
+Translations: [MrHuangJser](https://github.com/MrHuangJser) wrote most of the Chinese and completed all eight languages.

@@ -1,10 +1,10 @@
 # Vice Living
 
-**Live in Vice City.** Buy any of 125 real homes and live there: furnish them Sims-style, have Jason or Lucia move in, park in your own garage, run businesses, dress up, keep pets, or take over the game's gang hideouts. One mod, everything on the game's own phone.
+**Live in Vice City.** Buy any of 125 real homes and live there: furnish them Sims-style, have Jason or Lucia move in, park in your own garage, run businesses, dress up, keep pets, or work your way up from a street corner to the top of the Underworld. One mod, everything on the game's own phone.
 
 | Homes | Motel rooms | Garages | Businesses | Vehicles | Furniture | Clothes | Pets |
 |---|---|---|---|---|---|---|---|
-| 125 | 8 | 140 | 613 | 361 | 4,596 | 7,900+ | 56 |
+| 125 | 8 | 140 | 613 | 361 | 4,681 | 7,900+ | 56 |
 
 **[⬇ Download the latest release](../../releases/latest)** · [Features](#features) · [Quick start](#quick-start) · [What you need](#what-you-need) · [How to play](#how-to-play) · [Make your own add-ons](#add-ons) · [Troubleshooting](#troubleshooting) · [Changelog](CHANGELOG.md) · [Full manual](vice-living/README.md)
 
@@ -12,7 +12,7 @@
 
 **Only download Vice Living from this GitHub page.** We don't run or check the copies on other sites: they can be out of date or changed.
 
-**New in 1.27:** 95 complete looks for the homes you own, floors and walls to change by themselves, the game's own button prompts, and homes that belong to one save if you want them to. [Everything new](CHANGELOG.md)
+**New in 1.28:** a dealer career from the corner to the top, burglary, dirty money, your own pictures on the wall, 86 horror pieces, livelier weather, the garden to furnish too, and one switch for playing on a server. [Everything new](CHANGELOG.md)
 
 **Like it?** A ⭐ on this page or a like on [PortWatch](https://portwatch-vi.xyz/mods/#vice-living) helps other players find it.
 
@@ -20,7 +20,7 @@
   <img src="docs/img/clip.webp" width="98%" alt="Vice Living in 29 seconds: buying a house on the phone, walking in, furnishing it all at once, and handing goods to a buyer">
 </p>
 <p align="center">
-  <img src="docs/img/looks.webp" width="98%" alt="New in 1.27: the same trailer in eight of its looks, one after the other">
+  <img src="docs/img/looks.webp" width="98%" alt="The same trailer in eight of its looks, one after the other">
 </p>
 <p align="center">
   <img src="docs/img/realestate.jpg" width="16%" alt="Real Estate app on the in-game phone">
@@ -56,6 +56,7 @@ Everything below is in the one download and works together: your garage belongs 
 - **125 homes to buy:** the game's own houses, trailers, apartments and mansions, with their real rooms, doors and windows. Look inside before you buy.
 - **Your way in:** pay at once, take a loan, buy a cheaper fixer-upper and repair it by hand, or buy it **empty** and furnish it from nothing.
 - **Empty lots:** buy open land and put up a finished house in one press, or build your own from 454 pieces: walls, windows, doors, floors, stairs, roofs, fences.
+- **176 more homes** with the mod [VI Interiors for Windows](https://github.com/CrumbleCode/vi-interiors-win): the houses, trailers and houseboats it opens are for sale too.
 - **More places to sleep:** 8 motel rooms, a motorhome you can live in, your own boat, and a tent you can pitch in the wild.
 - **A new look for the whole home:** 95 furnishings by the game's own makers, for 120 homes. Pick one from its photo and the home is done, walls and floors included. Or change only the floor, the walls or the curtains.
 - **Your own front door** opens for you as you come home. A safe, saved outfits in the wardrobe, and the home you choose is where you wake up after loading or dying.
@@ -64,8 +65,9 @@ Everything below is in the one download and works together: your garage belongs 
 - **Sell** any of it again, and see what homes cost in each area.
 
 **Building and decorating**
-- **A Sims-style build mode:** a free camera over your home. Buy, move, turn, raise, resize, recolor, copy the look, store or undo, and pieces snap to walls and to each other.
-- **4,596 pieces of furniture and building parts** in 21 departments, every one with a photo. See it in your room before you pay.
+- **A Sims-style build mode:** a free camera over your home, its terrace and its garden. Buy, move, turn, raise, resize, recolor, copy the look, store or undo, and pieces snap to walls and to each other.
+- **4,681 pieces of furniture and building parts** in 22 departments, from sofas to coffins, every one with a photo. See it in your room before you pay.
+- **Your own pictures on the wall:** put photos into a folder and they're in the shop, framed, in 32 sizes.
 - **The house's own furniture moves too**, and one press tidies away the mess it came with.
 - **Ready-made homes:** nine designs, six that furnish a home at once and three whole houses for a lot. Save your own, share them, or get one from other players.
 - **Room Viewer:** a 3D planner for your browser with the real rooms of every home, and empty lots to draw a house on.
@@ -73,6 +75,8 @@ Everything below is in the one download and works together: your garage belongs 
 
 **Living there**
 - **Jason or Lucia moves in** and has a day of their own: sleeps, cooks, watches TV, sits down next to you, hugs you, comes along when you ask.
+- **They talk:** Jason, Lucia and the people you deal with, in the game's own recorded lines.
+- **Weather with a life of its own:** storms that build up, showers, morning fog.
 - **Everything works:** fridge, stove, coffee, sink, shower, bath, bed, sofa, mirror and gym, each with the game's own animations.
 - **Needs** (food, sleep, hygiene, fun) and **skills** that grow with what you do. One button turns needs off.
 - **Parties** at home, with guests who dance and drink.
@@ -92,9 +96,12 @@ Everything below is in the one download and works together: your garage belongs 
 - **A career** in eight chapters, from a bag and $500 to the whole city, with a rival to buy out. **Fresh Start** plays it from nothing and gives your money back when you end it.
 
 **Organized crime**
+- **A dealer career** in five steps: a few bags on a corner, packages against the clock, people of your own on your corners, big sales at night, and shipments.
+- **Burglary:** pick a house, wait for the night, force the lock, and take what you see standing there. Be quiet: somebody may be asleep.
+- **Dirty money** that your businesses clean, and **getting caught** with bail, a lawyer and lost goods.
 - **35 gang hideouts** to clear out and run as your own.
 - **Cars to steal** to order, a new list every day, and **protection money** from up to six shops.
-- **Heat** that ends in police raids.
+- **Heat** that ends in police raids, and old crews who come to take a place back.
 
 **Clothes and looks**
 - **7,900+ pieces of clothing:** everything the stores have, plus about 2,800 pieces that only the people of Leonida wear, and originals made for the mod.
@@ -107,6 +114,7 @@ Everything below is in the one download and works together: your garage belongs 
 - **Your own clothes**, with your own pictures on them. No modeling needed.
 
 **Easy to live with**
+- **Made for servers too:** one switch turns off everything that could get in other players' way, and every part has its own.
 - **Everything on the phone.** No trainer menu, no hotkeys to learn, and **full controller support** (Xbox, PlayStation, Switch).
 - **The game's own button prompts** in your home, or a bar of ours, or prompts that fade away.
 - **One set of homes for all your saves,** or a save with homes, cars and businesses of its own.
@@ -151,12 +159,12 @@ You don't need phone-kit or Kerosene: what Vice Living uses from them is built i
 | **Real Estate** | homes, empty lots, garages, motels, camping, renting out, books and loans, add-ons |
 | **Cars** | cars, bikes, boats and aircraft, your garage, Mod Shop, Workshop, project cars, insurance |
 | **Furniture** | the furniture shop; **See It in the Room** sets a piece down in front of you before you pay |
-| **Rearrange House** | the build mode, ready-made homes, your own designs, homes from other players |
+| **Rearrange House** | the build mode for home and garden, ready-made homes, your own designs, homes from other players |
 | **Businesses** | shops to buy, staff, stock, prices, upgrades |
 | **Boutique** | clothes, outfits, Get the Look, Salon & Tattoos, the fitting room |
 | **Pets** | pets to buy, name, groom and move between homes |
-| **Career** | the eight chapters, Fresh Start |
-| **Underworld** | hideouts, cars to order, protection, heat |
+| **Career** | **What Now?** (what needs you today), the eight chapters, Fresh Start |
+| **Underworld** | the dealer career, burglary, dirty money, hideouts, cars to order, protection, heat |
 
 **Everything else happens in the world.** Look at something and a prompt shows what you can do. Press **E** (or **D-pad right**) to use it, and **R** (or **X**) for the second action. Prompts show your controller's buttons when you play on a pad.
 

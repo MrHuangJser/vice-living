@@ -13,6 +13,7 @@
 #include "staff.h"
 #include "career.h"
 #include "crime.h"
+#include "dealer.h"
 #include "doors.h"
 // bank.cpp: the link to Leonida Account
 namespace bank { bool linked(); bool allIncome(); bool add(int64_t, const std::string&); void tell(const std::string& from, const std::string& plain, const std::string& text, bool first = false); void news(const std::string& line); }
@@ -245,6 +246,7 @@ int busy(const Place& p, int weekday) {
 }
 // (v1.24) what somebody had before a career from nothing rests: it earns, costs and counts nothing till that's over
 bool counts(const Place& p) { return owned(p) && !career::rests(p.id); }
+int shutFor(const Place& p) { const int left = g_ini.geti("shut." + p.id, 0) - economy::dateNumber(); return left > 2 ? 0 : std::max(0, left); }  // (v1.28) closed by the police, that many more days; two at most, so more than that is from a later save
 int64_t priceOfPlace(const Place& p) {
     const int64_t v = economy::priceNow(p.district, p.price);
     return owned(p) ? v : v * career::asks(p.id) / 100 / 100 * 100;  // (Crane wants more for one, or less)
@@ -386,6 +388,7 @@ void payday(int days = 1) {
         for (Place& p : g_all) {
             if (!counts(p)) continue;
             ++n;
+            if (shutFor(p) > 0) { d.costs += costsOf(p) / 10 * 10; continue; }  // nobody buys anything there, and the bills go on
             const int64_t mood = economy::mode() == 0 ? 100 : int64_t(busy(p, weekday)) * (85 + economy::chance(31)) / 100;
             d.takings += takingsOf(p) * mood / 100 / 10 * 10;
             if (const int64_t r = g_ini.geti("robbed." + p.id, 0); r > 0) d.takings -= r, g_ini.set("robbed." + p.id, "");  // (trouble.cpp)
@@ -402,7 +405,7 @@ void payday(int days = 1) {
         }
         d.takings = std::max<int64_t>(0, d.takings);
         homes::day(&d.rent, &d.bills, &news);
-        career::midnight(&news), crime::midnight(&news);
+        career::midnight(&news), crime::midnight(&news), dealer::midnight(&news);
         if (firstTime && k == 0) waived |= d.costs > 0 || d.bills > 0, d.costs = d.bills = 0;
         d.loans = economy::loansDay(&news);
         economy::write(d);
@@ -529,7 +532,7 @@ void sell(int i) {
         const int64_t back = worthOf(p), owe = economy::owes("biz", p.id), left = back - owe;
         std::string how;
         if (left < 0 && !homes::charge(-left, &how)) return util::notify("Can't sell %s: its loan is %s more than it brings in, and you can't cover that", p.name.c_str(), homes::moneyText(-left).c_str());
-        for (const char* k : {"own.", "paid.", "lvl.", "boost.", "rep.", "price.", "mgr.", "new.", "staff.", "robbed.", "full.", "crane.", "place."}) g_ini.set(std::string(k) + p.id, "");
+        for (const char* k : {"own.", "paid.", "lvl.", "boost.", "rep.", "price.", "mgr.", "new.", "staff.", "robbed.", "full.", "crane.", "place.", "shut."}) g_ini.set(std::string(k) + p.id, "");
         saveIni();
         if (owe > 0) economy::closeLoan("biz", p.id);
         const std::string where = left > 0 ? homes::payBack(left) : "to BuckMe";  // a sale isn't income: BuckMe first
@@ -732,6 +735,7 @@ bool nextOrder() {
 std::string startShift(int i) {
     Place& p = g_all[size_t(i)];
     if (!owned(p)) return "You don't own it";
+    if (shutFor(p) > 0) return "The police closed it: no shifts today";
     if (!counts(p)) return career::restsText();
     if (g_shift.place >= 0) return g_shift.place == i ? "Your shift here is on" : "You're on a shift at " + g_all[size_t(g_shift.place)].name;
     if (g_run.place >= 0) return "Finish the restock run first";
@@ -749,7 +753,7 @@ std::string shiftFromPhone(int i) {
     if (g_shift.place == i) { endShift("ended"); return "Shift over"; }
     const Vector3 me = game::coords(game::me());
     const float d = std::hypot(p.at.x - me.x, p.at.y - me.y);
-    if (d < 40.f || !owned(p) || !counts(p) || g_shift.place >= 0 || g_run.place >= 0 || PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return startShift(i);
+    if (d < 40.f || !owned(p) || !counts(p) || shutFor(p) > 0 || g_shift.place >= 0 || g_run.place >= 0 || PLAYER::GET_PLAYER_WANTED_LEVEL(game::me()) > 0) return startShift(i);
     g_shift = Shift{};
     g_shift.place = i, g_shift.stage = 2;
     shiftBlip(markAt(p));
@@ -1131,7 +1135,7 @@ std::string lab(const std::string& sub, const std::string& arg) {
         int i = -1;
         for (size_t k = 0; k < g_all.size(); ++k) if (g_all[k].id == arg) i = int(k);
         if (i < 0) return "no such id";
-        g_ini.set("own." + g_all[size_t(i)].id, sub == "test" ? "1" : "");
+        g_ini.set("own." + g_all[size_t(i)].id, sub == "test" ? "1" : ""); g_ini.set("shut." + g_all[size_t(i)].id, "");
         if (sub == "untest") {
             if (g_shift.place == i) endShift(nullptr);
             for (const char* k : {"locked.", "rep.", "price.", "mgr.", "boost.", "full.", "lvl.", "new.", "staff.", "robbed."}) g_ini.set(std::string(k) + g_all[size_t(i)].id, "");
@@ -1290,6 +1294,7 @@ std::string phoneJson() {
         if (g_ini.geti("map." + p.id, 0) == 1) s += ",\"map\":true";
         if (career::cranes(p.id)) s += util::fmt(",\"crane\":%d", career::asks(p.id));
         if (owned(p) && career::rests(p.id)) s += ",\"rests\":true";
+        if (owned(p) && shutFor(p) > 0) s += util::fmt(",\"shut\":%d", shutFor(p));
         if (owned(p))  // what it sells for, a day's takings and costs, what its loan still costs
             s += util::fmt(",\"sells\":%lld,\"takes\":%lld,\"costs\":%lld,\"owes\":%lld", (long long)worthOf(p), (long long)round100(takingsOf(p)), (long long)round100(costsOf(p)), (long long)economy::owes("biz", p.id));
         else if (economy::loansOn())
@@ -1310,6 +1315,13 @@ std::string phoneJson() {
 void ownedIds(std::vector<std::string>* out) { if (!g_loaded) load(); for (const Place& p : g_all) if (owned(p)) out->push_back(p.id); }
 int countOwned(int rep) { if (!g_loaded) load(); return int(std::count_if(g_all.begin(), g_all.end(), [&](const Place& p) { return counts(p) && repOf(p) >= rep; })); }
 int64_t incomeNow() { if (!g_loaded) load(); return dailyTotal(); }
+int64_t washes(int* places) {  // what your places can hide in their own takings a night (dealer.cpp)
+    if (!g_loaded) load();
+    int64_t v = 0;
+    *places = 0;
+    for (const Place& p : g_all) if (counts(p)) v += takingsOf(p) * 40 / 100, ++*places;
+    return v / 10 * 10;
+}
 int indexOf(const std::string& id) {
     if (!g_loaded) load();
     for (size_t i = 0; i < g_all.size(); ++i) if (g_all[i].id == id) return int(i);
@@ -1475,4 +1487,13 @@ std::string phoneAct(const std::string& act, const std::string& id) {
     return "Unknown request";
 }
 
+std::string shutOne(int days) {  // the police close one of your places
+    std::vector<Place*> can;
+    for (Place& p : g_all) if (counts(p) && !shutFor(p)) can.push_back(&p);
+    if (can.empty()) return "";
+    Place& p = *can[size_t(economy::chance(int(can.size()))) % can.size()];
+    g_ini.seti("shut." + p.id, economy::dateNumber() + days), saveIni(), phone::touch();
+    util::log("businesses: %s is shut for %d days", p.name.c_str(), days);
+    return p.name;
+}
 }  // namespace biz

@@ -10,6 +10,7 @@
 // Pets never die and don't flee: they're invincible, their health is topped up, and they ignore the game's fear events.
 // A pet that fights (pets.txt says which: the bigger dogs and the bull) goes for whoever fights you. A ped with a gun that
 // fights a pet is turned on you instead (if it's fighting you too) or stopped, so only fists and melee are turned on a pet.
+#include "config.h"
 #include "worlds.h"
 #include "career.h"
 #include "kerosene.h"
@@ -260,7 +261,7 @@ void spawn(int i, Vector3 at, float heading) {
         std::string why;
         // the model first, so that making the animal doesn't have to wait for it
         game::loadModel(key, 6000);
-        const bool ok = vspawn::ped(key, at, heading, &e, &why);
+        const bool ok = config::person(key, at, heading, &e, &why);
         const Pet* const now = byNr(nr);  // the coat it has by now: the groomer may have come first
         if (const int coat = now ? now->coat : -1; ok && coat >= 0) putCoat(e, coat);
         through = true;

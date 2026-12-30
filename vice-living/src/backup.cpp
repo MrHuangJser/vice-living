@@ -100,6 +100,7 @@ int copyAll(const std::wstring& from, const std::wstring& to, const std::wstring
     int n = 0;
     for (const std::wstring& f : list(from + sub + L"*", false)) {
         const bool picture = f.size() > 4 && _wcsicmp(f.c_str() + f.size() - 4, L".jpg") == 0;
+        if (sub == L"my-pictures\\") continue;  // (pictures(), below)
         if (sub.empty() ? !theirs(f) : !picture && !theirs(f) && f.find(L".txt") == std::wstring::npos) continue;
         n += CopyFileW((from + sub + f).c_str(), (to + sub + f).c_str(), FALSE) != 0;
     }
@@ -109,6 +110,18 @@ int copyAll(const std::wstring& from, const std::wstring& to, const std::wstring
             CreateDirectoryW((to + sub + d).c_str(), nullptr);
             n += copyAll(from, to, sub + d + L"\\", deep - 1);
         }
+    return n;
+}
+// Their own pictures on the wall (v1.28), with the list of which hangs in which frame: one copy beside the days, not one for each.
+int pictures(const std::wstring& from, const std::wstring& to) {
+    int n = 0;
+    for (const std::wstring& f : list(from + L"*", false)) {
+        WIN32_FILE_ATTRIBUTE_DATA a{}, b{};
+        if (!GetFileAttributesExW((from + f).c_str(), GetFileExInfoStandard, &a) || a.nFileSizeHigh || a.nFileSizeLow > 20u << 20) continue;
+        if (GetFileAttributesExW((to + f).c_str(), GetFileExInfoStandard, &b) && a.nFileSizeLow == b.nFileSizeLow && CompareFileTime(&a.ftLastWriteTime, &b.ftLastWriteTime) == 0) continue;
+        CreateDirectoryW(to.c_str(), nullptr);
+        n += CopyFileW((from + f).c_str(), (to + f).c_str(), FALSE) != 0;
+    }
     return n;
 }
 bool isDay(const std::wstring& n) { return n.size() == 10 && n[4] == L'-' && n[7] == L'-' && iswdigit(n[0]) && iswdigit(n[9]); }
@@ -141,7 +154,8 @@ void bringNow() {
         const std::wstring keep = here + L"before-bringing\\";  // what this folder had: settings, mostly
         CreateDirectoryW(keep.c_str(), nullptr);
         for (const std::wstring& n : list(here + L"*", false)) if (theirs(n)) CopyFileW((here + n).c_str(), (keep + n).c_str(), FALSE);
-        const int n = copyAll(util::toWide(from), here, L"", 3);
+        CopyFileW((here + L"my-pictures\\places.txt").c_str(), (keep + L"places.txt").c_str(), FALSE);
+        const int n = copyAll(util::toWide(from), here, L"", 3) + pictures(util::toWide(from) + L"..\\my-pictures\\", here + L"my-pictures\\") + pictures(util::toWide(from) + L"my-pictures\\", here + L"my-pictures\\");
         const Has h = has(here);
         util::log("backup: %d files brought over from %s: %d homes, %d cars, %d places here now", n, from.c_str(), h.homes, h.cars, h.places);
         g_brought = h.all() > 0;
@@ -186,6 +200,7 @@ void daily() {
         CreateDirectoryW((to + L"\\worlds").c_str(), nullptr), CreateDirectoryW((to + L"\\worlds\\" + w).c_str(), nullptr);
         for (const std::wstring& n : list(from + L"worlds\\" + w + L"\\*", false)) if (theirs(n)) mine.push_back(L"worlds\\" + w + L"\\" + n);
     }
+    pictures(from + L"my-pictures\\", dir + L"\\my-pictures\\");
     int done = 0;
     for (const std::wstring& n : mine) done += CopyFileW((from + n).c_str(), (to + L"\\" + n).c_str(), TRUE) != 0;
     util::log("backup: %d of %d files of yours copied to Documents\\Vice Living\\backup\\%s", done, int(mine.size()), util::toUtf8(folderName() + L"\\" + day).c_str());

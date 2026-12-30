@@ -1,0 +1,179 @@
+# Vice Living: homes from the mod VI Interiors for Windows (CrumbleCode; the mod itself by PhialsBasement), for sale when that mod runs too.
+# Its names, places and doors are from its catalogue, which other mods may use. Made by character-creator\homes\make_vihomes.py.
+# name|kind|label|district|region|middle x|y|z|turn (rad)|living room x|y|z (local)|rooms|floor m2|price|design|rooms (local x,y,w,d)|front door (local x,y, way out x,y, height)|bedrooms,bathrooms
+int_bayou_house|House|House 2, Hamlet|Hamlet|Towns|-2641.360|-2572.740|2.400|2.6075|0.00|0.00|0.00|4|101|140000|vi_bayou_house|0.00,0.00,13.67,9.14|-3.74,-4.57,0,-1,0.00|0,0
+int_farmhouse|House|House 1, Airport|Airport|Vice City|-2914.280|-1723.890|2.490|0.1972|0.00|0.00|0.00|3|80|110000|vi_farmhouse|0.00,0.00,10.19,7.85|1.83,-3.92,0,-1,0.00|0,0
+int_home_ky_24_building_08|House|House 13, Key Lento|Key Lento|Towns|-3153.130|-6685.460|2.120|0.6109|0.00|0.00|0.00|4|50|110000|vi_home_ky_24_building_08|0.00,0.00,9.78,5.55|1.29,-2.77,0,-1,0.00|1,1
+int_home_ky_27_build_17|House|House 14, Key Lento|Key Lento|Towns|-2175.740|-5260.480|2.480|-2.7384|0.00|0.00|0.00|6|90|200000|vi_home_ky_27_build_17|0.00,0.00,14.13,6.83|-6.07,-3.41,0,-1,0.00|1,1
+int_home_ky_27b_build_05|House|House 15, Key Lento|Key Lento|Towns|-2238.080|-5348.440|2.130|-0.0000|0.00|0.00|0.00|6|128|285000|vi_home_ky_27b_build_05|0.00,0.00,7.80,9.08|-2.64,-4.54,0,-1,-0.01|2,1
+int_home_ky_27b_build_12|House|House 16, Key Lento|Key Lento|Towns|-2196.730|-5308.370|2.810|2.4557|0.00|0.00|0.00|5|76|170000|vi_home_ky_27b_build_12|0.00,0.00,10.10,7.53|2.21,-3.76,0,-1,0.00|1,1
+int_home_ky_27b_house_13|House|House 17, Key Lento|Key Lento|Towns|-2210.480|-5352.160|5.240|-1.5603|0.00|0.00|0.00|9|189|425000|vi_home_ky_27b_house_13|0.00,0.00,12.41,16.20|-5.01,-8.10,0,-1,0.00|3,1
+int_home_ky_27b_housestilt_03|Stilt house|Stilt house 1, Key Lento|Key Lento|Towns|-2261.940|-5370.790|6.160|0.0017|0.00|0.00|0.00|5|85|220000|vi_home_ky_27b_housestilt_03|0.00,0.00,11.71,7.83|3.73,-3.92,0,-1,-0.01|2,1
+int_home_ky_27b_housestilt_031|Stilt house|Stilt house 2, Key Lento|Key Lento|Towns|-2266.700|-5391.600|5.050|1.5708|0.00|0.00|0.00|5|100|255000|vi_home_ky_27b_housestilt_031|0.00,0.00,7.24,13.82|1.76,-6.90,0,-1,0.00|1,1
+int_home_ky_29_house01|House|House 18, Key Lento|Key Lento|Towns|-1846.170|-5379.240|2.100|3.1416|0.00|0.00|0.00|9|166|370000|vi_home_ky_29_house01|0.00,0.00,13.39,6.20|1.82,-3.10,0,-1,0.00|3,2
+int_home_ky_29b_bd_shell|House|House 19, Key Lento|Key Lento|Towns|-1906.350|-5385.660|3.910|1.0472|0.00|0.00|0.00|8|126|280000|vi_home_ky_29b_bd_shell|0.00,0.00,4.89,12.89|-5.58,-2.90,0,-1,0.00|2,2
+int_home_ky_29b_smallhouse_01|House|House 20, Key Lento|Key Lento|Towns|-1950.640|-5470.770|3.090|-2.0944|0.00|0.00|0.00|5|100|225000|vi_home_ky_29b_smallhouse_01|0.00,0.00,8.52,11.73|-1.58,-5.87,0,-1,0.00|2,1
+int_home_ky_29b_smallhouse_02|House|House 21, Key Lento|Key Lento|Towns|-1943.520|-5457.590|2.640|1.0472|0.00|0.00|0.00|5|96|215000|vi_home_ky_29b_smallhouse_02|0.00,0.00,9.27,10.36|0.07,-5.18,0,-1,0.00|2,1
+int_home_ky_32_build_02|House|House 22, Key Lento|Key Lento|Towns|-1945.110|-5572.740|2.270|-2.0944|0.00|0.00|0.00|9|178|400000|vi_home_ky_32_build_02|0.00,0.00,16.33,10.90|-3.36,-5.45,0,-1,0.00|2,1
+int_home_ky_32_build_04|House|House 23, Key Lento|Key Lento|Towns|-1929.710|-5546.360|5.620|2.6267|0.00|0.00|0.00|9|189|425000|vi_home_ky_32_build_04|0.00,0.00,17.50,11.40|6.70,-5.70,0,-1,0.00|3,1
+int_home_ky_32b_build_00|House|House 24, Key Lento|Key Lento|Towns|-1971.560|-5649.520|2.200|-2.1049|0.00|0.00|0.00|9|178|400000|vi_home_ky_32b_build_00|0.00,0.00,26.77,20.17|3.52,-4.79,0,-1,0.00|3,2
+int_home_ky_32b_build_01|House|House 25, Key Lento|Key Lento|Towns|-1966.140|-5623.340|2.400|-2.0857|0.00|0.00|0.00|6|143|320000|vi_home_ky_32b_build_01|0.00,0.00,16.23,8.81|0.64,-4.40,0,-1,0.00|2,1
+int_home_ky_32b_build_03|House|House 26, Key Lento|Key Lento|Towns|-1955.900|-5597.560|2.170|-2.0909|0.00|0.00|0.00|6|124|280000|vi_home_ky_32b_build_03|0.00,0.00,19.43,6.38|-0.10,-3.19,0,-1,0.00|2,1
+int_home_ky_33_floating_04|Houseboat|Houseboat 1, Key Lento|Key Lento|Towns|-2081.520|-5743.570|1.210|-2.3387|0.00|0.00|0.00|5|91|175000|vi_home_ky_33_floating_04|0.00,0.00,6.32,14.39|-1.53,-7.19,0,-1,-0.02|1,1
+int_home_ky_33_floating_05|Houseboat|Houseboat 2, Key Lento|Key Lento|Towns|-2071.790|-5737.400|1.210|-2.2864|0.00|0.00|0.00|7|114|220000|vi_home_ky_33_floating_05|0.00,0.00,7.04,17.35|-1.58,-8.67,0,-1,-0.02|3,1
+int_home_ky_33_floating_house_01|Houseboat|Houseboat 3, Key Lento|Key Lento|Towns|-2100.850|-5771.940|1.200|-2.3562|0.00|0.00|0.00|6|128|245000|vi_home_ky_33_floating_house_01|0.00,0.00,6.96,20.36|-1.57,-10.17,0,-1,0.00|2,1
+int_home_ky_33_floating_house_02|Houseboat|Houseboat 4, Key Lento|Key Lento|Towns|-2094.460|-5761.660|1.200|0.8029|0.00|0.00|0.00|6|133|255000|vi_home_ky_33_floating_house_02|0.00,0.00,6.97,20.37|-1.58,-10.17,0,-1,0.00|2,1
+int_home_ky_34_05|House|House 27, Key Lento|Key Lento|Towns|-2202.840|-5503.080|3.150|1.0821|0.00|0.00|0.00|5|81|180000|vi_home_ky_34_05|0.00,0.00,8.08,10.03|0.88,-5.02,0,-1,0.00|2,1
+int_home_ky_34_07b|House|House 28, Key Lento|Key Lento|Towns|-2187.630|-5482.320|3.850|-2.0595|0.00|0.00|0.00|5|66|150000|vi_home_ky_34_07b|0.00,0.00,9.68,7.42|-2.24,-3.71,0,-1,0.00|1,1
+int_home_ky_34_08|House|House 29, Key Lento|Key Lento|Towns|-2240.720|-5565.500|3.530|-0.5742|0.00|0.00|0.00|5|105|235000|vi_home_ky_34_08|0.00,0.00,13.16,7.98|0.85,-3.89,0,-1,0.00|1,1
+int_home_ky_34_house_03|House|House 30, Key Lento|Key Lento|Towns|-2208.170|-5514.550|3.060|1.0821|0.00|0.00|0.00|5|71|160000|vi_home_ky_34_house_03|0.00,0.00,6.63,10.70|-1.10,-5.35,0,-1,0.00|2,1
+int_home_ky_34_trailer_03|Trailer|Trailer 8, Key Lento|Key Lento|Towns|-2250.620|-5526.180|2.900|-0.5219|0.00|0.00|0.00|6|130|54000|vi_home_ky_34_trailer_03|0.00,0.00,15.28,8.51|-0.28,-4.25,0,-1,0.00|2,1
+int_home_ky_34_trailer_04|Trailer|Trailer 9, Key Lento|Key Lento|Towns|-2241.330|-5511.320|2.790|-2.0926|0.00|0.00|0.00|7|130|54000|vi_home_ky_34_trailer_04|0.00,0.00,9.05,14.36|-0.01,-7.18,0,-1,0.00|2,1
+int_home_ky_34_trailer_yellow|Trailer|Trailer 10, Key Lento|Key Lento|Towns|-2194.570|-5431.040|3.170|2.5831|0.00|0.00|0.00|4|74|31000|vi_home_ky_34_trailer_yellow|0.00,0.00,16.75,5.05|-2.68,-2.52,0,-1,0.00|1,1
+int_home_ky_35_builda_02|House|House 31, Key Lento|Key Lento|Towns|-2246.160|-5432.770|1.960|-0.0000|0.00|0.00|0.00|7|131|295000|vi_home_ky_35_builda_02|0.00,0.00,7.90,8.94|2.64,-4.47,0,-1,-0.03|1,2
+int_home_ky_35_builda_05|House|House 32, Key Lento|Key Lento|Towns|-2318.110|-5487.730|2.260|-1.5446|0.00|0.00|0.00|7|170|380000|vi_home_ky_35_builda_05|0.00,0.00,6.75,14.06|2.25,-7.03,0,-1,0.00|2,1
+int_home_ky_35_buildb_00|House|House 33, Key Lento|Key Lento|Towns|-2283.670|-5434.190|5.110|0.0070|0.00|0.00|0.00|5|89|200000|vi_home_ky_35_buildb_00|0.00,0.00,11.44,8.78|0.22,-4.39,0,-1,-0.09|2,1
+int_home_ky_35_buildb_01|House|House 34, Key Lento|Key Lento|Towns|-2271.500|-5476.290|5.120|-0.5236|0.00|0.00|0.00|5|110|245000|vi_home_ky_35_buildb_01|0.00,0.00,6.79,14.15|1.96,-7.08,0,-1,0.00|1,1
+int_home_ky_35_buildb_02|House|House 35, Key Lento|Key Lento|Towns|-2302.240|-5465.550|2.140|0.0332|0.00|0.00|0.00|4|52|115000|vi_home_ky_35_buildb_02|0.00,0.00,8.62,6.03|-0.19,-3.02,0,-1,-0.07|1,1
+int_home_ky_35_buildb_04|House|House 36, Key Lento|Key Lento|Towns|-2301.040|-5523.030|2.860|-1.5708|0.00|0.00|0.00|5|66|150000|vi_home_ky_35_buildb_04|0.00,0.00,11.46,5.76|0.72,-2.88,0,-1,0.00|2,1
+int_home_ky_36_02|House|House 37, Key Lento|Key Lento|Towns|-2378.430|-5577.550|7.080|-1.1362|0.00|0.00|0.00|10|236|530000|vi_home_ky_36_02|0.00,0.00,13.73,9.31|-1.69,-4.65,0,-1,0.00|2,2
+int_home_ky_37_structures_00|House|House 38, Key Lento|Key Lento|Towns|-2379.620|-5624.920|3.060|-2.1468|0.00|0.00|0.00|5|71|160000|vi_home_ky_37_structures_00|0.00,0.00,6.61,10.74|-1.09,-5.37,0,-1,0.00|2,1
+int_home_ky_37_structures_01|House|House 39, Key Lento|Key Lento|Towns|-2363.510|-5614.750|3.330|-2.1206|0.00|0.00|0.00|7|132|295000|vi_home_ky_37_structures_01|0.00,0.00,8.91,14.82|-0.07,-7.41,0,-1,0.00|3,1
+int_home_ky_37_structures_03|House|House 40, Key Lento|Key Lento|Towns|-2299.990|-5612.460|3.560|-0.4869|0.00|0.00|0.00|6|130|290000|vi_home_ky_37_structures_03|0.00,0.00,15.29,8.50|-0.27,-4.25,0,-1,0.00|2,1
+int_home_ky_37_structures_11|House|House 41, Key Lento|Key Lento|Towns|-2265.630|-5593.890|3.710|1.0699|0.00|0.00|0.00|7|133|300000|vi_home_ky_37_structures_11|0.00,0.00,9.03,14.72|-0.03,-7.36,0,-1,0.00|3,1
+int_home_ky_37_structures_13|House|House 42, Key Lento|Key Lento|Towns|-2301.670|-5583.150|3.520|1.1170|0.00|0.00|0.00|5|100|225000|vi_home_ky_37_structures_13|0.00,0.00,8.51,11.75|-1.60,-5.83,0,-1,0.00|2,1
+int_home_ky_37_trailer11b|Trailer|Trailer 11, Key Lento|Key Lento|Towns|-2315.050|-5619.050|3.790|-0.5079|0.00|0.00|0.00|2|31|13000|vi_home_ky_37_trailer11b|0.00,0.00,8.98,3.45|-3.18,-1.73,0,-1,-0.02|1,1
+int_home_ky_38_01|House|House 43, Key Lento|Key Lento|Towns|-2238.500|-5830.210|2.600|-0.6754|0.00|0.00|0.00|6|116|260000|vi_home_ky_38_01|0.00,0.00,16.60,8.02|5.38,-4.01,0,-1,0.00|2,1
+int_home_ky_38_02|House|House 44, Key Lento|Key Lento|Towns|-2230.060|-5818.590|2.630|0.9634|0.00|0.00|0.00|4|58|130000|vi_home_ky_38_02|0.00,0.00,5.96,9.74|0.30,-4.87,0,-1,0.00|1,1
+int_home_ky_40_03|House|House 45, Key Lento|Key Lento|Towns|-2187.860|-5840.730|6.790|2.5761|0.00|0.00|0.00|5|85|190000|vi_home_ky_40_03|0.00,0.00,11.75,7.88|3.74,-3.94,0,-1,-0.02|2,1
+int_home_ky_40_build_01|House|House 46, Key Lento|Key Lento|Towns|-2308.710|-5860.250|2.020|0.8727|0.00|0.00|0.00|6|131|295000|vi_home_ky_40_build_01|0.00,0.00,7.85,9.01|-2.62,-4.51,0,-1,-0.01|2,1
+int_home_ky_40_house_02|House|House 47, Key Lento|Key Lento|Towns|-2242.090|-5891.210|5.320|-0.5812|0.00|0.00|0.00|8|155|345000|vi_home_ky_40_house_02|0.00,0.00,19.33,9.76|-0.95,-4.88,0,-1,0.00|2,1
+int_home_ky_40_stilthouse_01|Stilt house|Stilt house 3, Key Lento|Key Lento|Towns|-2216.230|-5865.300|4.930|1.0088|0.00|0.00|0.00|5|89|230000|vi_home_ky_40_stilthouse_01|0.00,0.00,11.27,8.77|0.30,-4.38,0,-1,-0.02|1,1
+int_home_ky_40_structure_01|House|House 48, Key Lento|Key Lento|Towns|-2177.610|-5817.810|4.180|1.1868|0.00|0.00|0.00|5|101|225000|vi_home_ky_40_structure_01|0.00,0.00,8.61,11.74|-1.63,-5.87,0,-1,0.00|2,1
+int_home_ky_41_house_02|House|House 49, Key Lento|Key Lento|Towns|-2678.360|-5928.760|6.450|-0.5114|0.00|0.00|0.00|10|150|335000|vi_home_ky_41_house_02|0.00,0.00,13.61,9.45|-1.64,-4.73,0,-1,0.00|2,2
+int_home_ky_45_build_01|House|House 50, Key Lento|Key Lento|Towns|-2721.790|-6032.380|2.040|1.0472|0.00|0.00|0.00|7|131|295000|vi_home_ky_45_build_01|0.00,0.00,7.85,9.01|-2.62,-4.50,0,-1,-0.01|2,2
+int_home_ky_45_house_green003|House|House 51, Key Lento|Key Lento|Towns|-2771.620|-6108.710|2.480|-2.1101|0.00|0.00|0.00|6|134|300000|vi_home_ky_45_house_green003|0.00,0.00,7.09,9.45|2.25,-4.73,0,-1,0.00|1,1
+int_home_ky_45_structure_01|House|House 52, Key Lento|Key Lento|Towns|-2916.830|-6303.660|2.880|2.2654|0.00|0.00|0.00|5|65|145000|vi_home_ky_45_structure_01|0.00,0.00,10.40,6.25|2.86,-3.13,0,-1,0.00|1,1
+int_home_ky_45_structure_10|House|House 53, Key Lento|Key Lento|Towns|-2785.590|-6146.560|5.710|-3.0107|0.00|0.00|0.00|7|131|295000|vi_home_ky_45_structure_10|0.00,0.00,15.25,8.59|-5.90,-4.30,0,-1,0.00|2,1
+int_home_ky_47_build_01|House|House 54, Key Lento|Key Lento|Towns|-2673.450|-6338.050|2.920|0.8727|0.00|0.00|0.00|6|132|295000|vi_home_ky_47_build_01|0.00,0.00,7.93,9.01|-2.64,-4.50,0,-1,0.00|2,1
+int_home_ky_47_build_03|House|House 55, Key Lento|Key Lento|Towns|-2715.160|-6389.780|2.880|2.3667|0.00|0.00|0.00|9|177|395000|vi_home_ky_47_build_03|0.00,0.00,6.81,14.03|2.22,-7.02,0,-1,0.00|2,2
+int_home_ky_49_build_04|House|House 56, Key Lento|Key Lento|Towns|-2793.460|-6506.260|5.610|-0.9774|0.00|0.00|0.00|5|110|245000|vi_home_ky_49_build_04|0.00,0.00,8.09,13.60|3.02,-6.79,0,-1,0.00|2,1
+int_home_ky_49_build_07|House|House 57, Key Lento|Key Lento|Towns|-2968.900|-6581.480|2.100|0.5637|0.00|0.00|0.00|7|133|300000|vi_home_ky_49_build_07|0.00,0.00,9.04,14.71|-0.02,-7.36,0,-1,0.00|2,1
+int_home_ky_49_trailer_02|Trailer|Trailer 12, Key Lento|Key Lento|Towns|-2931.840|-6553.570|3.090|0.6074|0.00|0.00|0.00|7|130|54000|vi_home_ky_49_trailer_02|0.00,0.00,15.25,8.53|-0.30,-4.26,0,-1,0.00|2,1
+int_home_ky_51_build_02|House|House 58, Key Lento|Key Lento|Towns|-3051.830|-6406.810|2.260|-0.9058|0.00|0.00|0.00|8|163|365000|vi_home_ky_51_build_02|0.00,0.00,7.31,14.04|1.97,-7.02,0,-1,0.00|2,2
+int_home_ky_51_house01|House|House 59, Key Lento|Key Lento|Towns|-3072.510|-6411.900|2.650|-0.9861|0.00|0.00|0.00|8|166|370000|vi_home_ky_51_house01|0.00,0.00,13.17,6.30|1.82,-3.15,0,-1,0.00|2,2
+int_home_lo_afm_021|House|House 4, Ambrosia|Ambrosia|Towns|-3575.110|3982.860|49.290|1.7453|0.00|0.00|0.00|8|104|160000|vi_home_lo_afm_021|0.00,0.00,4.00,13.01|0.06,-3.37,0,-1,0.00|2,2
+int_home_lo_afm_02_mmfarm|House|House 5, Ambrosia|Ambrosia|Towns|-4002.830|3998.790|46.920|2.4016|0.00|0.00|0.00|7|135|210000|vi_home_lo_afm_02_mmfarm|0.00,0.00,6.17,10.93|-0.43,-5.47,0,-1,0.00|2,2
+int_home_lo_orc_01_citrus_01|House|House 6, Ambrosia|Ambrosia|Towns|-3832.960|3072.720|21.480|-0.4712|0.00|0.00|0.00|5|91|140000|vi_home_lo_orc_01_citrus_01|0.00,0.00,11.05,8.27|-0.02,-3.95,0,-1,0.00|1,1
+int_home_lo_orc_01_citrus_trailer_01|Trailer|Trailer 10, Ambrosia|Ambrosia|Towns|-3789.420|2961.240|30.590|0.0908|0.00|0.00|0.00|6|131|37500|vi_home_lo_orc_01_citrus_trailer_01|0.00,0.00,17.23,7.60|4.26,-3.80,0,-1,0.00|2,1
+int_home_lo_shc_01|House|House 4, Port Gellhorn|Port Gellhorn|Towns|-5598.980|4487.830|16.300|2.7053|0.00|0.00|0.00|5|112|110000|vi_home_lo_shc_01|0.00,0.00,11.27,9.94|0.06,-4.85,0,-1,0.00|1,1
+int_home_lo_slv_02_hc_cabin_01|Cabin|Cabin 1, Counties & Wilderness|Counties & Wilderness|Counties & Wilderness|-4333.530|1912.670|7.920|-0.2618|0.00|0.00|0.00|4|49|34500|vi_home_lo_slv_02_hc_cabin_01|0.00,0.00,6.31,7.77|-0.02,-3.86,0,-1,0.00|1,1
+int_home_lo_spl_02_rural01|House|House 6, Belville|Belville|Towns|-2291.830|3345.900|18.160|-0.0000|0.00|0.00|0.00|7|116|160000|vi_home_lo_spl_02_rural01|0.00,0.00,7.62,17.70|-1.50,-8.85,0,-1,0.00|2,1
+int_home_ma_cfm_05_01|House|House 3, Counties & Wilderness|Counties & Wilderness|Counties & Wilderness|-5685.970|-93.610|2.680|0.7662|0.00|0.00|0.00|8|104|145000|vi_home_ma_cfm_05_01|0.00,0.00,7.77,6.69|-0.03,-3.35,0,-1,0.00|3,1
+int_home_ma_sfm_11_frm_02|House|House 2, Airport|Airport|Vice City|-2928.630|-1674.530|2.980|1.7750|0.00|0.00|0.00|6|60|84000|vi_home_ma_sfm_11_frm_02|0.00,0.00,6.27,9.57|-1.71,-4.78,0,-1,0.00|1,1
+int_home_ma_sfm_14_frm|House|House 3, Hamlet|Hamlet|Towns|-2403.210|-2543.760|2.870|2.5656|0.00|0.00|0.00|5|83|115000|vi_home_ma_sfm_14_frm|0.00,0.00,7.67,10.01|-2.10,-5.00,0,-1,0.00|2,1
+int_home_nb_nrb_01_gs01|House|House 6, Lummox County|Lummox County|Counties & Wilderness|-1120.970|6540.260|28.970|-0.8378|0.00|0.00|0.00|5|85|120000|vi_home_nb_nrb_01_gs01|0.00,0.00,8.68,9.80|-2.53,-4.90,0,-1,0.00|2,1
+int_home_nb_tpk_0401|House|House 7, Lummox County|Lummox County|Counties & Wilderness|-1116.180|7086.410|28.100|3.1102|0.00|0.00|0.00|8|150|210000|vi_home_nb_tpk_0401|0.00,0.00,9.05,18.81|-2.88,-9.40,0,-1,0.00|2,1
+int_home_sb_45_house_02a|House|House 1, Vice-Dale County|Vice-Dale County|Counties & Wilderness|1565.790|1183.850|3.840|3.1416|0.00|0.00|0.00|8|160|225000|vi_home_sb_45_house_02a|0.00,0.00,11.71,13.66|2.66,-6.83,0,-1,0.00|3,1
+int_home_sb_45_house_04|House|House 2, Vice-Dale County|Vice-Dale County|Counties & Wilderness|1584.490|1155.450|4.870|3.1416|0.00|0.00|0.00|6|130|180000|vi_home_sb_45_house_04|0.00,0.00,5.21,12.48|1.32,-6.24,0,-1,0.00|1,1
+int_home_sb_45_house_06|House|House 1, Ocean Beach|Ocean Beach|Vice City|1595.660|1112.620|6.470|1.5708|0.00|0.00|0.00|10|333|465000|vi_home_sb_45_house_06|0.00,0.00,19.14,8.70|3.80,-4.35,0,-1,0.00|3,2
+int_home_sb_45_house_08|House|House 3, Vice-Dale County|Vice-Dale County|Counties & Wilderness|1556.360|1114.390|4.140|-1.4835|0.00|0.00|0.00|5|120|170000|vi_home_sb_45_house_08|0.00,0.00,9.34,12.85|-1.96,-6.42,0,-1,-0.16|2,1
+int_home_sb_45_house_13|House|House 4, Vice-Dale County|Vice-Dale County|Counties & Wilderness|1522.690|1130.370|3.960|1.5708|0.00|0.00|0.00|5|103|145000|vi_home_sb_45_house_13|0.00,0.00,7.32,14.08|-2.43,-6.82,0,-1,0.00|2,1
+int_home_sn_07_01|House|House 3, Crosstown|Crosstown|Vice City|-730.120|1696.980|3.240|-2.4260|0.00|0.00|0.00|6|146|175000|vi_home_sn_07_01|0.00,0.00,17.16,17.34|3.59,-3.93,0,-1,0.00|2,1
+int_home_sn_07_03|House|House 8, La Perle|La Perle|Vice City|-772.260|1663.210|3.680|-2.4435|0.00|0.00|0.00|5|115|145000|vi_home_sn_07_03|0.00,0.00,8.62,13.34|0.00,-6.67,0,-1,0.00|2,1
+int_home_sn_07_05|House|House 9, La Perle|La Perle|Vice City|-792.330|1638.650|4.240|-0.8727|0.00|0.00|0.00|5|132|165000|vi_home_sn_07_05|0.00,0.00,13.68,9.00|-3.74,-4.50,0,-1,0.00|2,1
+int_home_sn_07_06|House|House 4, Crosstown|Crosstown|Vice City|-754.000|1616.600|3.160|-0.8727|0.00|0.00|0.00|7|128|150000|vi_home_sn_07_06|0.00,0.00,16.51,8.00|5.82,-4.00,0,-1,0.00|2,1
+int_home_sn_10_01|House|House 5, Crosstown|Crosstown|Vice City|-745.680|1516.790|2.880|2.2689|0.00|0.00|0.00|6|116|140000|vi_home_sn_10_01|0.00,0.00,7.24,16.02|-2.09,-8.01,0,-1,0.00|2,1
+int_home_sn_12_01|House|House 10, La Perle|La Perle|Vice City|-818.610|1616.180|4.490|0.6981|0.00|0.00|0.00|7|117|145000|vi_home_sn_12_01|0.00,0.00,7.09,16.51|-0.10,-8.26,0,-1,0.00|3,1
+int_home_sn_12_03|House|House 11, La Perle|La Perle|Vice City|-851.650|1588.430|4.450|-0.8727|0.00|0.00|0.00|4|91|115000|vi_home_sn_12_03|0.00,0.00,11.04,8.14|-3.03,-4.03,0,-1,0.00|1,1
+int_home_sn_12_10|House|House 12, La Perle|La Perle|Vice City|-836.070|1552.200|3.880|0.6981|0.00|0.00|0.00|5|133|170000|vi_home_sn_12_10|0.00,0.00,8.99,13.64|0.11,-6.82,0,-1,0.00|1,1
+int_home_sn_13_trailer_25|Trailer|Trailer 7, Crosstown|Crosstown|Vice City|-664.270|1627.110|2.440|-2.4295|0.00|0.00|0.00|6|68|15000|vi_home_sn_13_trailer_25|0.00,0.00,5.34,12.73|-1.41,-6.36,0,-1,-0.12|1,1
+int_home_sn_13_trailer_27|Trailer|Trailer 8, Crosstown|Crosstown|Vice City|-616.470|1566.080|2.140|-0.8866|0.00|0.00|0.00|5|82|18000|vi_home_sn_13_trailer_27|0.00,0.00,5.64,15.95|1.81,-7.98,0,-1,-0.11|1,1
+int_home_sn_14_01|House|House 13, La Perle|La Perle|Vice City|-1169.860|1370.990|4.300|0.0035|0.00|0.00|0.00|7|149|190000|vi_home_sn_14_01|0.00,0.00,17.24,17.00|-2.85,-8.50,0,-1,0.00|3,1
+int_home_sn_14_04|House|House 14, La Perle|La Perle|Vice City|-1174.330|1445.200|4.550|-0.0000|0.00|0.00|0.00|5|104|130000|vi_home_sn_14_04|0.00,0.00,12.75,8.16|1.45,-4.08,0,-1,0.00|2,1
+int_home_sn_15_03|House|House 15, La Perle|La Perle|Vice City|-1120.030|1376.280|4.600|-1.5708|0.00|0.00|0.00|7|129|165000|vi_home_sn_15_03|0.00,0.00,7.78,16.58|0.65,-8.29,0,-1,0.00|3,1
+int_home_sn_17_04|House|House 16, La Perle|La Perle|Vice City|-912.820|1463.030|2.970|-2.0944|0.00|0.00|0.00|5|106|135000|vi_home_sn_17_04|0.00,0.00,13.00,8.15|1.58,-4.08,0,-1,0.00|2,1
+int_home_sn_38_house_010|House|House 17, La Perle|La Perle|Vice City|-1209.310|839.630|4.950|-1.5708|0.00|0.00|0.00|11|345|435000|vi_home_sn_38_house_010|0.00,0.00,16.78,10.28|-8.28,-4.93,0,-1,-0.10|3,2
+int_home_ss_20_house_04|House|House 5, Little Cuba|Little Cuba|Vice City|-1267.660|-47.900|2.480|-2.5150|0.00|0.00|0.00|5|105|130000|vi_home_ss_20_house_04|0.00,0.00,10.74,10.82|-2.20,-5.41,0,-1,0.00|2,1
+int_home_ss_20_house_05|House|House 6, Little Cuba|Little Cuba|Vice City|-1285.290|-30.560|2.780|0.6178|0.00|0.00|0.00|9|116|145000|vi_home_ss_20_house_05|0.00,0.00,16.49,10.55|-1.82,-4.95,0,-1,0.00|2,2
+int_home_ss_20_house_07|House|House 7, Little Cuba|Little Cuba|Vice City|-1306.790|-1.060|1.930|2.1974|0.00|0.00|0.00|11|265|335000|vi_home_ss_20_house_07|0.00,0.00,14.17,9.35|-0.35,-4.60,0,-1,0.00|3,2
+int_home_ss_20_house_08|House|House 8, Little Cuba|Little Cuba|Vice City|-1320.250|16.980|2.370|-0.9355|0.00|0.00|0.00|5|107|135000|vi_home_ss_20_house_08|0.00,0.00,8.86,12.07|3.45,-6.04,0,-1,0.00|1,1
+int_home_ss_20_house_11|House|House 9, Little Cuba|Little Cuba|Vice City|-1353.820|67.610|2.600|2.1118|0.00|0.00|0.00|7|116|145000|vi_home_ss_20_house_11|0.00,0.00,15.33,7.57|3.26,-3.71,0,-1,0.00|3,1
+int_home_ss_22_blue_pitched_house|House|House 10, Little Cuba|Little Cuba|Vice City|-1100.720|143.950|2.840|1.5708|0.00|0.00|0.00|5|103|130000|vi_home_ss_22_blue_pitched_house|0.00,0.00,11.14,9.56|-1.65,-4.78,0,-1,0.00|2,1
+int_home_ss_25_sklhouse|House|House 11, Little Cuba|Little Cuba|Vice City|-1091.720|-29.770|2.930|1.5708|0.00|0.00|0.00|9|148|185000|vi_home_ss_25_sklhouse|0.00,0.00,9.88,16.80|0.07,-8.40,0,-1,0.00|2,1
+int_home_ss_27_house_03a|House|House 12, Little Cuba|Little Cuba|Vice City|-1132.910|-167.730|1.320|0.0873|0.00|0.00|0.00|11|167|210000|vi_home_ss_27_house_03a|0.00,0.00,5.61,23.69|0.86,-11.78,0,-1,0.00|2,2
+int_home_ss_27_house_03b|House|House 13, Little Cuba|Little Cuba|Vice City|-1154.280|-169.650|1.100|0.0873|0.00|0.00|0.00|10|145|185000|vi_home_ss_27_house_03b|0.00,0.00,5.79,23.34|-0.90,-11.67,0,-1,0.00|3,2
+int_home_ss_34_house_b|House|House 1, Salton|Salton|Vice City|-1277.260|-527.390|3.060|0.4416|0.00|0.00|0.00|7|117|98500|vi_home_ss_34_house_b|0.00,0.00,16.63,8.12|5.36,-4.06,0,-1,0.00|3,1
+int_home_ss_34_house_d|House|House 2, Salton|Salton|Vice City|-1253.650|-514.110|2.640|-1.1345|0.00|0.00|0.00|5|77|64500|vi_home_ss_34_house_d|0.00,0.00,10.75,7.16|3.68,-3.58,0,-1,0.00|2,1
+int_home_ss_40_trailer21|Trailer|Trailer 3, Vice City|Vice City|Vice City|-1548.190|-720.010|3.030|-1.7610|0.00|0.00|0.00|5|78|20500|vi_home_ss_40_trailer21|0.00,0.00,10.35,7.54|2.38,-3.77,0,-1,0.00|2,1
+int_home_ss_63_house_03|House|House 2, Southside|Southside|Vice City|-1763.410|-2126.200|4.420|0.9599|0.00|0.00|0.00|8|148|165000|vi_home_ss_63_house_03|0.00,0.00,18.95,7.81|-4.46,-3.78,0,-1,0.00|2,1
+int_home_ss_63_house_08|House|House 3, Southside|Southside|Vice City|-1759.340|-2083.420|4.430|2.5307|0.00|0.00|0.00|7|141|160000|vi_home_ss_63_house_08|0.00,0.00,15.82,8.91|0.84,-4.46,0,-1,0.00|3,1
+int_home_tr_abi_02_house5a|House|House 3, Mariana County|Mariana County|Counties & Wilderness|-6312.870|-6386.270|6.010|0.3718|0.00|0.00|0.00|10|234|330000|vi_home_tr_abi_02_house5a|0.00,0.00,9.29,13.73|-1.11,-6.82,0,-1,-0.01|2,2
+int_home_tr_abi_02_house7a|House|House 4, Mariana County|Mariana County|Counties & Wilderness|-6274.390|-6414.690|4.570|-2.7489|0.00|0.00|0.00|5|131|185000|vi_home_tr_abi_02_house7a|0.00,0.00,6.85,13.66|3.00,-6.83,0,-1,0.00|1,1
+int_home_tw10_02b_05|House|House 5, Port Gellhorn|Port Gellhorn|Towns|-6508.680|2893.360|3.820|-1.2217|0.00|0.00|0.00|6|86|84500|vi_home_tw10_02b_05|0.00,0.00,8.68,9.90|-2.50,-4.95,0,-1,0.00|1,1
+int_home_tw10_02c_08|House|House 6, Port Gellhorn|Port Gellhorn|Towns|-6491.380|3061.910|3.930|-1.8326|0.00|0.00|0.00|6|115|115000|vi_home_tw10_02c_08|0.00,0.00,8.00,16.95|0.05,-8.48,0,-1,0.00|2,1
+int_home_tw10_06_02|House|House 7, Port Gellhorn|Port Gellhorn|Towns|-6378.410|4100.500|19.970|2.1677|0.00|0.00|0.00|5|112|110000|vi_home_tw10_06_02|0.00,0.00,6.44,17.40|0.12,-8.70,0,-1,-0.16|2,1
+int_home_tw10_07b_04|House|House 8, Port Gellhorn|Port Gellhorn|Towns|-6332.310|4371.670|11.310|-0.5236|0.00|0.00|0.00|5|83|81500|vi_home_tw10_07b_04|0.00,0.00,9.48,9.86|-1.88,-4.93,0,-1,0.00|2,1
+int_home_tw10_07b_05|House|House 9, Port Gellhorn|Port Gellhorn|Towns|-6348.340|4346.400|11.390|-0.5917|0.00|0.00|0.00|7|143|140000|vi_home_tw10_07b_05|0.00,0.00,17.27,16.80|-2.87,-8.40,0,-1,0.00|3,1
+int_home_tw10_07b_07|House|House 10, Port Gellhorn|Port Gellhorn|Towns|-6383.100|4289.320|11.010|-0.6109|0.00|0.00|0.00|5|100|98000|vi_home_tw10_07b_07|0.00,0.00,11.96,8.90|-2.97,-4.45,0,-1,0.00|1,1
+int_home_tw10_07b_08|House|House 11, Port Gellhorn|Port Gellhorn|Towns|-6391.270|4267.450|11.400|-2.1817|0.00|0.00|0.00|5|105|105000|vi_home_tw10_07b_08|0.00,0.00,12.95,8.11|1.45,-4.03,0,-1,0.00|2,1
+int_home_tw10_07b_house_010|House|House 12, Port Gellhorn|Port Gellhorn|Towns|-6371.270|4306.920|11.450|2.5307|0.00|0.00|0.00|6|117|115000|vi_home_tw10_07b_house_010|0.00,0.00,16.81,8.07|1.62,-4.03,0,-1,0.00|2,1
+int_home_tw10_07c_01|House|House 13, Port Gellhorn|Port Gellhorn|Towns|-6276.860|4505.790|10.730|-1.9286|0.00|0.00|0.00|5|101|99000|vi_home_tw10_07c_01|0.00,0.00,11.95,9.01|-2.97,-4.51,0,-1,0.00|2,1
+int_home_tw10_07c_09|House|House 14, Port Gellhorn|Port Gellhorn|Towns|-6320.840|4404.120|11.310|-1.9792|0.00|0.00|0.00|4|83|81500|vi_home_tw10_07c_09|0.00,0.00,4.66,17.80|0.10,-8.90,0,-1,0.00|1,1
+int_home_tw10_07c_11|House|House 15, Port Gellhorn|Port Gellhorn|Towns|-6293.780|4480.290|10.760|-1.9268|0.00|0.00|0.00|7|139|135000|vi_home_tw10_07c_11|0.00,0.00,8.03,17.31|-3.60,-3.75,0,-1,0.00|2,1
+int_home_tw10_08b_01|House|House 16, Port Gellhorn|Port Gellhorn|Towns|-6381.500|4391.300|11.190|-0.5236|0.00|0.00|0.00|5|91|89000|vi_home_tw10_08b_01|0.00,0.00,10.99,8.06|-0.04,-4.03,0,-1,0.00|2,1
+int_home_tw10_08b_02|House|House 17, Port Gellhorn|Port Gellhorn|Towns|-6412.740|4339.720|10.690|1.0455|0.00|0.00|0.00|5|99|97000|vi_home_tw10_08b_02|0.00,0.00,8.84,11.88|-3.49,-5.94,0,-1,0.00|2,1
+int_home_tw10_08b_04|House|House 18, Port Gellhorn|Port Gellhorn|Towns|-6425.790|4326.290|11.290|1.0036|0.00|0.00|0.00|5|111|110000|vi_home_tw10_08b_04|0.00,0.00,8.08,13.74|0.12,-6.87,0,-1,0.00|2,1
+int_home_tw10_08d_cabin_01|Cabin|Cabin 1, Port Gellhorn|Port Gellhorn|Towns|-6579.160|4150.630|6.630|-2.4435|0.00|0.00|0.00|5|71|35000|vi_home_tw10_08d_cabin_01|0.00,0.00,10.03,7.08|0.06,-3.52,0,-1,0.00|2,1
+int_home_tw10_10_04|House|House 19, Port Gellhorn|Port Gellhorn|Towns|-6867.450|3789.280|3.000|-0.6458|0.00|0.00|0.00|5|81|79500|vi_home_tw10_10_04|0.00,0.00,8.13,10.97|-0.04,-5.49,0,-1,0.00|2,1
+int_home_tw10_10_house_06|House|House 20, Port Gellhorn|Port Gellhorn|Towns|-6913.880|3819.270|5.840|-0.6109|0.00|0.00|0.00|5|110|110000|vi_home_tw10_10_house_06|0.00,0.00,8.12,13.55|1.94,-6.77,0,-1,0.00|1,1
+int_home_tw10_10b_14|House|House 21, Port Gellhorn|Port Gellhorn|Towns|-6969.860|3691.930|2.830|0.9407|0.00|0.00|0.00|4|94|92000|vi_home_tw10_10b_14|0.00,0.00,11.13,8.08|0.04,-4.03,0,-1,-0.03|1,1
+int_home_tw10_10d_07|House|House 22, Port Gellhorn|Port Gellhorn|Towns|-6864.780|3727.990|2.690|0.9425|0.00|0.00|0.00|5|106|105000|vi_home_tw10_10d_07|0.00,0.00,12.93,8.20|-2.33,-4.01,0,-1,0.00|1,1
+int_home_tw2_05_05|House|House 4, Hamlet|Hamlet|Towns|-2623.720|-3181.810|7.160|3.1189|0.00|0.00|0.00|5|106|150000|vi_home_tw2_05_05|0.00,0.00,12.88,8.23|1.60,-4.11,0,-1,0.00|1,1
+int_home_tw2_05_09|House|House 5, Hamlet|Hamlet|Towns|-2582.700|-3132.260|8.600|3.0473|0.00|0.00|0.00|5|112|155000|vi_home_tw2_05_09|0.00,0.00,12.35,9.07|1.97,-4.52,0,-1,0.00|2,1
+int_home_tw2_08_04|House|House 6, Hamlet|Hamlet|Towns|-2428.210|-3244.810|9.820|3.0718|0.00|0.00|0.00|5|98|135000|vi_home_tw2_08_04|0.00,0.00,5.43,18.03|-0.20,-9.02,0,-1,-0.03|2,1
+int_home_tw2_22_02|House|House 7, Hamlet|Hamlet|Towns|-2681.300|-3655.110|7.730|-1.6598|0.00|0.00|0.00|5|105|145000|vi_home_tw2_22_02|0.00,0.00,12.80,8.20|-2.19,-4.10,0,-1,0.00|2,1
+int_home_tw3_06_house_27b|House|House 7, Ambrosia|Ambrosia|Towns|-3042.450|4155.260|23.500|1.7471|0.00|0.00|0.00|8|151|235000|vi_home_tw3_06_house_27b|0.00,0.00,16.12,9.37|0.32,-4.66,0,-1,-0.04|3,1
+int_home_tw3_06_trailer_056|Trailer|Trailer 11, Ambrosia|Ambrosia|Towns|-3096.520|4199.080|24.590|1.7314|0.00|0.00|0.00|5|83|23500|vi_home_tw3_06_trailer_056|0.00,0.00,15.93,5.68|0.03,-2.84,0,-1,-0.16|1,1
+int_home_tw3_07_04a|House|House 8, Ambrosia|Ambrosia|Towns|-3157.140|3871.740|23.570|2.8100|0.00|0.00|0.00|5|100|155000|vi_home_tw3_07_04a|0.00,0.00,8.49,11.78|-1.59,-5.83,0,-1,0.00|2,1
+int_home_tw3_07_house_27|House|House 9, Ambrosia|Ambrosia|Towns|-3223.510|3891.580|25.090|-0.3473|0.00|0.00|0.00|8|151|235000|vi_home_tw3_07_house_27|0.00,0.00,16.24,9.30|-1.83,-4.65,0,-1,0.00|2,1
+int_home_tw3_07_trailer_04|Trailer|Trailer 12, Ambrosia|Ambrosia|Towns|-3300.190|4055.040|28.390|-0.0122|0.00|0.00|0.00|5|82|23500|vi_home_tw3_07_trailer_04|0.00,0.00,5.58,15.92|1.79,-7.96,0,-1,-0.02|2,1
+int_home_tw3_08_03|House|House 10, Ambrosia|Ambrosia|Towns|-3113.440|4077.310|25.310|-1.5778|0.00|0.00|0.00|6|107|165000|vi_home_tw3_08_03|0.00,0.00,13.70,7.81|3.51,-3.74,0,-1,0.00|1,1
+int_home_tw3_08_47|House|House 11, Ambrosia|Ambrosia|Towns|-3199.720|4073.020|27.720|1.5603|0.00|0.00|0.00|5|98|150000|vi_home_tw3_08_47|0.00,0.00,9.02,11.86|-0.11,-5.93,0,-1,0.00|2,1
+int_home_tw3_08_trailer_13|Trailer|Trailer 13, Ambrosia|Ambrosia|Towns|-3107.580|3938.910|22.880|3.1294|0.00|0.00|0.00|5|82|23500|vi_home_tw3_08_trailer_13|0.00,0.00,15.88,5.62|0.02,-2.81,0,-1,-0.16|2,1
+int_home_tw3_08_trailer_38|Trailer|Trailer 14, Ambrosia|Ambrosia|Towns|-3065.530|3883.000|21.740|3.1224|0.00|0.00|0.00|6|78|22500|vi_home_tw3_08_trailer_38|0.00,0.00,10.41,7.49|2.36,-3.75,0,-1,0.00|1,1
+int_home_tw3_08_trailer_42|Trailer|Trailer 15, Ambrosia|Ambrosia|Towns|-3066.460|3913.020|21.940|3.0962|0.00|0.00|0.00|5|93|26500|vi_home_tw3_08_trailer_42|0.00,0.00,12.61,7.88|0.76,-3.94,0,-1,0.00|1,1
+int_home_tw3_13_house_5|House|House 3, Kelly County|Kelly County|Counties & Wilderness|-2662.850|4252.220|22.230|-2.6512|0.00|0.00|0.00|10|190|265000|vi_home_tw3_13_house_5|0.00,0.00,9.36,21.29|1.19,-10.64,0,-1,0.00|2,1
+int_home_tw3_13_house_6|House|House 4, Kelly County|Kelly County|Counties & Wilderness|-2705.520|4328.020|22.400|-1.0891|0.00|0.00|0.00|6|161|225000|vi_home_tw3_13_house_6|0.00,0.00,16.51,9.75|-1.49,-4.88,0,-1,-0.16|2,1
+int_home_tw3_15_14|House|House 5, Kelly County|Kelly County|Counties & Wilderness|-2653.180|4393.430|22.200|-1.0751|0.00|0.00|0.00|8|182|255000|vi_home_tw3_15_14|0.00,0.00,15.12,12.03|3.03,-6.02,0,-1,-0.02|3,1
+int_home_tw4_26_13|House|House 5, Capri|Capri|Vice City|-6799.330|28.830|10.500|-1.8762|0.00|0.00|0.00|7|139|290000|vi_home_tw4_26_13|0.00,0.00,19.48,7.14|1.98,-3.57,0,-1,0.00|2,1
+int_home_tw4_27_04|House|House 6, Capri|Capri|Towns|-6587.780|19.840|7.910|-1.8151|0.00|0.00|0.00|5|100|210000|vi_home_tw4_27_04|0.00,0.00,8.52,11.74|-1.63,-5.87,0,-1,0.00|2,1
+int_home_tw4_27_11|House|House 7, Capri|Capri|Towns|-6609.950|99.140|8.800|2.8798|0.00|0.00|0.00|5|93|195000|vi_home_tw4_27_11|0.00,0.00,8.88,10.48|0.93,-5.24,0,-1,0.00|1,1
+int_home_tw4_30|House|House 8, Capri|Capri|Towns|-6744.320|-59.890|9.210|2.8327|0.00|0.00|0.00|6|129|270000|vi_home_tw4_30|0.00,0.00,17.69,9.55|-0.22,-4.77,0,-1,0.00|2,1
+int_home_tw4_30_04_house|House|House 9, Capri|Capri|Towns|-6691.220|-72.040|8.130|1.2933|0.00|0.00|0.00|5|101|210000|vi_home_tw4_30_04_house|0.00,0.00,9.17,11.97|-1.08,-5.99,0,-1,0.00|2,1
+int_home_tw4_30_07|House|House 10, Capri|Capri|Towns|-6666.070|-78.750|7.630|2.8850|0.00|0.00|0.00|7|127|265000|vi_home_tw4_30_07|0.00,0.00,17.68,9.55|-0.18,-4.77,0,-1,0.00|3,1
+int_home_tw4_31_04b|House|House 11, Capri|Capri|Towns|-6560.690|-97.210|6.940|-1.8274|0.00|0.00|0.00|7|128|270000|vi_home_tw4_31_04b|0.00,0.00,17.70,9.53|-0.19,-4.76,0,-1,0.00|3,1
+int_home_tw5_07_house_a|House|House 7, Belville|Belville|Towns|-1428.070|2694.410|10.540|2.5168|0.00|0.00|0.00|5|87|120000|vi_home_tw5_07_house_a|0.00,0.00,7.19,13.00|-0.36,-6.50,0,-1,0.00|1,1
+int_home_tw5_12_a|House|House 8, Belville|Belville|Towns|-1115.690|2652.510|10.320|-2.7960|0.00|0.00|0.00|10|189|265000|vi_home_tw5_12_a|0.00,0.00,20.78,10.10|-1.53,-4.89,0,-1,0.00|2,1
+int_home_tw5_14_lrghouse_02|Mansion|Mansion 1, Belville|Belville|Towns|-1677.960|3421.820|29.290|-3.1364|0.00|0.00|0.00|4|46|145000|vi_home_tw5_14_lrghouse_02|0.00,0.00,7.00,6.57|2.95,-3.29,0,-1,0.00|1,1
+int_home_tw5_14_lrghouse_03|Mansion|Mansion 2, Belville|Belville|Towns|-1647.750|3474.000|30.270|-1.8239|0.00|0.00|0.00|10|249|795000|vi_home_tw5_14_lrghouse_03|0.00,0.00,12.96,9.61|-0.68,-4.80,0,-1,0.00|3,2
+int_home_tw7_08_fishhouse|House|House 3, Watson Bay|Watson Bay|Towns|-5189.120|-3226.410|5.700|-0.9599|0.00|0.00|0.00|4|82|160000|vi_home_tw7_08_fishhouse|0.00,0.00,10.70,7.66|-2.79,-3.83,0,-1,0.00|1,1
+int_home_tw7_09_07|House|House 4, Watson Bay|Watson Bay|Towns|-5105.070|-3096.070|2.860|-2.3667|0.00|0.00|0.00|6|127|250000|vi_home_tw7_09_07|0.00,0.00,16.08,7.90|-7.11,-3.95,0,-1,0.00|2,1
+int_home_tw7_14_03|House|House 5, Watson Bay|Watson Bay|Towns|-4881.060|-3267.990|3.050|-0.6440|0.00|0.00|0.00|5|77|150000|vi_home_tw7_14_03|0.00,0.00,10.23,7.53|2.96,-3.76,0,-1,0.00|2,1
+int_home_tw7_15_shack|Cabin|Cabin 1, Watson Bay|Watson Bay|Towns|-5032.760|-3373.550|2.410|0.6981|0.00|0.00|0.00|4|53|52000|vi_home_tw7_15_shack|0.00,0.00,8.28,7.25|-2.27,-3.63,0,-1,-0.06|1,1
+int_home_tw7_19_01|House|House 6, Watson Bay|Watson Bay|Towns|-4857.980|-3334.650|3.060|-2.0071|0.00|0.00|0.00|6|102|200000|vi_home_tw7_19_01|0.00,0.00,11.25,9.81|-1.48,-4.90,0,-1,0.00|1,1
+int_home_tw7_24_01|House|House 7, Watson Bay|Watson Bay|Towns|-4476.010|-3294.330|2.250|-3.1049|0.00|0.00|0.00|7|144|280000|vi_home_tw7_24_01|0.00,0.00,18.37,7.84|0.67,-3.87,0,-1,0.00|2,1
+int_home_tw7_24_02|House|House 8, Watson Bay|Watson Bay|Towns|-4432.540|-3287.580|6.310|-1.5341|0.00|0.00|0.00|5|85|165000|vi_home_tw7_24_02|0.00,0.00,11.75,7.86|3.74,-3.93,0,-1,-0.02|1,1
+int_home_tw7_26_house_13|House|House 9, Watson Bay|Watson Bay|Towns|-4439.730|-3339.610|5.710|1.5987|0.00|0.00|0.00|9|189|370000|vi_home_tw7_26_house_13|0.00,0.00,12.10,16.70|-5.15,-8.35,0,-1,-0.01|3,1
+int_home_tw7_27_05|House|House 5, Mariana County|Mariana County|Counties & Wilderness|-4954.370|-2915.010|5.160|-2.1677|0.00|0.00|0.00|6|78|110000|vi_home_tw7_27_05|0.00,0.00,10.30,7.57|2.37,-3.74,0,-1,0.00|1,1
+int_home_tw7_27_06|House|House 6, Mariana County|Mariana County|Counties & Wilderness|-4918.430|-2950.120|7.370|-2.2096|0.00|0.00|0.00|7|129|180000|vi_home_tw7_27_06|0.00,0.00,15.52,8.31|-0.28,-4.15,0,-1,0.00|3,1
+int_home_tw7_27_08|House|House 7, Mariana County|Mariana County|Counties & Wilderness|-4849.010|-3064.480|3.910|-2.1677|0.00|0.00|0.00|5|79|110000|vi_home_tw7_27_08|0.00,0.00,10.14,7.79|2.35,-3.90,0,-1,0.00|2,1
+int_home_tw7_27_10|House|House 8, Mariana County|Mariana County|Counties & Wilderness|-4824.290|-3148.680|5.210|2.6075|0.00|0.00|0.00|5|89|125000|vi_home_tw7_27_10|0.00,0.00,11.34,8.75|0.26,-4.37,0,-1,-0.02|2,1
+int_home_tw7_27_11|House|House 9, Mariana County|Mariana County|Counties & Wilderness|-4796.920|-3162.840|6.430|1.0455|0.00|0.00|0.00|10|153|215000|vi_home_tw7_27_11|0.00,0.00,13.57,9.37|-1.62,-4.68,0,-1,0.00|2,2
+int_home_tw7_27_19|House|House 10, Mariana County|Mariana County|Counties & Wilderness|-4840.960|-3122.850|2.100|1.0437|0.00|0.00|0.00|6|132|185000|vi_home_tw7_27_19|0.00,0.00,8.92,14.80|-0.97,-7.40,0,-1,0.00|2,1
+int_home_tw7_27_20|House|House 11, Mariana County|Mariana County|Counties & Wilderness|-4809.040|-3156.100|2.330|2.5970|0.00|0.00|0.00|6|133|185000|vi_home_tw7_27_20|0.00,0.00,8.99,14.80|-0.02,-7.40,0,-1,0.00|2,1
+int_home_tw7_27_21|House|House 12, Mariana County|Mariana County|Counties & Wilderness|-4794.070|-3186.020|2.270|-2.0926|0.00|0.00|0.00|7|133|185000|vi_home_tw7_27_21|0.00,0.00,9.64,14.83|-0.02,-7.41,0,-1,0.00|2,1
+int_home_tw7_27_house_15|House|House 13, Mariana County|Mariana County|Counties & Wilderness|-4972.610|-2951.920|4.250|2.4609|0.00|0.00|0.00|6|89|125000|vi_home_tw7_27_house_15|0.00,0.00,11.33,8.70|0.27,-4.35,0,-1,0.00|2,1
+int_home_tw7_27_house_17|House|House 10, Watson Bay|Watson Bay|Towns|-4736.100|-3189.660|6.270|-0.4206|0.00|0.00|0.00|11|236|465000|vi_home_tw7_27_house_17|0.00,0.00,9.38,13.79|1.90,-6.89,0,-1,-0.01|2,2
+int_orchard_house|House|House 23, Port Gellhorn|Port Gellhorn|Towns|-5867.320|5224.070|68.500|-0.7854|0.00|0.00|0.00|8|210|205000|vi_orchard_house|0.00,0.00,12.37,8.49|0.00,-4.24,0,-1,0.00|0,0
+int_sn17_house|House|House 18, La Perle|La Perle|Vice City|-905.050|1501.820|3.420|-2.3998|0.00|0.00|0.00|4|93|115000|vi_sn17_house|0.00,0.00,10.40,8.95|-2.92,-4.47,0,-1,0.00|0,0

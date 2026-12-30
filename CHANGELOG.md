@@ -2,6 +2,40 @@
 
 Each version's zips are on the [Releases](../../releases) page. Updating keeps your homes, furniture, cars and garages: they live in files the release doesn't have.
 
+## v1.28: from the corner to the top
+
+### New
+
+- **A dealer career** in Underworld, in five steps. You start on a street corner with a few bags, then deliver packages against the clock, put your own people on corners, make big sales at night, and end up with shipments of your own. Each step opens through what you did in the one before, not through money. Customers walk up to you, haggle, change their mind, or turn out to be police.
+- **Dirty money.** What the Underworld pays has to be cleaned first. Businesses you own clean some of it every night; you choose how hard you push them. Money you already had stays clean.
+- **Burglary.** Look for a house, wait until night, force the lock, and take what fits in the bag: the things you see standing there are the loot. Noise wakes people up. Kicking the door in works too, but then everybody heard it. A fence buys the rest.
+- **They hit back.** When one of your hideouts is raided you hear about it in time to go there and fight. An old crew can come to take a place back.
+- **Getting caught costs something.** Bail, the goods on you, and at high Heat a business that stays shut for two days. A lawyer on your side makes it cheaper. No home, car or business is ever taken from you, and it can be switched off.
+- **Voices.** Jason and Lucia talk to each other at home, and Dook picks up when you order goods: all of it recorded lines from the game. They can be turned off in Real Estate > Settings.
+- **Livelier weather.** Storms that build up and pass, showers, fog in the morning, a wet evening. Fewer customers stand in the rain, and lamps flicker in a thunderstorm.
+- **Your own pictures on the wall.** Put photos into the `my-pictures` folder, start the game, and they're in Furniture under Your Pictures: 32 frames and canvases, from small photos to wide ones.
+- **86 horror pieces** in Furniture: graves, coffins, skeletons, cobwebs, things from an asylum, and things from somewhere else.
+- **176 more homes** if you also have [VI Interiors for Windows](https://github.com/CrumbleCode/vi-interiors-win): the houses, trailers and houseboats it opens are for sale in Real Estate, and everything you do at home works in them.
+- **What Now?** in Career: what needs you today, and what you could do next.
+- **Search and favorites** in Furniture and Boutique.
+- **Furnish the garden too.** Rearrange House works on the land around your home: swap the loungers on the terrace, add a grill, take the old mattress away. Buy furniture out there as well. Each home's page shows its land from above, next to the floor plan ([#55](https://github.com/pictoe/vice-living/issues/55)).
+- **Playing on a Server.** One switch turns off everything that could get in the way of other players. Every part also has its own switch, on the phone and in `config.ini`.
+
+### Changed
+
+- **What stands on a thing goes with it.** Move a dresser or put it in storage, and everything on it comes along, the books in a shelf too.
+- **Much more in your language.** Buying, selling, midnight's bills, tenants and most other messages of the mod now come in Portuguese, Spanish, German, French, Turkish, Russian and Arabic. More than 1,500 Chinese texts and 350 in each of the other languages are by [MrHuangJser](https://github.com/MrHuangJser) ([#51](https://github.com/pictoe/vice-living/pull/51)), who also found several texts that never came up translated. Everything new in this version is translated too, by machine: corrections are welcome.
+
+### Fixed
+
+- **A stranger on your pier.** People who keep to a spot on your land, day after day, get up and walk off, and don't come back to it ([#53](https://github.com/pictoe/vice-living/issues/53)).
+- A night in a bed of yours gives you the game's own bonus for being well rested, as its own beds do ([#54](https://github.com/pictoe/vice-living/issues/54)).
+- Moving a console could leave a small thing on it hanging in the air.
+- Messages at the bottom of our apps could be hidden behind a photo.
+- An add-on made for 1.27 was told it needs a newer Vice Living.
+
+Some houses are cheaper than they should be.
+
 ## v1.27.1: controllers, and your things in a new game folder
 
 Fixes only. The next big version is on its way.

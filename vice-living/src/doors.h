@@ -30,5 +30,6 @@ std::vector<PoolVeh> poolFixed();    // the map's own fixed pieces (v1.25)
 std::vector<PoolVeh> poolFixedPart(uint32_t n, uint32_t* next);
 std::vector<PoolVeh> poolPeds();     // everybody, dead ones too
 Entity handleOf(const PoolVeh& o);   // the script handle of an object of that list, for the few things no line meets (none when it's gone or the game is short of handles)
+Entity handleOfPed(const PoolVeh& o);  // the same for somebody of poolPeds() (dealer.cpp)
 std::string handleRoom();
 }  // namespace doors

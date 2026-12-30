@@ -4,6 +4,7 @@
 // They're made while you're still a way off, one at a time, with their back to the wall next to a door of the place, and taken away
 // again when you've gone. Nobody is put anywhere the probes don't find room for them: then the place just has no one outside.
 #include "kerosene.h"
+#include "config.h"
 #include "engine.h"
 #include "parts.h"
 #include "story.h"
@@ -131,7 +132,7 @@ void bring(const staff::Worker w, size_t spot) {
         const uint64_t key = util::modelKey(look.model);
         Ped e{};
         std::string why = "their model didn't load";
-        const bool ok = game::loadModel(key, 6000) && vspawn::ped(key, game::vec(at.x, at.y, at.z + 0.05f), way, &e, &why);
+        const bool ok = game::loadModel(key, 6000) && config::person(key, game::vec(at.x, at.y, at.z + 0.05f), way, &e, &why);
         if (!ok) { util::log("crew: %s isn't there: %s", w.name.c_str(), why.c_str()); return; }
         if (number != g_number) { game::deleteEntity(e); return; }
         engine::entity::keep(H(e));

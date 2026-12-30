@@ -5,6 +5,9 @@
 // with the new pictures' pixels for the part past the file's end. A DLL of its own because it must stay loaded: a reload of
 // ViceLiving.asi (VISE's reload key) must not take away what the game goes on reading from.
 //
+// (v1.28) Your own pictures for the wall (own.inc): some of the game's paintings show the pictures in ViceLiving\my-pictures\ instead of
+// theirs: their line in the list of the props' file points at your picture's pixels.
+//
 // How that's done, the file's layout and the pixels' order come from VISE's vise-textures plugin and stream-texture tool
 // (MIT, Copyright (c) 2026 letilav0) and, for the order, Mesa's addrlib (MIT): see THIRD-PARTY-NOTICES.txt. That plugin
 // takes .dgtex files and needs the game beside the mod loader; this one takes PNG files, wherever the game is.
@@ -34,7 +37,9 @@ constexpr uint64_t kFactoryImport = 0x6793FB8;                    // where the g
 constexpr GUID kFactoryIid = {0x62959D11, 0xD45F, 0x4884, {0xA0, 0xA3, 0xF7, 0x86, 0x2E, 0xA2, 0x43, 0xAE}};
 constexpr int kOpenFile = 4, kCreateQueue = 10, kEnqueue = 3;
 constexpr uint64_t kZlib = 1, kFromMemory = 1ull << 22;
-constexpr wchar_t kPool[] = L"\\data\\ttdb\\peds\\decorations_3_3.ttpf";
+constexpr int kPools = 5;  // the clothes' prints; the props' textures, shared out by the last two bits of their keys
+constexpr const wchar_t* kPool[kPools] = {L"\\data\\ttdb\\peds\\decorations_3_3.ttpf", L"\\data\\ttdb\\props\\ttdb_props_0_3.ttpf", L"\\data\\ttdb\\props\\ttdb_props_1_3.ttpf",
+                                          L"\\data\\ttdb\\props\\ttdb_props_2_3.ttpf", L"\\data\\ttdb\\props\\ttdb_props_3_3.ttpf"};
 constexpr uint32_t kSide = 1024, kLevels = 9, kBytes = 1441792;  // one picture: 1024 x 1024 with 9 sizes, in 64 KB tiles
 constexpr uint32_t kPieces[] = {65536, 65536, 262144, 1048576};
 
@@ -192,9 +197,10 @@ std::vector<uint8_t> encode(Pixels a, vlpic::Kind kind) {
 }
 
 // ---- what the packs ask for ----
-struct Picture { Ref r; std::wstring path; std::vector<uint8_t> data; };
+struct Picture { Ref r; std::wstring path; std::vector<uint8_t> data; int pool = 0, frame = -1; };  // pool 0: joins the list; else it takes the place of the one with its key
 std::vector<Picture> g_pictures;
 std::atomic<bool> g_made{false};
+std::atomic<bool> g_wanted[kPools];  // has pictures of ours for it
 HANDLE g_madeEvent = nullptr;
 std::wstring wide(const std::string& s) {
     std::wstring w(size_t(MultiByteToWideChar(CP_UTF8, 0, s.data(), int(s.size()), nullptr, 0)), 0);
@@ -270,6 +276,7 @@ void readAddons(const std::wstring& data) {
         FindClose(h);
     }
 }
+#include "own.inc"
 void makePictures() {
     const ULONGLONG t = GetTickCount64();
     std::atomic<size_t> next{0};
@@ -280,8 +287,8 @@ void makePictures() {
             const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
             for (size_t k; (k = next++) < g_pictures.size();) {
                 Pixels p;
-                if (loadPng(g_pictures[k].path, &p)) g_pictures[k].data = encode(std::move(p), g_pictures[k].r.kind);
-                else log("%s couldn't be read as a PNG picture", g_pictures[k].r.file.c_str());
+                if (g_pictures[k].frame >= 0 ? loadOwn(g_pictures[k].path, g_frames[size_t(g_pictures[k].frame)], &p) : loadPng(g_pictures[k].path, &p)) g_pictures[k].data = encode(std::move(p), g_pictures[k].r.kind);
+                else log("%s couldn't be read as a picture", g_pictures[k].r.file.c_str());
             }
             if (com) CoUninitialize();
         });
@@ -307,14 +314,14 @@ struct Plan {
     std::atomic<ULONGLONG> served{0};
     std::atomic<int> reads{0};
 };
-std::atomic<Plan*> g_plan{nullptr};  // never freed: the game reads from it
+std::atomic<Plan*> g_plans[kPools];  // never freed: the game reads from them
 uint64_t word(uint64_t fileAt, uint64_t at) { return fileAt / 256 | (at / 4096) << 30; }
 bool readAt(std::ifstream& in, uint64_t at, void* to, size_t n) {
     in.seekg(std::streamoff(at));
     in.read(static_cast<char*>(to), std::streamsize(n));
     return in && size_t(in.gcount()) == n;
 }
-const char* planFile(const std::wstring& path, Plan* p) {
+const char* planFile(const std::wstring& path, Plan* p, int pool) {
     p->path = path;
     std::ifstream in(path.c_str(), std::ios::binary);
     if (!in) return "couldn't be opened";
@@ -342,14 +349,19 @@ const char* planFile(const std::wstring& path, Plan* p) {
     auto inFile = [&](uint64_t v) { return p->fileSize + (v - p->size); };
     uint32_t& added = p->added;
     for (const Picture& pic : g_pictures) {
-        if (pic.r.key <= p->keys.back()) continue;
+        if (pic.pool != pool) continue;
+        size_t place = p->keys.size();
+        if (pool) {
+            place = size_t(std::lower_bound(p->keys.begin(), p->keys.end(), pic.r.key) - p->keys.begin());
+            if (place == p->keys.size() || p->keys[place] != pic.r.key) { log("%s: the game hasn't its poster", pic.r.file.c_str()); continue; }
+        } else if (pic.r.key <= p->keys.back()) continue;
         const uint64_t up = (at + 65535) / 65536 * 65536;
         if (up != at) p->now.push_back(word(inFile(at), at)), at = up;  // the gap before a tile's start
         const uint32_t a = 0x60FFC3FF, b = pic.r.kind == vlpic::Relief ? 0x0020029B : pic.r.kind == vlpic::ArtLinear ? 0x00200313 : 0x0020031B, c = uint32_t(at / 4096), d = 0;  // 1024 x 1024, 9 sizes, BC5 / BC7 / BC7 sRGB
         uint8_t rec[16];
         memcpy(rec, &a, 4), memcpy(rec + 4, &b, 4), memcpy(rec + 8, &c, 4), memcpy(rec + 12, &d, 4);
-        p->records.insert(p->records.end(), rec, rec + 16);
-        p->keys.push_back(pic.r.key);
+        if (pool) memcpy(&p->records[place * 16], rec, 16);
+        else p->records.insert(p->records.end(), rec, rec + 16), p->keys.push_back(pic.r.key);
         p->data.resize(size_t(at - p->size));
         p->data.insert(p->data.end(), pic.data.begin(), pic.data.end());
         for (uint32_t s : kPieces) p->now.push_back(word(inFile(at), at)), at += s;
@@ -359,7 +371,7 @@ const char* planFile(const std::wstring& path, Plan* p) {
     if (at / 4096 > 0x1FFFFF || inFile(at) / 256 > 0x3FFFFFF) return "has no room for them";
     p->newSize = at;
     p->now.push_back(word(inFile(at), at) | (end & ~((1ull << 52) - 1)) | (end & (15ull << 26)));
-    n += added, bytes += 256 * added;
+    if (!pool) n += added, bytes += 256 * added;
     memcpy(p->head + 8, &n, 4), memcpy(p->head + 12, &bytes, 4);
     return nullptr;
 }
@@ -429,16 +441,16 @@ void swapTable(Plan& p) {
     log("the game's table of the file %s (%llu ms)", p.swapped ? "is the longer one now" : "wasn't found yet", GetTickCount64() - t);
 }
 // Where the file really is: the runner gives the game names of its own, so the open files of this process are asked (the one just opened is among them).
-std::wstring realPath(const wchar_t* given) {
+std::wstring realPath(const wchar_t* given, const wchar_t* tail) {
     if (std::ifstream(given, std::ios::binary)) return given;
     std::wstring found;
     wchar_t s[1024];
-    const size_t k = wcslen(kPool);
+    const size_t k = wcslen(tail);
     for (uint64_t h = 4; h < 0x40000; h += 4) {
         const HANDLE f = reinterpret_cast<HANDLE>(h);
         if (GetFileType(f) != FILE_TYPE_DISK) continue;
         const DWORD n = GetFinalPathNameByHandleW(f, s, 1024, FILE_NAME_NORMALIZED);
-        if (n > k && n < 1024 && !_wcsicmp(s + n - k, kPool) && !wcsstr(s, L"\\pack\\")) found = s;
+        if (n > k && n < 1024 && !_wcsicmp(s + n - k, tail) && !wcsstr(s, L"\\pack\\")) found = s;
     }
     return found;
 }
@@ -446,20 +458,24 @@ HRESULT openFile(void* self, const wchar_t* path, const GUID* iid, void** out) {
     const HRESULT r = g_open.load()(self, path, iid, out);
     static thread_local wchar_t s[1024];
     if (FAILED(r) || !out || !pathIn(s, 1024, path)) return r;
-    const size_t n = wcslen(s), k = wcslen(kPool);
+    const size_t n = wcslen(s);
     for (size_t i = 0; i < n; ++i) if (s[i] == L'/') s[i] = L'\\';
-    if (n <= k || _wcsicmp(s + n - k, kPool) || wcsstr(s, L"\\pack\\")) return r;
+    if (wcsstr(s, L"\\pack\\")) return r;
+    int pool = -1;
+    for (int i = 0; i < kPools; ++i) if (const size_t k = wcslen(kPool[i]); n > k && !_wcsicmp(s + n - k, kPool[i])) pool = i;
+    if (pool < 0 || !g_wanted[pool]) return r;
     WaitForSingleObject(g_madeEvent, 15000);
     if (!g_made) { log("the pictures weren't ready in time"); return r; }
-    Plan* p = g_plan;
+    Plan* p = g_plans[pool];
     if (p && p->swapped) { p->file = *out; return r; }  // opened once more: the same longer file
     p = new Plan;
-    const std::wstring real = realPath(s);
+    const std::wstring real = realPath(s, kPool[pool]);
     if (real.empty()) { log("the game's file (%s) wasn't found: no pictures this time", utf8(s).c_str()); return r; }
-    if (const char* why = planFile(real, p)) { log("the game's file %s: no pictures this time", why); return r; }
+    if (const char* why = planFile(real, p, pool)) { log("the game's file %s: no pictures this time (%s)", why, utf8(kPool[pool]).c_str()); return r; }
     p->file = *out;
-    g_plan = p;
-    log("the game opened its file: %zu pictures join %zu", size_t(p->added), p->keys.size() - p->added);
+    g_plans[pool] = p;
+    if (pool) log("the game opened %s: %zu of your own pictures are in", utf8(kPool[pool]).c_str(), size_t(p->added));
+    else log("the game opened its file: %zu pictures join %zu", size_t(p->added), p->keys.size() - p->added);
     return r;
 }
 void serve(void* q, const Request& r, const void* from, uint32_t n) {
@@ -469,9 +485,13 @@ void serve(void* q, const Request& r, const void* from, uint32_t n) {
     g_enqueue.load()(q, &m);
 }
 void enqueue(void* q, const Request* rq) {
-    Plan* p = g_plan;
+    Plan* p = nullptr;
     Request r;
-    if (!p || !copyIn(&r, rq, sizeof r) || r.from != p->file.load() || (r.options & kFromMemory)) return g_enqueue.load()(q, rq);
+    bool any = false;
+    for (const auto& x : g_plans) any = any || x.load();
+    if (!any || !copyIn(&r, rq, sizeof r) || (r.options & kFromMemory)) return g_enqueue.load()(q, rq);
+    for (const auto& x : g_plans) if (Plan* y = x; y && y->file.load() == r.from) p = y;
+    if (!p) return g_enqueue.load()(q, rq);
     const uint64_t recs = p->index + 16, n = p->keys.size();
     if (r.offset == p->index && r.toSize == 16) {  // about to read the list: the longer table goes in first
         if (!p->swapped) { std::lock_guard<std::mutex> l(g_swapLock); if (!p->swapped) swapTable(*p); }
@@ -536,8 +556,10 @@ std::wstring g_dir;
 DWORD WINAPI work(void*) {
     const ULONGLONG t = GetTickCount64();
     readPacks(g_dir);
-    readAddons(g_dir.substr(0, g_dir.rfind(L'\\', g_dir.size() - 2) + 1));
-    if (g_pictures.empty()) { log("no pictures in the clothes packs"); return 0; }
+    const std::wstring data = g_dir.substr(0, g_dir.rfind(L'\\', g_dir.size() - 2) + 1);
+    readAddons(data), readOwn(data);
+    for (const Picture& p : g_pictures) g_wanted[p.pool] = true;
+    if (g_pictures.empty()) { log("no pictures in the clothes packs or in my-pictures"); return 0; }
     std::thread make(makePictures);
     const char* why = "";
     // Each look goes through all of the program's memory: often at first, then less and less, and not for ever (on Larp More Better 0.9 it
@@ -546,14 +568,18 @@ DWORD WINAPI work(void*) {
     if (why) log("%s: no pictures this time", why);
     else log("watching for the game's file, %llu ms after the start", GetTickCount64() - t);
     make.join();
-    for (int tries = 0; !why && tries < 30;) {  // the list went out before the game's table was found: look again
+    for (int tries = 0; !why && tries < 40;) {  // the list went out before the game's table was found: look again
         Sleep(250);
-        Plan* p = g_plan;
-        if (p && !p->swapped && p->served && GetTickCount64() - p->served >= 1000) {
+        bool open = false;
+        for (int i = 0; i < kPools; ++i) {
+            Plan* p = g_plans[i];
+            open = open || (g_wanted[i] && !(p && p->swapped));
+            if (!p || p->swapped || !p->served || GetTickCount64() - p->served < 1000) continue;
             ++tries;
             { std::lock_guard<std::mutex> l(g_swapLock); if (!p->swapped) swapTable(*p); }
             Sleep(2000);
-        } else if (p && p->swapped) break;
+        }
+        if (!open) break;
     }
     return 0;
 }
@@ -574,7 +600,13 @@ extern "C" __declspec(dllexport) int vlPicturesLog(char* out, int room) {  // on
     return 1;
 }
 extern "C" __declspec(dllexport) int vlPicturesHave(uint64_t key) {  // 1 the game has this picture, 0 it hasn't (yet)
-    const Plan* p = g_plan;
+    const Plan* p = g_plans[0];
     return p && p->swapped && std::binary_search(p->keys.begin(), p->keys.end(), key);
+}
+extern "C" __declspec(dllexport) int vlPicturesOwn(const char* model) {  // a frame: 2 your picture is in the game, 1 it's ready but the game hasn't taken it, 0 none
+    for (size_t i = 0; g_made && i < g_frames.size(); ++i)
+        if (g_frames[i].model == model)
+            for (const Picture& p : g_pictures) if (p.frame == int(i)) { const Plan* pl = g_plans[p.pool]; return pl && pl->swapped ? 2 : 1; }
+    return 0;
 }
 BOOL APIENTRY DllMain(HMODULE, DWORD, LPVOID) { return TRUE; }

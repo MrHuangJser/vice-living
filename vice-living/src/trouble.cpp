@@ -9,6 +9,7 @@
 // of his: send them away and that place gets cheaper (career.cpp). And a shop owner comes out when you offer protection, or when you
 // come for the money (crime.cpp). Those never come to you: they're there when you turn up, and gone when you walk away.
 #include "kerosene.h"
+#include "config.h"
 #include "engine.h"
 #include "parts.h"
 #include "story.h"
@@ -152,7 +153,7 @@ void bringThem() {
             Ped e{};
             std::string why = "their model didn't load";
             const float x = f.x + (n == 1 ? 0.f : k == 2 ? 0.f : k ? 0.9f : -0.9f), y = f.y + (k == 2 ? 1.1f : 0.f), way = k == 2 ? 3.1416f : k ? 1.5708f : -1.5708f;  // face to face
-            if (!game::loadModel(key, 6000) || !vspawn::ped(key, game::vec(x, y, f.z + 0.05f), way, &e, &why)) { util::log("trouble: one didn't come: %s", why.c_str()); continue; }
+            if (!game::loadModel(key, 6000) || !config::person(key, game::vec(x, y, f.z + 0.05f), way, &e, &why)) { util::log("trouble: one didn't come: %s", why.c_str()); continue; }
             if (visit != g_visit) { game::deleteEntity(e); return; }
             engine::entity::keep(H(e)), engine::ped::ignoreEvents(H(e));
             ENTITY::SET_ENTITY_VISIBLE(e, TRUE);  // the game makes them hidden

@@ -315,7 +315,7 @@ fn language(phone: &Path) -> HashMap<String, String> {
 }
 
 fn western(c: char) -> bool {
-    (c as u32) < 0x100 || "\u{152}\u{153}\u{2019}\u{2013}\u{2026}".contains(c)
+    (c as u32) < 0x180 || "\u{152}\u{153}\u{2019}\u{2013}\u{2026}".contains(c)
 }
 
 fn safe_file(name: &str) -> bool {

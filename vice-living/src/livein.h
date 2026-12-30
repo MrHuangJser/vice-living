@@ -20,6 +20,9 @@ void use(bool hold);
 bool sitsAt(Vector3* at);            // they're on a seat right now, here
 bool liesAt(Vector3* at);            // they're in bed right now, here (v1.23)
 void comeAlong();                    // you're going through a door that's far from its rooms (the motorhome's): with you, they do too (v1.23)
+Ped person();                        // the one who lives with you, while they're in the world (v1.28)
+bool awake();
+bool follows();
 bool company();                      // here and awake, and they'd come and sit with you (v1.23)
 std::string lab(const std::string& sub, const std::string& arg);
 }  // namespace livein

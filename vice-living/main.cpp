@@ -17,6 +17,8 @@
 #include "src/story.h"
 #include "src/worlds.h"
 #include "src/prompts.h"
+#include "src/vihomes.h"
+#include "src/voices.h"
 
 #include <psapi.h>  // K32EnumProcessModules
 
@@ -32,6 +34,11 @@ namespace crew { void tick(double now); std::string lab(const std::string& sub, 
 namespace party { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // party.cpp: house parties
 namespace economy { std::string lab(const std::string& sub, const std::string& arg); }  // economy.cpp: prices, loans, the books
 namespace career { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // career.cpp: from $500 to the city
+namespace dealer { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // dealer.cpp: the dealer career and dirty money
+namespace burglary { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // burglary.cpp: other people's houses at night
+namespace skies { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // skies.cpp: livelier weather (v1.28)
+namespace haunt { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // haunt.cpp: the house nobody stays in (v1.28)
+namespace config { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // config.cpp: config.ini
 namespace crime { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // crime.cpp: the Underworld app
 namespace notes { void begin(); void tick(double now); }  // notes.cpp: the mod's messages in the corner
 namespace welcome { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // welcome.cpp: the first words
@@ -67,7 +74,7 @@ void commands() {
         const std::string r = at(0) == "phone" ? phone::lab(at(1), rest) : at(0) == "homes" ? homes::lab(at(1), rest)
                             : at(0) == "garage" ? garage::lab(at(1), rest) : at(0) == "biz" ? biz::lab(at(1), rest)
                             : at(0) == "fit" ? fitting::lab(at(1), rest) : at(0) == "crew" ? crew::lab(at(1), rest) : at(0) == "trouble" ? trouble::lab(at(1), rest) : at(0) == "tenants" ? tenants::lab(at(1) + (rest.empty() ? "" : " " + rest)) : at(0) == "next" ? neighbours::lab(at(1), rest) : at(0) == "skills" ? skills::lab(at(1), rest) : at(0) == "look" ? getlook::lab(at(1), rest) : at(0) == "live" ? livein::lab(at(1), rest) : at(0) == "part" ? parts::lab(at(1), rest) : at(0) == "face" ? face::lab(at(1), rest) : at(0) == "eco" ? economy::lab(at(1), rest) : at(0) == "story" ? story::lab(at(1), rest) : at(0) == "needs" ? needs::lab(at(1), rest) : at(0) == "party" ? party::lab(at(1), rest) : at(0) == "own" ? own::lab(at(1), rest) : at(0) == "clothes" ? clothes::lab(at(1), rest) : at(0) == "bank" ? bank::lab(at(1), rest) : at(0) == "garages" ? garages::lab(at(1), rest) : at(0) == "pets" ? pets::lab(at(1), rest) : at(0) == "shop" ? modshop::lab(at(1), rest) : at(0) == "doors" ? doors::lab(at(1), rest)
-                            : at(0) == "lang" ? lang::lab(at(1), rest) : at(0) == "pad" ? padkeys::lab(at(1), rest) : at(0) == "worlds" ? worlds::lab(at(1), rest) : at(0) == "prompts" ? prompts::lab(at(1)) : at(0) == "welcome" ? welcome::lab(at(1), rest) : at(0) == "career" ? career::lab(at(1), rest) : at(0) == "crime" ? crime::lab(at(1), rest) : at(0) == "addons" ? addon::command(at(1) + (rest.empty() ? "" : " " + rest)) : "unknown command";
+                            : at(0) == "lang" ? lang::lab(at(1), rest) : at(0) == "vi" ? vihomes::lab(at(1), rest) : at(0) == "burg" ? burglary::lab(at(1), rest) : at(0) == "haunt" ? haunt::lab(at(1), rest) : at(0) == "pad" ? padkeys::lab(at(1), rest) : at(0) == "sky" ? skies::lab(at(1), rest) : at(0) == "voice" ? voices::lab(at(1), rest) : at(0) == "worlds" ? worlds::lab(at(1), rest) : at(0) == "prompts" ? prompts::lab(at(1)) : at(0) == "welcome" ? welcome::lab(at(1), rest) : at(0) == "career" ? career::lab(at(1), rest) : at(0) == "crime" ? crime::lab(at(1), rest) : at(0) == "deal" ? dealer::lab(at(1), rest) : at(0) == "config" ? config::lab(at(1), rest) : at(0) == "addons" ? addon::command(at(1) + (rest.empty() ? "" : " " + rest)) : "unknown command";
         util::log("command %s: %s", line.c_str(), r.c_str());
     }
 }
@@ -155,10 +162,14 @@ void mainScript() {
         parts::run("trouble at your place", trouble::tick, now);
         parts::run("neighbours", neighbours::tick, now);
         parts::run("partner at home", livein::tick, now);
+        parts::run("voices", voices::tick, now);
         parts::run("phone apps", phone::tick, now);
         parts::run("pets", pets::tick, now);
         parts::run("career", career::tick, now);
+        parts::run("config", config::tick, now);
         parts::run("underworld", crime::tick, now);
+        parts::run("dealer", dealer::tick, now), parts::run("burglary", burglary::tick, now);
+        parts::run("skies", skies::tick, now), parts::run("haunt", haunt::tick, now);
         parts::run("first words", welcome::tick, now);
         parts::run("messages", notes::tick, now);
         if (now >= nextCmd) nextCmd = now + 0.25, parts::run("commands", [](double) { commands(); }, now);
@@ -186,6 +197,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
         scriptRegister(module, jobs::workerMain);
         keyboardHandlerRegister(onKeyEvent);
     } else if (reason == DLL_PROCESS_DETACH) {
+        parts::gone();
         if (g_spare) { scriptUnregister(module); return TRUE; }
         pads::shutdown();
         keyboardHandlerUnregister(onKeyEvent);

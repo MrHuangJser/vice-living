@@ -5,6 +5,7 @@
 //
 // The game keeps the lead you aren't playing out of the world in free roam (homes.cpp, partnerPed), so this is a person of our
 // own with that lead's body, wearing what the game says they wear. They're only ever here while the game's own partner isn't.
+#include "config.h"
 #include "worlds.h"
 #include "career.h"
 #include "kerosene.h"
@@ -14,6 +15,7 @@
 #include "built.h"
 #include "livein.h"
 #include "story.h"
+#include "voices.h"
 
 #include <algorithm>
 #include <cmath>
@@ -201,7 +203,7 @@ void make(double now, bool walkIn) {
         const Vector3 from = walkIn ? door : to.stand;
         Ped e{};
         std::string why;
-        if (!vspawn::ped(who == 'M' ? kJasonModel : kLuciaModel, game::vec(from.x, from.y, from.z + 0.05f), to.heading, &e, &why)) {
+        if (!config::person(who == 'M' ? kJasonModel : kLuciaModel, game::vec(from.x, from.y, from.z + 0.05f), to.heading, &e, &why)) {
             g_retry = util::now() + 30;
             return util::log("livein: %s couldn't be made: %s", name().c_str(), why.c_str());
         }
@@ -351,7 +353,7 @@ void tend(double now) {
             return step(Settling, now);
         }
         if (g.with) {  // with you: until you get up, whatever the hour
-            if (now - g_together > 240) g_together = now, needs::fun(20);
+            if (now - g_together > 240) g_together = now, needs::fun(20), voices::about(voices::When::Sofa, person());
             if (now < g.until) return;
             ++g.doing;
             TASK::CLEAR_PED_TASKS(g.e, TRUE, FALSE);
@@ -482,6 +484,7 @@ bool hug() {
         on(0.4);
         const bool mineOn = both() && clips::playing(me, how.dict.c_str(), mine), theirsOn = both() && clips::playing(e, how.dict.c_str(), theirs);
         const double t1 = util::now();
+        if (mineOn && theirsOn) voices::about(voices::When::Hug, person());  // (v1.28)
         if (mineOn) on(how.s * (1 - how.from) - 0.4);
         util::log("livein: a hug: you %s, they %s, %.1f s", mineOn ? "on" : "NOT on", theirsOn ? "on" : "NOT on", util::now() - t1 + 0.4);
         if (game::exists(me)) clips::stop(me, how.dict.c_str(), mine, 0.4f);
@@ -521,6 +524,9 @@ void comeAlong() {
         g_along = 0;
     });
 }
+Ped person() { Ped p; if (game::exists(g_p.e)) p.a = g_p.e.a, p.b = g_p.e.b; return p; }
+bool awake() { return game::exists(g_p.e) && g_p.plan != Plan::Sleep && g_p.step != Leaving; }
+bool follows() { return game::exists(g_p.e) && g_p.step == Following; }
 bool company() {
     return sitsWithYou() && game::exists(g_p.e) && g_p.plan != Plan::Sleep && (g_p.step == Busy || g_p.step == Going || g_p.step == Settling || g_p.step == Starting || g_p.step == Checking) &&
            homes::homeHereId() == g_here && flat(game::coords(g_p.e), game::coords(game::me())) < 14.f;
@@ -548,6 +554,7 @@ void use(bool hold) {
     if (g_p.step == Following) return;
     if (g_p.plan == Plan::Sleep && g_p.spot.kind == Kind::Bed) {  // up they get, for an hour of the game's
         g_ini.set("meet", std::to_string(minutes() + 60)), save();
+        if (voices::about(voices::When::Woken, person())) return;
         return util::notify("%s: \"Mmh... I'm up, I'm up.\"", name().c_str());
     }
     static const char* const kAwake[] = {"Good to have you home.", "I was just thinking about you.", "You look like you could use a break.", "We should throw a party in here sometime.", "This place is starting to feel like ours."};
@@ -557,7 +564,7 @@ void use(bool hold) {
         g_p.asked = now + 5, g_p.step = Busy;
     }
     TASK::TASK_TURN_PED_TO_FACE_ENTITY(me, g_p.e, 1200, 0.f, 0.f, 0.f);
-    util::notify("%s: \"%s\"", name().c_str(), kAwake[size_t(g_line++) % std::size(kAwake)]);
+    if (!voices::about(voices::When::Ask, person())) util::notify("%s: \"%s\"", name().c_str(), kAwake[size_t(g_line++) % std::size(kAwake)]);  // (v1.28) out loud, else in words
     if (now - g_together > 240) g_together = now, needs::fun(20);
 }
 void tick(double now) {

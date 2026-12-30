@@ -4,6 +4,7 @@
 //
 // Only by day, in a home of yours with a front door the mod knows, never on missions, with the police after you or during a party.
 // neighbours=0 in homes.ini turns it off. What they think of you is kept in neighbours.ini.
+#include "config.h"
 #include "worlds.h"
 #include "kerosene.h"
 #include "engine.h"
@@ -102,7 +103,7 @@ void come(const std::string& id, Why why) {
         const uint64_t key = util::modelKey(f.look);
         Ped e{};
         std::string what = "their model didn't load";
-        if (!game::loadModel(key, 6000) || !vspawn::ped(key, step, hd, &e, &what)) return no(what.c_str());
+        if (!game::loadModel(key, 6000) || !config::person(key, step, hd, &e, &what)) return no(what.c_str());
         engine::entity::keep(H(e)), engine::ped::ignoreEvents(H(e));
         ENTITY::SET_ENTITY_VISIBLE(e, TRUE);  // the game makes them hidden
         parts::made(e.a, e.b, key);

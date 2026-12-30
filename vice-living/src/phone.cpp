@@ -42,6 +42,10 @@ int count(); bool itemAt(int i, uint32_t* id, char* who, std::string* cat, bool*
     bool outfitAt(int i, std::string* key, char* who, std::vector<uint32_t>* ids, bool* dress); }
 namespace economy { int64_t savings(); std::string phoneJson(); std::string phoneAct(const std::string& act, const std::string& id); }  // economy.cpp
 namespace career { std::string phoneJson(); std::string phoneAct(const std::string& act, const std::string& id); }  // career.cpp (v1.24)
+namespace dealer { std::string phoneJson(); std::string phoneAct(const std::string& act, const std::string& id); }  // dealer.cpp (v1.28)
+namespace skies { std::string json(); }  // skies.cpp (v1.28)
+namespace burglary { std::string phoneJson(); std::string phoneAct(const std::string& act, const std::string& id); }  // burglary.cpp (v1.28)
+namespace config { std::string json(); std::string act(const std::string& id); }  // config.cpp (v1.28)
 namespace crime { std::string phoneJson(); std::string phoneAct(const std::string& act, const std::string& id); }  // crime.cpp (v1.24)
 namespace pets { std::string phoneJson(); std::string phoneAct(const std::string& act, const std::string& id);  // pets.cpp
 int kindCount(); bool kindAt(int i, std::string* model, uint64_t* key, std::string* cat); int coatsOf(int i); bool coatOn(const Ped& e, int coat); }
@@ -49,7 +53,7 @@ namespace garages { std::string phoneJson(); std::string phoneAct(const std::str
 int count(); std::string idOf(int i); Vector3 nearOf(int i, int k); bool photoView(int i, bool find, Vector3* stand, Vector3* cam, Vector3* look); }
 
 namespace needs { std::string phoneJson(); }
-namespace homes { void dropRearrangeWait(); bool fixersOn(); bool worldSeatsOn(); bool visitsOn(); }
+namespace homes { bool aboveView(int i, Vector3* stand, Vector3* cam, Vector3* look); void dropRearrangeWait(); bool fixersOn(); bool worldSeatsOn(); bool visitsOn(); bool voicesOn(); }
 namespace fitting { void drop(); }
 namespace biz { int64_t held(); }  // businesses.cpp: your savings
 namespace bank { int64_t balance(); }  // bank.cpp: Leonida Account's balance, -1 without it
@@ -1140,16 +1144,53 @@ void shootHomes(int most) {
         ++made;
         now(key);
         camOff();
-        if (!landAt(stand, teleport::Mode::Ground)) { fail(key, "couldn't land there"); continue; }
+        if (!landAt(stand, id.rfind("int_", 0) == 0 ? teleport::Mode::Exact : teleport::Mode::Ground)) { fail(key, "couldn't land there"); continue; }  // (VI Interiors' homes: a highway runs over one)
         wait(2.5);
         stand = game::coords(game::me());
         homes::photoView(i, &stand, &cam, &look);  // the roof is found once it's streamed in
         // studio.ini homes_view=drone: from up and out like a business from above; else from the front (photoView).
         if (g_ini.get("homes_view", "front") == "drone") bizView(game::vec(look.x, look.y, stand.z), stand, &cam, &look, true);
         camAt(cam, look, 55.f);
-        wait(2.0);
+        wait(1.4);
+        // You go up out of the way: the game marks the doors and seats near you, and the marks were in the picture
+        ENTITY::FREEZE_ENTITY_POSITION(game::me(), TRUE);
+        ENTITY::SET_ENTITY_COORDS_NO_OFFSET(game::me(), game::vec(stand.x, stand.y, stand.z + 45.f), FALSE, FALSE, FALSE, -1.0f);
+        wait(0.9);
         std::string why;
         if (grab(file(path), &why)) ++g_done; else fail(key, why);
+        ENTITY::FREEZE_ENTITY_POSITION(game::me(), FALSE);
+        DeleteFileW(file("phone\\studio-now.txt").c_str());
+    }
+    end();
+}
+
+// (v1.28) Their land from straight above: phone\homes\ID-above.jpg. You're up beside the camera, out of sight till the picture is taken.
+void shootAbove(int most) {
+    const int n = homes::count();
+    begin("homes from above", n);
+    int made = 0;
+    for (int i = 0; i < n; ++i) {
+        if (stopNow() || (most > 0 && made >= most)) break;
+        --g_left;
+        const std::string id = homes::idOf(i), path = "phone\\homes\\" + id + "-above.jpg", key = "above." + id;
+        Vector3 stand, cam, look;
+        if (!homes::aboveView(i, &stand, &cam, &look)) continue;
+        if (util::fileExists(file(path))) { ++g_had; continue; }
+        if (failedBefore(key)) continue;
+        ++made;
+        now(key);
+        camOff();
+        if (!landAt(stand, id.rfind("int_", 0) == 0 ? teleport::Mode::Exact : teleport::Mode::Ground)) { fail(key, "couldn't land there"); continue; }
+        wait(1.5);
+        ENTITY::SET_ENTITY_VISIBLE(game::me(), FALSE);
+        ENTITY::FREEZE_ENTITY_POSITION(game::me(), TRUE);
+        ENTITY::SET_ENTITY_COORDS_NO_OFFSET(game::me(), game::vec(stand.x, stand.y, stand.z + 30.f), FALSE, FALSE, FALSE, -1.0f);
+        camAt(cam, look, 40.f);
+        wait(2.6);
+        std::string why;
+        if (grab(file(path), &why)) ++g_done; else fail(key, why);
+        ENTITY::SET_ENTITY_VISIBLE(game::me(), TRUE);
+        ENTITY::FREEZE_ENTITY_POSITION(game::me(), FALSE);
         DeleteFileW(file("phone\\studio-now.txt").c_str());
     }
     end();
@@ -1305,9 +1346,9 @@ long long g_lastSeq = 0;
 void writeCatalog() {
     int64_t b[4] = {};
     const bool money = wallet::balances(b) == wallet::Result::Ok;
-    const std::string s = "{" + homes::phoneJson() + "," + garage::phoneJson() + "," + biz::phoneJson() + "," + clothes::phoneJson() + "," + getlook::json() + "," + garages::phoneJson() + "," + career::phoneJson() + "," + crime::phoneJson() + "," + addon::phoneJson() + "," + pets::phoneJson() + "," + economy::phoneJson() + "," + needs::phoneJson() +
+    const std::string s = "{" + homes::phoneJson() + "," + garage::phoneJson() + "," + biz::phoneJson() + "," + clothes::phoneJson() + "," + getlook::json() + "," + garages::phoneJson() + "," + career::phoneJson() + "," + crime::phoneJson() + "," + dealer::phoneJson() + "," + burglary::phoneJson() + ",\"sky\":" + skies::json() + ",\"config\":" + config::json() + "," + addon::phoneJson() + "," + pets::phoneJson() + "," + economy::phoneJson() + "," + needs::phoneJson() +
                           ",\"lang\":" + js(lang::code()) + ",\"langRow\":" + js(lang::row()) + lang::json() + ",\"world\":" + worlds::json() + (homes::mine() + biz::mine() + garage::mine() ? "" : backup::json()) + ",\"prompts\":" + prompts::json() +
-                          util::fmt(",\"knocks\":%s,\"fixers\":%s,\"seats\":%s,\"savings\":%lld,\"waits\":%lld,\"cash\":%lld,\"bank\":%lld,\"leonida\":%lld}", homes::visitsOn() ? "true" : "false", homes::fixersOn() ? "true" : "false", homes::worldSeatsOn() ? "true" : "false", (long long)economy::savings(), (long long)(biz::held() - economy::savings()), money ? (long long)b[0] : -1LL, money ? (long long)b[1] : -1LL,
+                          util::fmt(",\"voices\":%s", homes::voicesOn() ? "true" : "false") + util::fmt(",\"knocks\":%s,\"fixers\":%s,\"seats\":%s,\"savings\":%lld,\"waits\":%lld,\"cash\":%lld,\"bank\":%lld,\"leonida\":%lld}", homes::visitsOn() ? "true" : "false", homes::fixersOn() ? "true" : "false", homes::worldSeatsOn() ? "true" : "false", (long long)economy::savings(), (long long)(biz::held() - economy::savings()), money ? (long long)b[0] : -1LL, money ? (long long)b[1] : -1LL,
                                     (long long)bank::balance());  // Leonida Account's balance, -1 without it (bank.cpp)
     static bool s_shopFile = false;  // the Mod Shop's list (v1.16) is there from the start: written when it opens
     if (!s_shopFile) {
@@ -1345,7 +1386,7 @@ std::string dispatch(const std::string& what, const std::string& act, const std:
     return what == "homes" ? homes::phoneAct(act, id) : what == "garage" ? garage::phoneAct(act, id)
          : what == "biz" ? biz::phoneAct(act, id) : what == "clothes" ? clothes::phoneAct(act, id)
          : what == "garages" ? garages::phoneAct(act, id) : what == "pets" ? pets::phoneAct(act, id)
-         : what == "eco" ? economy::phoneAct(act, id) : what == "shop" ? modshop::phoneAct(act, id) : what == "career" ? career::phoneAct(act, id) : what == "crime" ? crime::phoneAct(act, id) : what == "addons" ? addon::phoneAct(act, id) : what == "world" ? worlds::request(act, id) : std::string("Unknown request");
+         : what == "eco" ? economy::phoneAct(act, id) : what == "shop" ? modshop::phoneAct(act, id) : what == "career" ? career::phoneAct(act, id) : what == "crime" ? crime::phoneAct(act, id) : what == "deal" ? dealer::phoneAct(act, id) : what == "burg" ? burglary::phoneAct(act, id) : what == "config" ? config::act(act) : what == "addons" ? addon::phoneAct(act, id) : what == "world" ? worlds::request(act, id) : std::string("Unknown request");
 }
 bool phoneOut() { return PED::IS_PED_RUNNING_MOBILE_PHONE_TASK(game::me(), FALSE) != FALSE; }
 void tripTick(double now) {
@@ -1621,6 +1662,7 @@ std::string lab(const std::string& sub, const std::string& arg) {
             jobs::post("Phone studio", [t] { shootThings(false, 0, t); });
         }
         else if (what == "homes") jobs::post("Phone studio", [most] { shootHomes(most); });
+        else if (what == "above") jobs::post("Phone studio", [most] { shootAbove(most); });
         else if (what == "biz") jobs::post("Phone studio", [most] { shootBiz(most); });
         else if (what == "garages") jobs::post("Phone studio", [most] { shootGarages(most); });
         else if (what == "pets") {  // shoot pets [N] [TEXT in the model]

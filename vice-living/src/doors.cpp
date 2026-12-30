@@ -92,7 +92,7 @@ bool callToHandle(uint64_t fn, uint64_t obj, Entity* out) {
     __try { reinterpret_cast<void (*)(uint64_t, Entity*, int)>(fn)(obj, out, 2); return true; }
     __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
-Entity handleOf(const PoolVeh& o) {
+static Entity handleIn(uint64_t where, const PoolVeh& o) {
     static int usable = -1;  // 1: the game's code there is the one we know
     if (!getGameBase() || !o.addr) return {};
     if (usable < 0) {
@@ -108,12 +108,14 @@ Entity handleOf(const PoolVeh& o) {
         if (util::now() - said > 60) said = util::now(), util::log("doors: %u of %u handles in use: none for things no line meets", used, cap);
         return {};
     }
-    const std::vector<PoolVeh> now = poolOf(o.fixed ? kFixedPool : kObjPool, o.slot, 1, nullptr);  // still the same thing in that place?
+    const std::vector<PoolVeh> now = poolOf(where, o.slot, 1, nullptr);  // still the same thing in that place?
     if (now.size() != 1 || now[0].addr != o.addr || now[0].model != o.model || game::dist(now[0].at, o.at) > 0.1f) return {};
     Entity e;
     if (!callToHandle(base() + kToHandle, o.addr, &e)) { usable = 0; util::log("doors: the game's handle function failed: not used again"); return {}; }
     return game::exists(e) && game::modelOf(e) == o.model ? e : Entity{};
 }
+Entity handleOf(const PoolVeh& o) { return handleIn(o.fixed ? kFixedPool : kObjPool, o); }
+Entity handleOfPed(const PoolVeh& o) { return handleIn(kPedPool, o); }
 std::string handleRoom() {
     uint64_t pool = 0;
     uint32_t cap = 0, used = 0;

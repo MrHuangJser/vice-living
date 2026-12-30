@@ -990,7 +990,7 @@ void takeOff(uint32_t id) {
                 store({});
                 if (first) g_choice.before = before;
             }
-            util::notify(ok ? "%s: off" : "%s didn't come off just now", r->name.c_str());
+            util::notify(ok ? "%s: off" : "%s didn't come off just now: try again in a moment", r->name.c_str());
         }
     });
 }
