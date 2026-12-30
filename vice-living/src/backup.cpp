@@ -4,7 +4,10 @@
 // Documents\Vice Living\backup\<game folder>\<day>; the last 14 days are kept. The installer copies the same way before
 // it changes anything, and brings the newest copy into a game folder that has none (install.ps1: the same folder names).
 // An empty file no-backup.txt in the ViceLiving folder turns this off.
+#include "backup.h"
+
 #include "kerosene.h"
+#include "worlds.h"
 
 #include <shlobj.h>
 #pragma comment(lib, "shell32.lib")
@@ -21,7 +24,7 @@ bool theirs(std::wstring name) {
     const size_t dot = name.find_last_of(L'.');
     if (dot == std::wstring::npos || (name.substr(dot) != L".ini" && name.substr(dot) != L".txt")) return false;
     for (const wchar_t* n : {L"clothes.txt", L"clothes-street.txt", L"stores.txt", L"built-in.txt", L"acts.txt", L"lamps.txt", L"salon.txt", L"looks.txt", L"interiors.txt", L"furniture.txt", L"garages.txt", L"homes.txt", L"living.txt", L"hideouts.txt", L"locations.txt", L"mess-sets.txt", L"motels.txt",
-                             L"objects.txt", L"peds.txt", L"pets.txt", L"vehicle-parts.txt", L"vehicles.txt", L"install-report.txt", L"setscan.txt", L"command.txt", L"no-backup.txt"})
+                             L"objects.txt", L"peds.txt", L"pets.txt", L"vehicle-parts.txt", L"vehicles.txt", L"install-report.txt", L"setscan.txt", L"command.txt", L"no-backup.txt", L"own-pictures.txt", L"vi-homes.txt", L"backup.ini"})
         if (name == n) return false;
     return true;
 }
@@ -51,8 +54,100 @@ std::wstring folderName() {
     return leaf + four;
 }
 constexpr std::pair<const wchar_t*, const wchar_t*> kAddon[] = {{L"", L"*.txt"}, {L"designs\\", L"*.txt"}, {L"pictures\\", L"*.jpg"}};  // what the game writes into an add-on
+std::wstring root() {  // Documents\Vice Living\backup\ ("": Windows doesn't say where)
+    util::Ini t;
+    t.load(util::dataDir() + L"backup.ini");
+    if (!t.get("root").empty()) return util::toWide(t.get("root")) + L"\\";  // (tests)
+    PWSTR docs = nullptr;
+    if (FAILED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &docs)) || !docs) return L"";
+    const std::wstring dir = docs;
+    CoTaskMemFree(docs);
+    return dir + L"\\Vice Living\\backup\\";
+}
+struct Has { int homes = 0, cars = 0, places = 0; int all() const { return homes + cars + places; } };
+Has has(const std::wstring& dir) {
+    Has h;
+    const auto owned = [&](const wchar_t* f) { int n = 0; for (const std::string& l : util::readLines(dir + f)) { const std::string t = util::trim(l); n += t.compare(0, 4, "own.") == 0 && t.size() > 6 && t.compare(t.size() - 2, 2, "=1") == 0; } return n; };
+    h.homes = owned(L"homes.ini"), h.places = owned(L"businesses.ini");
+    for (const std::string& l : util::readLines(dir + L"garage.txt")) h.cars += !util::trim(l).empty() && l[0] != '#';
+    return h;
+}
+bool g_brought = false;
+struct Found { std::wstring dir; std::string from, day; Has has; } g_found;
+bool dated(const std::wstring& n) { return n.size() >= 10 && n[4] == L'-' && n[7] == L'-' && iswdigit(n[0]) && iswdigit(n[9]); }  // (the installer's have the time behind the day)
+void look() {
+    g_found = Found{};
+    if (has(util::dataDir()).all()) return;
+    const std::wstring all = root();
+    if (all.empty()) return;
+    std::wstring best;
+    for (const std::wstring& f : list(all + L"*", true)) {
+        const std::vector<std::wstring> days = list(all + f + L"\\*", true);
+        for (auto d = days.rbegin(); d != days.rend(); ++d) {
+            if (!dated(*d)) continue;
+            if (*d <= best) break;  // (a newer one is known)
+            const std::wstring dir = all + f + L"\\" + *d + L"\\";
+            const Has h = has(dir);
+            if (!h.all()) continue;
+            const size_t cut = f.find_last_of(L'-');
+            best = *d, g_found = {dir, util::toUtf8(f.substr(0, cut)), util::toUtf8(d->substr(0, 10)), h};
+            break;
+        }
+    }
+    if (!g_found.dir.empty()) util::log("backup: nothing owned here; a copy of %s from the folder %s has %d homes, %d cars, %d places", g_found.day.c_str(), g_found.from.c_str(), g_found.has.homes, g_found.has.cars, g_found.has.places);
+}
+int copyAll(const std::wstring& from, const std::wstring& to, const std::wstring& sub, int deep) {  // our own small files only: .ini and .txt, and an add-on's pictures
+    int n = 0;
+    for (const std::wstring& f : list(from + sub + L"*", false)) {
+        const bool picture = f.size() > 4 && _wcsicmp(f.c_str() + f.size() - 4, L".jpg") == 0;
+        if (sub.empty() ? !theirs(f) : !picture && !theirs(f) && f.find(L".txt") == std::wstring::npos) continue;
+        n += CopyFileW((from + sub + f).c_str(), (to + sub + f).c_str(), FALSE) != 0;
+    }
+    if (deep > 0)
+        for (const std::wstring& d : list(from + sub + L"*", true)) {
+            if (sub.empty() && d != L"designs" && d != L"addons" && d != L"worlds") continue;
+            CreateDirectoryW((to + sub + d).c_str(), nullptr);
+            n += copyAll(from, to, sub + d + L"\\", deep - 1);
+        }
+    return n;
+}
 bool isDay(const std::wstring& n) { return n.size() == 10 && n[4] == L'-' && n[7] == L'-' && iswdigit(n[0]) && iswdigit(n[9]); }
 }  // namespace
+
+bool brought() { return g_brought; }
+bool found() { return !g_found.dir.empty(); }
+std::string json() {
+    if (!found()) return "";
+    std::string from;
+    for (char c : g_found.from) if (c != '"' && c != '\\' && (unsigned char)c >= 32) from += c;
+    return util::fmt(",\"bring\":{\"from\":\"%s\",\"day\":\"%s\",\"homes\":%d,\"cars\":%d,\"places\":%d}", from.c_str(), g_found.day.c_str(), g_found.has.homes, g_found.has.cars, g_found.has.places);
+}
+std::string bring() {
+    if (!found()) return "There's no copy to bring over";
+    util::Ini t;
+    t.load(util::dataDir() + L"backup.ini");
+    t.set("bring", util::toUtf8(g_found.dir));
+    t.save(util::dataDir() + L"backup.ini", "# Vice Living: the copy to bring into this folder at the next start\n");
+    return worlds::afresh() ? "Bringing it over: a few seconds" : "Start the game again, and it's all here";
+}
+void bringNow() {
+    const std::wstring here = util::dataDir();
+    util::Ini t;
+    t.load(here + L"backup.ini");
+    const std::string from = t.get("bring");
+    if (!from.empty()) {
+        t.set("bring", "");
+        t.save(here + L"backup.ini", "# Vice Living: the copy to bring into this folder at the next start\n");  // (first: whatever goes wrong, only once)
+        const std::wstring keep = here + L"before-bringing\\";  // what this folder had: settings, mostly
+        CreateDirectoryW(keep.c_str(), nullptr);
+        for (const std::wstring& n : list(here + L"*", false)) if (theirs(n)) CopyFileW((here + n).c_str(), (keep + n).c_str(), FALSE);
+        const int n = copyAll(util::toWide(from), here, L"", 3);
+        const Has h = has(here);
+        util::log("backup: %d files brought over from %s: %d homes, %d cars, %d places here now", n, from.c_str(), h.homes, h.cars, h.places);
+        g_brought = h.all() > 0;
+    }
+    look();
+}
 
 void daily() {
     const std::wstring from = util::dataDir();

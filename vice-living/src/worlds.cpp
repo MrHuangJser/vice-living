@@ -76,6 +76,13 @@ std::string payloadFor(const std::string& id, const std::string& was) {
     return id.empty() ? (was.empty() ? "" : "was=" + was) : "id=" + id + (d >= 0 ? ";at=" + std::to_string(d) : "");
 }
 bool intoSave(const std::string& payload) { return bank::send("vice_living.world_set", util::fmt("{\"gen\":%d,\"data\":\"%s\"}", g_gen, payload.c_str())); }
+bool startAgain() {
+    g_changing = true;
+    HMODULE vh = GetModuleHandleW(L"ViceHook.dll");
+    const auto again = vh ? reinterpret_cast<void (*)()>(GetProcAddress(vh, "requestPluginReload")) : nullptr;
+    if (again) again();
+    return again != nullptr;
+}
 void startAfresh(const std::string& id) {
     CreateDirectoryW(root().c_str(), nullptr);
     if (!util::writeFile(root() + L"active.txt", id + (g_new && id.empty() ? util::fmt("\r\nnew %lu %d", GetCurrentProcessId(), g_newGen) : util::now() - g_asked < 60.0 && g_asked > 0 ? std::string("\r\nasked") : std::string()))) {
@@ -85,9 +92,7 @@ void startAfresh(const std::string& id) {
     }
     g_changing = true;
     util::log("worlds: this save's world is %s, this one is %s: the mods start afresh", id.empty() ? "the shared one" : id.c_str(), g_id.empty() ? "the shared one" : g_id.c_str());
-    HMODULE vh = GetModuleHandleW(L"ViceHook.dll");
-    const auto again = vh ? reinterpret_cast<void (*)()>(GetProcAddress(vh, "requestPluginReload")) : nullptr;
-    if (again) { again(); return; }
+    if (startAgain()) return;
     util::notify("This save has homes and businesses of its own. Start the game again to be in them.");
 }
 // A save with a world of its own, and the game still in it: note the date, and see when a new story has begun instead.
@@ -180,6 +185,7 @@ void tick(double now) {
     startAfresh(there(g_saveId) ? g_saveId : "");
 }
 
+bool afresh() { return startAgain(); }
 std::string request(const std::string& act, const std::string& arg) {
     if (g_state != "ok") return g_state == "unknown" ? "This save can't be read right now. Load it again, then try once more" : "This needs a newer VISE (0.6 or later)";
     if (g_changing) return "One moment";

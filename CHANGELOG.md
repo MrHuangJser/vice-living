@@ -2,6 +2,20 @@
 
 Each version's zips are on the [Releases](../../releases) page. Updating keeps your homes, furniture, cars and garages: they live in files the release doesn't have.
 
+## v1.27.1: controllers, and your things in a new game folder
+
+Fixes only. The next big version is on its way.
+
+### Fixed
+
+- **Controllers that did nothing at home** (#49). Some of them, PlayStation ones over Bluetooth for example, reached the game but never the mod: no safe, no stove, no bed. Vice Living now listens to them itself. D-pad right does the first thing on offer, X or Square the second.
+- **Homes gone after switching runners** (#49). A new game folder starts empty when the files are copied by hand. Now Real Estate notices the copy of what you had and offers it at the top: **Bring My Things Over**. Homes, cars, businesses, furniture, clothes and settings come along, and the copy stays where it is.
+- **Stuck in a language you can't read** (#50). Choosing another language needs a second press now, and while one is on, the way back is marked in English too: **Settings / Language**, then **Language / English**.
+
+### Changed
+
+- Two new rows under **Troubleshooting** in the manual: a controller that does nothing, and the wrong language.
+
 ## v1.27: new looks, the game's own prompts, and homes per save
 
 ### New

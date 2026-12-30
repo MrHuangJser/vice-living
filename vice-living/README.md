@@ -162,6 +162,7 @@ Others will most likely work. The installer says so when yours isn't on the list
 ### Your homes, cars and outfits are safe
 
 - **Backups:** once a day when you play, and before every install, everything you own is copied to `Documents\Vice Living\backup`. The last 14 days are kept, each in a folder of its own.
+- **A new game folder:** the installer brings your newest copy along by itself. Did you copy the files by hand? Then Real Estate offers it: **Bring My Things Over**, at the top.
 - **To go back to one:** close the game and copy the files from that day's folder into the `ViceLiving` folder in your game's `mods\` or `plugins\`.
 - **A new runner:** put it in a new folder and run Install.cmd on it. It offers to bring your things along.
 - **Taking the mod out:** double-click **Uninstall.cmd**. What you own stays in the game folder, with a copy in the backup, and it's all there if you install again.
@@ -214,7 +215,9 @@ About 40 seconds after the game starts, Vice Living checks that everything is in
 | **F4 opens two menus on top of each other** | VISE has a mod menu of its own, on the same key as Kerosene's. Press Insert for VISE's alone, then Settings > **Toggle Key** > F9. F4 is Kerosene's again. With a controller, change **Gamepad Open Combo** on the same page. |
 | **The place I bought isn't on the map** | Press the map's key list and look under **Vice Living** (VISE 0.9.8 and newer). |
 | **I want to take the mod out: will my save still work?** | Yes, it loads as before. Homes, cars, businesses and furniture were never in it: they wait in the mod's own folder and the backup. Before you go: take the money out of your safes, and change into clothes from the game's own stores, because Street Style pieces only exist with the mod. One exception: a save where you picked a face in the separate **Character Creator** opens without that face (its README says more). Unsure? Copy your save first. |
-| **My homes or cars are gone** | See [above](#your-homes-cars-and-outfits-are-safe): the last days are in `Documents\Vice Living\backup`. |
+| **My homes or cars are gone** | A new game folder starts empty. Open Real Estate: the first row, **Bring My Things Over**, puts your newest copy back in. It shows while you own nothing in this folder. By hand: [above](#your-homes-cars-and-outfits-are-safe), the last days are in `Documents\Vice Living\backup`. |
+| **My controller does nothing at the safe, the stove or the bed** | Needs 1.27.1 or later: before that, some controllers (PlayStation ones over Bluetooth, for example) reached the game but not the prompts. D-pad right is the first thing on offer, X or Square the second. Still nothing? Send the lines with `pads:` from `vise.log`. |
+| **Everything is in the wrong language** | Open Real Estate and go all the way down: the last row is **Settings / Language**. Its first row is **Language**, and **English** is always the second choice there. Or write `language=en` into `ViceLiving\language.ini`. |
 
 Still stuck? [Open an issue](https://github.com/pictoe/vice-living/issues) and attach `install-report.txt` from the `ViceLiving` folder. It names your runner, VISE and what's installed, and nothing about you. These help too:
 

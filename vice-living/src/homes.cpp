@@ -11,6 +11,8 @@
 // by picking it up and carrying it. Your partner (the other lead) can come home and help.
 #include "addons.h"
 #include "worlds.h"
+#include "backup.h"
+#include "padkeys.h"
 #include "ownclothes.h"
 #include "fitting.h"
 #include "kerosene.h"
@@ -64,6 +66,8 @@ namespace doors { bool stuckDoor(const Vector3& me, Vector3* at); void tick(doub
 namespace biz { void shiftToggle(int i); bool deliverySpot(const Vector3& me, Vector3* at, std::string* label, std::string* tap); void deliver(); }  // businesses.cpp: delivery shifts
 #include "career.h"
 #include "crime.h"
+namespace biz { int mine(); }
+namespace garage { int mine(); }
 namespace biz { void clockByUs(); bool atYourPlace(const Vector3& p); bool ownedNear(const Vector3& p, float r); std::string mapMarks(); }
 namespace vehicles { int kindOf(uint64_t key); bool spotOrRoad(uint64_t key, Vector3* pos, float* heading); }  // vehspot.cpp: 0 road, 1 boat, 2 helicopter, 3 plane
 namespace homes { bool ownedNear(const Vector3& p, float r); std::string cantAfford(int64_t price); }  // below
@@ -8492,7 +8496,7 @@ void frame(double now) {
         static bool was = false;
         static double since = -1;
         util::Pad pad{};
-        const bool down = g_secondDown && (GetAsyncKeyState('R') < 0 || (util::padState(&pad) && (pad.buttons & 0x4000)));
+        const bool down = g_secondDown && (GetAsyncKeyState('R') < 0 || (util::padState(&pad) && (pad.buttons & 0x4000)) || padkeys::held(0x4000));
         if (!down || !prompts::secondHeld()) since = -1;
         else if (!was) since = now;
         else if (since > 0 && now - since > 0.6) since = -1, g_secondQueued = true;
@@ -11046,6 +11050,7 @@ std::string phoneAct(const std::string& act, const std::string& id) {
         g_ini.seti("neighbours", visitsOn() ? 0 : 1), saveIni();
         return visitsOn() ? "Your neighbors come by now and then" : "Nobody knocks at your door";
     }
+    if (act == "bring") return homes::mine() + biz::mine() + garage::mine() ? "You own something here already" : backup::bring();  // (issue 49) from an earlier game folder
     if (act == "alarm") {  // (v1.22) the hour a night's sleep ends: 5 to 12, one on with each press
         const int next = wakeHour() >= 12 ? 5 : wakeHour() + 1;
         g_ini.seti("wake_hour", next), saveIni();

@@ -6,6 +6,8 @@
 #include "src/fitting.h"
 #include "src/getlook.h"
 #include "src/hidpads.h"
+#include "src/padkeys.h"
+#include "src/backup.h"
 #include "src/keys.h"
 #include "src/lang.h"
 #include "src/livein.h"
@@ -35,7 +37,6 @@ namespace notes { void begin(); void tick(double now); }  // notes.cpp: the mod'
 namespace welcome { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // welcome.cpp: the first words
 namespace doors { std::string lab(const std::string& sub, const std::string& arg); }  // doors.cpp: the game's own doors
 namespace uiguard { void start(bool on); }  // uiguard.cpp: a hole in the game's own interface code, closed
-namespace backup { void daily(); }  // backup.cpp: a copy of your homes, cars and outfits, once a day
 namespace homes { void letGo(); void frame(double now); void onKey(DWORD key, BOOL wasDown, BOOL isUp); }
 namespace own { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // ownclothes.cpp: your own clothes, as items of their own
 namespace clothes { std::string lab(const std::string& sub, const std::string& arg); }
@@ -66,7 +67,7 @@ void commands() {
         const std::string r = at(0) == "phone" ? phone::lab(at(1), rest) : at(0) == "homes" ? homes::lab(at(1), rest)
                             : at(0) == "garage" ? garage::lab(at(1), rest) : at(0) == "biz" ? biz::lab(at(1), rest)
                             : at(0) == "fit" ? fitting::lab(at(1), rest) : at(0) == "crew" ? crew::lab(at(1), rest) : at(0) == "trouble" ? trouble::lab(at(1), rest) : at(0) == "tenants" ? tenants::lab(at(1) + (rest.empty() ? "" : " " + rest)) : at(0) == "next" ? neighbours::lab(at(1), rest) : at(0) == "skills" ? skills::lab(at(1), rest) : at(0) == "look" ? getlook::lab(at(1), rest) : at(0) == "live" ? livein::lab(at(1), rest) : at(0) == "part" ? parts::lab(at(1), rest) : at(0) == "face" ? face::lab(at(1), rest) : at(0) == "eco" ? economy::lab(at(1), rest) : at(0) == "story" ? story::lab(at(1), rest) : at(0) == "needs" ? needs::lab(at(1), rest) : at(0) == "party" ? party::lab(at(1), rest) : at(0) == "own" ? own::lab(at(1), rest) : at(0) == "clothes" ? clothes::lab(at(1), rest) : at(0) == "bank" ? bank::lab(at(1), rest) : at(0) == "garages" ? garages::lab(at(1), rest) : at(0) == "pets" ? pets::lab(at(1), rest) : at(0) == "shop" ? modshop::lab(at(1), rest) : at(0) == "doors" ? doors::lab(at(1), rest)
-                            : at(0) == "lang" ? lang::lab(at(1), rest) : at(0) == "worlds" ? worlds::lab(at(1), rest) : at(0) == "prompts" ? prompts::lab(at(1)) : at(0) == "welcome" ? welcome::lab(at(1), rest) : at(0) == "career" ? career::lab(at(1), rest) : at(0) == "crime" ? crime::lab(at(1), rest) : at(0) == "addons" ? addon::command(at(1) + (rest.empty() ? "" : " " + rest)) : "unknown command";
+                            : at(0) == "lang" ? lang::lab(at(1), rest) : at(0) == "pad" ? padkeys::lab(at(1), rest) : at(0) == "worlds" ? worlds::lab(at(1), rest) : at(0) == "prompts" ? prompts::lab(at(1)) : at(0) == "welcome" ? welcome::lab(at(1), rest) : at(0) == "career" ? career::lab(at(1), rest) : at(0) == "crime" ? crime::lab(at(1), rest) : at(0) == "addons" ? addon::command(at(1) + (rest.empty() ? "" : " " + rest)) : "unknown command";
         util::log("command %s: %s", line.c_str(), r.c_str());
     }
 }
@@ -100,7 +101,8 @@ void mainScript() {
     if (HMODULE vh = GetModuleHandleW(L"ViceHook.dll"))
         if (auto reg = reinterpret_cast<void (*)(HMODULE, void (*)())>(GetProcAddress(vh, "unloadHandlerRegister"))) reg(g_module, pads::stopAndWait);
     jobs::g_run = parts::job;
-    backup::daily();  // before anything of yours is read or written
+    backup::bringNow();  // what you asked for from an earlier folder
+    backup::daily();     // before anything of yours is read or written
     worlds::begin();  // which save's things these are
     wardrobe::g_outfitsDir = worlds::dir;
     {
@@ -132,6 +134,7 @@ void mainScript() {
         models::validateSome(40);
         // each on its own: a fault in one rests that one (parts.cpp). The names are what the player is told.
         parts::run("trips", teleport::tick, now);
+        parts::run("controller", padkeys::tick, now);
         parts::run("homes", homes::tick, now);
         parts::run("keys", [](double) { keys::tick(); }, now);
         parts::run("homes", homes::frame, now);
@@ -169,7 +172,7 @@ bool on() { return false; }
 void add(const char*, double) {}
 }  // namespace perflog
 
-void onKeyEvent(DWORD key, WORD, BYTE, BOOL, BOOL, BOOL wasDown, BOOL isUp) { homes::onKey(key, wasDown, isUp); }
+void onKeyEvent(DWORD key, WORD, BYTE, BOOL, BOOL, BOOL wasDown, BOOL isUp) { padkeys::heard(key), homes::onKey(key, wasDown, isUp); }
 
 std::wstring anotherCopy() { return otherCopy(g_module); }  // for phone.cpp's word to the player, 40 s after the start
 

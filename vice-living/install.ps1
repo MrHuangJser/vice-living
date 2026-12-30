@@ -502,7 +502,7 @@ if (-not $Backups) { $Backups = Join-Path ([Environment]::GetFolderPath('MyDocum
 function Get-Own($folder) {
     $own = @()
     foreach ($f in Get-ChildItem -LiteralPath $folder -File -EA SilentlyContinue) {
-        if ($f.Extension -notin '.ini', '.txt' -or $f.Name -in 'install-report.txt', 'setscan.txt', 'command.txt', 'no-backup.txt') { continue }
+        if ($f.Extension -notin '.ini', '.txt' -or $f.Name -in 'install-report.txt', 'setscan.txt', 'command.txt', 'no-backup.txt', 'backup.ini') { continue }
         if ($f.Name -eq 'models-own.txt' -or -not (Test-Path -LiteralPath (Join-Path $data $f.Name))) { $own += $f.Name }
     }
     foreach ($f in Get-ChildItem -LiteralPath (Join-Path $folder 'designs') -Filter '*.txt' -File -EA SilentlyContinue) { $own += "designs\$($f.Name)" }   # home designs (1.23)

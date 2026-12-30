@@ -704,7 +704,8 @@ function settingsView(homes) {
   const flip = (label, act, doing) => btn(label, `ask('homes','${act}','','${doing || 'Changing'}')`, 'sv-outline');
   const lives = homes.some((x) => x.owned) || (C.motels || []).some((x) => x.till), P = C.prompts;
   page('Settings',
-    (C.langs ? row('#language', 'Language', C.langRow || 'English') : flip('Language: ' + (C.langRow || 'English'), 'lang')) +
+    (C.langs ? row('#language', 'Language', C.lang ? 'Language / English' : C.langRow || 'English') : flip('Language: ' + (C.langRow || 'English'), 'lang')) +
+    (C.bring ? row('#bring', 'Bring My Things Over', bringWhat()) : '') +
     (C.world && C.world.can ? row('#world', 'This Save', C.world.own ? 'Has its own homes' : 'Shares its homes') : '') +
     sec('Button Prompts', P ? flip('Button Prompts: ' + ['Like the Game', 'Like the Game, With Names', 'In a Bar'][P.style], 'prompts') +
       (P.style < 2 ? flip('Prompts Fade Away: ' + (P.fade ? 'On' : 'Off'), 'promptfade') +
@@ -715,6 +716,17 @@ function settingsView(homes) {
       flip(C.seats === false ? 'Sit Down Away From Home: Off' : 'Sit Down Away From Home: On', 'worldseats')) +
     sec('Homes For Sale', flip(C.saleMap ? 'Take Homes For Sale Off the Map' : 'Show All Homes For Sale on the Map', 'salemap', 'Marking') +
       flip(C.fixers ? 'No Fixer-Uppers, Please' : 'Offer Fixer-Uppers Too', 'fixers', 'Changing the listings')), 'Real Estate');
+}
+// ---- a new game folder that has nothing yet, and a copy from the old one (v1.28, issue #49) ----
+function bringWhat() {
+  const b = C.bring, of = (n, one, many) => n ? n === 1 ? '1 ' + one : n + ' ' + many : '';
+  return [of(b.homes, 'home', 'homes'), of(b.cars, 'car', 'cars'), of(b.places, 'business', 'businesses')].filter(Boolean).join(' \u00b7 ');
+}
+function bringView() {
+  if (!C.bring) return page('Bring My Things Over', '<div class="card">Everything is here already.</div>', 'Real Estate');
+  page('Bring My Things Over', `<div class="card">You own nothing in this game folder yet, and there\u2019s a copy of what you had.</div><div class="price">${esc(bringWhat())}</div>` + `<div class="note">From the folder ${esc(C.bring.from)}, copied on ${esc(C.bring.day)}.</div>` +
+    btn('Bring It All Over', `confirm2(this, () => ask('homes','bring','','Bringing it over'), 'Press again: takes a few seconds')`) +
+    '<div class="note">Homes, cars, businesses, furniture, clothes and settings. The copy stays where it is.</div>', 'Real Estate');
 }
 // ---- one save's own homes, cars and businesses (v1.27, issue #47) ----
 function worldView() {
@@ -728,7 +740,7 @@ function worldView() {
     '<div class="note">Your money is in the save already. Your other saves keep what they have. Save your game afterwards, or it stays as it was.</div>', 'Real Estate');
 }
 // (v1.27) Each language by its own name, one tap; and once, the one of your Windows' region, when Windows itself is in English (#48).
-const speak = (code, label, cls) => btn(label, `ask('homes','lang','${code}','${label.replace(/['"\\<>&]/g, '')}')`, cls);
+const speak = (code, label, cls) => { const go = `ask('homes','lang','${code}','${label.replace(/['"\\<>&]/g, '')}')`; return btn(label, code === 'en' || code === 'auto' ? go : `confirm2(this, () => ${go}, '${label.replace(/['"\\<>&]/g, '')} / Press again')`, cls); };  // (1.28, issue 50: a stray key had made it Arabic)
 function languageView() {
   const on = (c) => C.langIs === c;
   page('Language', [['auto', 'Automatic'], ['en', 'English'], ...C.langs].map(([c, name]) => speak(c, name, on(c) ? '' : 'sv-outline')).join('') +
@@ -778,6 +790,7 @@ const VIEWS = {
     if (['garages', 'gar', 'mygar', 'garea'].includes(h[0])) return garagesView(h);
     if (h[0] === 'books') return booksView(h);
     if (h[0] === 'world' && C.world) return worldView();
+    if (h[0] === 'bring') return bringView();
     if (h[0] === 'homeplan') {  // (v1.26) drawn from the home's rooms as they are in the game (tools/room-viewer)
       const x = homes.find((y) => y.id === h[1]);
       if (x && x.plan) return page('Floor Plan', `<img class="plan" src="${APP.photos}plan-${esc(x.plan)}.png" onerror="this.remove()">` +
@@ -856,7 +869,7 @@ const VIEWS = {
     const mine = homes.filter((x) => x.owned).length;
     const reg = groups(homes.filter((x) => !x.owned), 'region');
     const go = goHomes(homes);
-    let b = langOffer() + row('#mine', 'My Homes', mine) + row('#you', 'Needs and Skills', !C.needs ? 'Off' : (C.feel || '').split('. ')[0]) + (go.length > 1 ? row('#warp', 'Go Home', go.length) : go.length ? btn('Go Home', `ask('homes','enter',${attrId(go[0].id)},'Going home')`, 'sv-outline') : '') +
+    let b = langOffer() + (C.bring ? row('#bring', 'Bring My Things Over', bringWhat()) : '') + row('#mine', 'My Homes', mine) + row('#you', 'Needs and Skills', !C.needs ? 'Off' : (C.feel || '').split('. ')[0]) + (go.length > 1 ? row('#warp', 'Go Home', go.length) : go.length ? btn('Go Home', `ask('homes','enter',${attrId(go[0].id)},'Going home')`, 'sv-outline') : '') +
       row('#area/*', 'All Listings', homes.length - mine) +
       row('#garages', 'Garages', (C.garages || []).filter((g) => !g.owned && !g.home).length) +
       ((C.motels || []).length ? row('#motels', 'Motels', C.motels.some((x) => x.till) ? 'Staying' : C.motels.length) : '') +
@@ -865,7 +878,7 @@ const VIEWS = {
       (C.addons ? row('#addons', 'Add-ons', C.addons.length ? C.addons.filter((x) => x.now).length + ' on' : 'New') : '') +
       '<div class="note">Cars, Furniture, Businesses, Rearrange House, Boutique, Pets, Career and Underworld have their own apps. Not on the home screen? Press Down past its last row, or open Next Page.</div>';
     b += '<div class="sec">By Area</div>' + [...reg].map(([k, v]) => row('#area/' + encodeURIComponent(k), k, v.length)).join('');
-    b += row('#settings', 'Settings', C.langRow || '');
+    b += row('#settings', 'Settings', C.lang ? 'Settings / Language' : C.langRow || '');  // (the way back stays in English)
     page('Real Estate', b, bank());
   },
 
