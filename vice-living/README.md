@@ -6,7 +6,7 @@ Buy homes, furniture, businesses, cars, clothes and pets from the game's own pho
 |---|---|---|---|---|---|---|---|
 | 125 | 8 | 140 | 613 | 361 | 4,588 | 4,843 | 56 |
 
-**[Install](#install)** · **[If something doesn't work](#if-something-doesnt-work)** · **[What's new](https://github.com/pictoe/vice-living/blob/main/CHANGELOG.md)**
+**[Install](#install)** · **[If something doesn't work](#if-something-doesnt-work)** · **[What's new](https://github.com/pictoe/vice-living/blob/main/CHANGELOG.md)** · **[Discord](https://discord.gg/ZxV4s7hkH)**
 
 Vice Living adds nine apps to the iFruit phone's home screen: **Real Estate**, **Cars**, **Furniture**, **Businesses**, **Rearrange House**, **Boutique**, **Pets**, **Career** and **Underworld**. The first seven list what you can buy, with the price and the details. **Career** gives it all a goal, and **Underworld** is the other way to make money.
 

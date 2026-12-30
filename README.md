@@ -8,6 +8,8 @@
 
 **[⬇ Download the latest release](../../releases/latest)** · [Features](#features) · [Quick start](#quick-start) · [What you need](#what-you-need) · [How to play](#how-to-play) · [Make your own add-ons](#add-ons) · [Troubleshooting](#troubleshooting) · [Changelog](CHANGELOG.md) · [Full manual](vice-living/README.md)
 
+**Discord:** [join the official Vice Living server](https://discord.gg/ZxV4s7hkH) to talk with us and other players. Downloads stay here on GitHub.
+
 **Only download Vice Living from this GitHub page.** We don't run or check the copies on other sites: they can be out of date or changed.
 
 **New in 1.26:** empty lots to build on, tenants with needs of their own, neighbors at your door, skills, outfits in your trunk, and add-ons anyone can make. [Everything new](CHANGELOG.md)
