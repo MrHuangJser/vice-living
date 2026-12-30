@@ -4,6 +4,7 @@
 //
 // The numbers stand on the prompts at home ("Shower (Hygiene 40%)"), and a mirror tells you all four. One file in the
 // data folder, needs.ini, which is ours. The Real Estate app turns the whole thing off and on.
+#include "worlds.h"
 #include "kerosene.h"
 
 #include <cmath>
@@ -34,7 +35,7 @@ int g_clock = -1;       // the game's minute of the day when time was last count
 std::string g_who;      // whose needs that was
 double g_nextLook = 0, g_nextSave = 0, g_nextTold = 0;
 
-std::wstring file() { return util::dataDir() + L"\\needs.ini"; }
+std::wstring file() { return worlds::dir() + L"needs.ini"; }
 double clamp(double x) { return x < 0 ? 0 : x > 100 ? 100 : x; }
 
 void load() {

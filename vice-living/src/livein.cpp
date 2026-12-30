@@ -5,6 +5,7 @@
 //
 // The game keeps the lead you aren't playing out of the world in free roam (homes.cpp, partnerPed), so this is a person of our
 // own with that lead's body, wearing what the game says they wear. They're only ever here while the game's own partner isn't.
+#include "worlds.h"
 #include "career.h"
 #include "kerosene.h"
 #include "parts.h"
@@ -50,8 +51,8 @@ std::string g_here;                 // the home they're in now
 engine::Handle H(const Entity& e) { return engine::Handle{e.a, e.b}; }
 float flat(const Vector3& a, const Vector3& b) { return std::hypot(a.x - b.x, a.y - b.y); }
 bool busy(const Ped& e) { return TASK::PED_HAS_USE_SCENARIO_TASK(e) != FALSE; }
-void load() { if (!g_loaded) g_loaded = true, g_ini.load(util::dataDir() + L"livein.ini"); }
-void save() { g_ini.save(util::dataDir() + L"livein.ini", "# Vice Living: where the one you aren't playing lives\n"); }
+void load() { if (!g_loaded) g_loaded = true, g_ini.load(worlds::dir() + L"livein.ini"); }
+void save() { g_ini.save(worlds::dir() + L"livein.ini", "# Vice Living: where the one you aren't playing lives\n"); }
 int64_t minutes() { return int64_t(economy::dateNumber()) * 1440 + CLOCK::GET_CLOCK_HOURS() * 60 + CLOCK::GET_CLOCK_MINUTES(); }
 char lead() { const uint64_t m = game::modelOf(game::basePed()); return m == kJasonModel ? 'M' : m == kLuciaModel ? 'F' : 0; }
 bool waiting() { const int64_t left = int64_t(atoll(g_ini.get("meet", "0").c_str())) - minutes(); return left > 0 && left <= kStay; }

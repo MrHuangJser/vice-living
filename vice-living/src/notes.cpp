@@ -94,7 +94,7 @@ void tick(double now) {
         y -= h;
         drawRect(kLeft, y, 0.0028f, h, 0x2FD0A800u | uint32_t(255.f * a));
         drawRect(kLeft + 0.0028f, y, w + 0.018f, h, 0x0C0F1400u | uint32_t(214.f * a));
-        for (size_t i = 0; i < l.size(); ++i) drawText(l[i].c_str(), kLeft + 0.0105f, y + 0.0075f + float(i) * kLine, kSize, 0xFFFFFF00u | uint32_t(255.f * a), 0);
+        for (size_t i = 0; i < l.size(); ++i) drawText(lang::rtl(l[i]).c_str(), kLeft + 0.0105f, y + 0.0075f + float(i) * kLine, kSize, 0xFFFFFF00u | uint32_t(255.f * a), 0);
         y -= 0.007f;
     }
 }

@@ -4,7 +4,7 @@
 
 | Homes | Motel rooms | Garages | Businesses | Vehicles | Furniture | Clothes | Pets |
 |---|---|---|---|---|---|---|---|
-| 125 | 8 | 140 | 613 | 361 | 4,588 | 7,900+ | 56 |
+| 125 | 8 | 140 | 613 | 361 | 4,596 | 7,900+ | 56 |
 
 **[⬇ Download the latest release](../../releases/latest)** · [Features](#features) · [Quick start](#quick-start) · [What you need](#what-you-need) · [How to play](#how-to-play) · [Make your own add-ons](#add-ons) · [Troubleshooting](#troubleshooting) · [Changelog](CHANGELOG.md) · [Full manual](vice-living/README.md)
 
@@ -12,12 +12,15 @@
 
 **Only download Vice Living from this GitHub page.** We don't run or check the copies on other sites: they can be out of date or changed.
 
-**New in 1.26:** empty lots to build on, tenants with needs of their own, neighbors at your door, skills, outfits in your trunk, and add-ons anyone can make. [Everything new](CHANGELOG.md)
+**New in 1.27:** 95 complete looks for the homes you own, floors and walls to change by themselves, the game's own button prompts, and homes that belong to one save if you want them to. [Everything new](CHANGELOG.md)
 
 **Like it?** A ⭐ on this page or a like on [PortWatch](https://portwatch-vi.xyz/mods/#vice-living) helps other players find it.
 
 <p align="center">
   <img src="docs/img/clip.webp" width="98%" alt="Vice Living in 29 seconds: buying a house on the phone, walking in, furnishing it all at once, and handing goods to a buyer">
+</p>
+<p align="center">
+  <img src="docs/img/looks.webp" width="98%" alt="New in 1.27: the same trailer in eight of its looks, one after the other">
 </p>
 <p align="center">
   <img src="docs/img/realestate.jpg" width="16%" alt="Real Estate app on the in-game phone">
@@ -43,7 +46,7 @@
   <img src="docs/img/shop.jpg" width="49%" alt="A jukebox from the furniture shop, seen in the room before buying">
 </p>
 
-In English, Português (Brasil), Español (Latinoamérica), Deutsch, Français, Türkçe, 简体中文 and Русский.
+In English, Português (Brasil), Español (Latinoamérica), Deutsch, Français, Türkçe, 简体中文, Русский and العربية.
 
 ## Features
 
@@ -54,6 +57,7 @@ Everything below is in the one download and works together: your garage belongs 
 - **Your way in:** pay at once, take a loan, buy a cheaper fixer-upper and repair it by hand, or buy it **empty** and furnish it from nothing.
 - **Empty lots:** buy open land and put up a finished house in one press, or build your own from 454 pieces: walls, windows, doors, floors, stairs, roofs, fences.
 - **More places to sleep:** 8 motel rooms, a motorhome you can live in, your own boat, and a tent you can pitch in the wild.
+- **A new look for the whole home:** 95 furnishings by the game's own makers, for 120 homes. Pick one from its photo and the home is done, walls and floors included. Or change only the floor, the walls or the curtains.
 - **Your own front door** opens for you as you come home. A safe, saved outfits in the wardrobe, and the home you choose is where you wake up after loading or dying.
 - **Be a landlord:** choose between tenants, collect rent, fix what breaks yourself or pay somebody.
 - **Neighbors** who knock: a welcome, a parcel, a loan, a complaint about the party.
@@ -61,7 +65,7 @@ Everything below is in the one download and works together: your garage belongs 
 
 **Building and decorating**
 - **A Sims-style build mode:** a free camera over your home. Buy, move, turn, raise, resize, recolor, copy the look, store or undo, and pieces snap to walls and to each other.
-- **4,588 pieces of furniture and building parts** in 21 departments, every one with a photo. See it in your room before you pay.
+- **4,596 pieces of furniture and building parts** in 21 departments, every one with a photo. See it in your room before you pay.
 - **The house's own furniture moves too**, and one press tidies away the mess it came with.
 - **Ready-made homes:** nine designs, six that furnish a home at once and three whole houses for a lot. Save your own, share them, or get one from other players.
 - **Room Viewer:** a 3D planner for your browser with the real rooms of every home, and empty lots to draw a house on.
@@ -104,7 +108,9 @@ Everything below is in the one download and works together: your garage belongs 
 
 **Easy to live with**
 - **Everything on the phone.** No trainer menu, no hotkeys to learn, and **full controller support** (Xbox, PlayStation, Switch).
-- **Eight languages** in the apps and in the world.
+- **The game's own button prompts** in your home, or a bar of ours, or prompts that fade away.
+- **One set of homes for all your saves,** or a save with homes, cars and businesses of its own.
+- **Nine languages** in the apps and in the world.
 - **A one-click installer** that checks every file, backs up what you own and updates over the old version. **Uninstalling** keeps your save working.
 - **Never touches the game's files.** The whole source is on this page, and every release has checksums.
 - **Only from here:** the one official download is this page's [Releases](../../releases). The installer is a file in that download. Nobody from this project will ever ask you to paste a command.
@@ -125,7 +131,7 @@ Rather copy the files yourself? See [By hand](vice-living/README.md#by-hand) in 
 | | Tested |
 |---|---|
 | **A runner** that loads `.asi` mods, such as VODKA | VODKA 0.7.7 and 0.8.1; homes, apps, money and menus also on larp-more-better 0.8.1 and 0.9.1, Tequila 0.7.1 and 0.8.1, and VODKA Continued 1.1.3 |
-| **[VISE](https://github.com/letilav0/VISE)** 0.6 or newer, for the phone apps | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9, 0.9.10, 1.0.1, 1.1.0, 1.2.0 and 1.2.1 |
+| **[VISE](https://github.com/letilav0/VISE)** 0.6 or newer, for the phone apps | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9, 0.9.10, 1.0.1, 1.1.0, 1.2.0, 1.2.1 and 1.2.2 |
 | **ViceHook** in `mods\`, only with VISE 0.6 or 0.7 (newer ones bring their own) | 0.3.2 (Kerosene's), 0.14.2 and 0.29.2 |
 | **Microsoft Edge WebView2**, which draws the apps | built into Windows 10 and 11 |
 
@@ -152,10 +158,10 @@ You don't need phone-kit or Kerosene: what Vice Living uses from them is built i
 | **Career** | the eight chapters, Fresh Start |
 | **Underworld** | hideouts, cars to order, protection, heat |
 
-**Everything else happens in the world.** Look at something and a prompt shows what you can do. Press **E** (or **D-pad right**) to use it, and hold it for the second action. Prompts show your controller's buttons when you play on a pad.
+**Everything else happens in the world.** Look at something and a prompt shows what you can do. Press **E** (or **D-pad right**) to use it, and **R** (or **X**) for the second action. Prompts show your controller's buttons when you play on a pad.
 
-- **At home:** the front door, safe, beds, wardrobes, chairs, fridge, stove, shower, lamps, TVs and arcade machines all have their prompt. Hold **E** at the front door or a bed to wake up there from now on.
-- **Outside:** For Sale signs (hold **E** to buy), your garage door (it opens as you drive up; **E** parks), a motel room's door (**E** for a night, hold it for a week), the door of a business of yours (hold **E** for a delivery shift).
+- **At home:** the front door, safe, beds, wardrobes, chairs, fridge, stove, shower, lamps, TVs and arcade machines all have their prompt. Press **R** at the front door or a bed to wake up there from now on.
+- **Outside:** For Sale signs (**R** to buy), your garage door (it opens as you drive up; **E** parks), a motel room's door (**E** for a night, hold it for a week), the door of a business of yours (hold **E** for a delivery shift).
 - **In the clothes stores:** look at the till and press **E** to browse the racks.
 - **On the map:** what you own has its own icon and name.
 
@@ -187,7 +193,7 @@ About 40 seconds after the game starts, Vice Living checks its own setup and put
 
 [More of these](vice-living/README.md#if-something-doesnt-work) are in the manual.
 
-**Good to know:** what you own is kept in the `ViceLiving` folder, not in the game's save. Loading an older save brings back the money you had then, but doesn't undo what you bought.
+**Good to know:** what you own is kept in the `ViceLiving` folder, not in the game's save. Loading an older save brings back the money you had then, but doesn't undo what you bought. All your saves share it, unless you give one its own homes: **Real Estate > Settings > This Save**.
 
 **Found a bug?** [Open an issue](../../issues/new/choose), say what you did and what happened instead, and attach `install-report.txt` from the `ViceLiving` folder. It names your runner, VISE and what's installed, and nothing about you. The end of `vise.log` or `mods\ViceHook.log` helps too.
 

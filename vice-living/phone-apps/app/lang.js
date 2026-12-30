@@ -19,10 +19,12 @@ function langText(s, depth = 0) {
   if (!depth && LANG.missing) LANG.missing.add(t);  // (tests: which texts have no translation yet)
   return s;
 }
+// Behind an Arabic word the browser puts a $ or a minus on the wrong side of its number: numbers with a sign or a unit stand on their own there.
+const langNum = (s) => document.documentElement.dir === 'rtl' ? s.replace(/(?<![\u2066\d.,$+-])(?:[+-]?\$?\d[\d.,]*(?: m[\u00b22]|%)|[+-]?\$\d+(?:[.,]\d+)*|[+-]\d+(?:[.,]\d+)*)/g, '\u2066$&\u2069') : s;
 function langNode(n) {
   if (n.nodeType === 3) {
     if (LANG.done.get(n) === n.data) return;
-    const t = langText(n.data);
+    const t = langNum(langText(n.data));
     LANG.done.set(n, t);
     if (t !== n.data) n.data = t;
   } else if (n.nodeType === 1 && n.tagName !== 'SCRIPT' && n.tagName !== 'STYLE') {
@@ -37,6 +39,7 @@ function langSet(code) {
   if (code === LANG.code) return false;
   LANG.code = code, LANG.exact = new Map(), LANG.shapes = [], LANG.done = new WeakMap();
   langWatch.disconnect();
+  document.documentElement.dir = /^(ar|he|fa|ur)-/.test(code) ? 'rtl' : 'ltr';
   if (!code) return document.documentElement.lang = 'en', true;
   let list = '';
   try { const x = new XMLHttpRequest(); x.open('GET', 'lang/' + code + '.txt', false); x.send(); if (x.status < 400) list = x.responseText; } catch (e) { phone.log('language ' + code + ': ' + e); }

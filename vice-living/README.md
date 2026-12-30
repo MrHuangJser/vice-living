@@ -4,7 +4,7 @@ Buy homes, furniture, businesses, cars, clothes and pets from the game's own pho
 
 | Homes | Motel rooms | Garages | Businesses | Vehicles | Furniture | Clothes | Pets |
 |---|---|---|---|---|---|---|---|
-| 125 | 8 | 140 | 613 | 361 | 4,588 | 4,843 | 56 |
+| 125 | 8 | 140 | 613 | 361 | 4,596 | 4,843 | 56 |
 
 **[Install](#install)** · **[If something doesn't work](#if-something-doesnt-work)** · **[What's new](https://github.com/pictoe/vice-living/blob/main/CHANGELOG.md)** · **[Discord](https://discord.gg/ZxV4s7hkH)**
 
@@ -147,7 +147,7 @@ You don't need phone-kit. If you have it for other mods, leave it: the two run s
 | [larp-more-better](https://github.com/larp-more-better/larp-more-better) | 0.8.1, 0.9.1 (homes, the phone apps, money and menus; not our whole test) |
 | Tequila | 0.7.1 and 0.8.1, each with its classic and its native engine (the phone apps and homes, not our whole test) |
 | VODKA Continued | 1.1.3 with its normal renderer (the phone apps and homes, not our whole test) |
-| VISE | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9, 0.9.10, 1.0.1, 1.1.0, 1.2.0, 1.2.1 |
+| VISE | 0.6.0, 0.8.0, 0.9.5, 0.9.8, 0.9.9, 0.9.10, 1.0.1, 1.1.0, 1.2.0, 1.2.1, 1.2.2 |
 
 Others will most likely work. The installer says so when yours isn't on the list.
 
@@ -168,6 +168,16 @@ Others will most likely work. The installer says so when yours isn't on the list
 - **No daily copy:** put an empty file `no-backup.txt` in the `ViceLiving` folder.
 
 What you own belongs to a story save. Back that up too if you go back and forth: it's the `saves` folder inside your runner's `data` folder.
+
+### A save with homes of its own
+
+By default every story save in the game folder has the same homes, cars, businesses and clothes from Vice Living. A save can have its own: open **Real Estate > Settings > This Save**.
+
+- **Start With Nothing:** for a new story. Nothing bought yet, in this save only.
+- **Start With a Copy of Everything:** what you own now, and from here on it goes its own way.
+- **Share With My Other Saves:** back to what they all have. What this save had is kept, and **Back to What This Save Had** brings it back.
+
+**Save your game afterwards.** The choice is written into the story save itself, so it comes along when you load that save, and Vice Living changes over a second or two later. It begins with your settings from before; home designs, add-ons and the language are the same everywhere. A **New Game** never takes a save's own homes along: it shares like any other save, until you choose here. It needs VISE 0.6 or newer. On disk, such a save's things are in `ViceLiving\worlds`, in the daily backup too.
 
 ### By hand
 
@@ -221,39 +231,55 @@ Open the phone (D-pad up, or the Up arrow on a keyboard). With VISE 0.9.5 or new
 
 Inside an app, use the D-pad (or the arrows), A (or Enter or Space) and B (or R or Ctrl on a keyboard; R is the key the phone itself uses for Back). B or R on an app's first page goes back to the home screen.
 
-**Your language.** The phone apps and the texts in the world come in English, Portuguese (Brazil), Spanish (Latin America), German, French, Turkish, Russian and Simplified Chinese. Vice Living takes the language of your Windows; at the bottom of Real Estate, **Language** changes it. The Chinese one was written by Feng-hua-A; the others were made by machine to begin with, so better words are welcome: each language is one plain text file in `ViceLiving\phone\app\lang`, with a line for each text, and another language is a copy of such a file with a new name (`it-IT.txt`, `ru-RU.txt`, `ja-JP.txt`: Cyrillic, Japanese and Korean show correctly in the game too). The names of clothes, cars, furniture and places stay as the game has them.
+**Your language.** The phone apps and the texts in the world come in English, Portuguese (Brazil), Spanish (Latin America), German, French, Turkish, Russian, Arabic and Simplified Chinese. Vice Living takes the language of your Windows. **Language** in Real Estate > Settings lists them all, and if Windows is in English but your region isn't, Real Estate offers yours at the top. The Chinese one was written by Feng-hua-A; the others were made by machine to begin with, so better words are welcome: each language is one plain text file in `ViceLiving\phone\app\lang`, with a line for each text, and another language is a copy of such a file with a new name (`it-IT.txt`, `ru-RU.txt`, `ja-JP.txt`: Cyrillic, Japanese and Korean show correctly in the game too). The names of clothes, cars, furniture and places stay as the game has them.
 
 With VISE 0.9.8, news about your homes, tenants and businesses comes as a message on the phone, and the app it's about gets a dot. With other versions it shows in the corner of the screen.
 
 ## At home
 
-Everything else happens in the world, with no menu. Look at something and its name appears with what you can do. Only the thing in the middle of your view is labelled. Press **E** or **D-pad right** to use it. Hold the button for the second action, where there is one. The prompts name the keys of what you used last: keyboard keys, or a controller's buttons (Cross, Circle, L1... on a PlayStation pad).
+Everything else happens in the world, with no menu. Look at something and its name appears with what you can do. Only the thing in the middle of your view is labelled. What you can do shows in the corner, in the game's own button prompts:
+
+- **E** or **D-pad right**: the first thing. In this manual, "tap" means this.
+- **R** or **X** (Square on a PlayStation pad): the second thing, where there is one. In this manual, "hold" means this. Holding E still does it as well. Where it costs money, writes over an outfit or packs up your camp, hold R for a moment: a short press is reload or jump, and does none of that.
+
+In Real Estate > **Settings**, **Button Prompts** changes how they look: **Like the Game**, **Like the Game, With Names** (the name of the thing stays on the screen), or **In a Bar** as before 1.27, with E held for the second action. **Prompts Fade Away** takes them off the screen after a few seconds; the buttons still work. In Russian, Arabic and Chinese the bar shows always, because the game's own letters don't have theirs. Without VISE it's the bar too.
 
 - **Your keys:** the real doors of a home you own unlock as you come near and lock again when you've gone, so you walk in and out through the front door like the owner: no kicking it in, and no police. The gates on your land unlock too, and the wide ones open for your car as you drive up and shut behind you.
 - **On the map:** homes, garages and businesses, yours and the ones for sale, have their own icons, and each marker carries the place's name ("(for sale)" if it isn't yours). With VISE 0.9.8 the map key also has a **Vice Living** section with everything you own.
 - **Guards and police:** near a home or garage you own, or a home you're looking at, private security leaves you alone. At a home you own they work for you, and go after whoever attacks you. A wanted level you get just for being at a home, garage or business of yours is cleared; one you bring along, or earn there by shooting or hurting someone, stays. `guards_leave_you=0` in `ViceLiving\homes.ini` turns both off (with the game closed).
-- **For Sale signs:** a home you can buy has a sign out front, where there's open ground for one. **E** tells you what it is and what it costs. Hold **E**, and hold it once more to be sure, and the home is yours. `sale_signs=0` in `ViceLiving\homes.ini` takes the signs away.
+- **For Sale signs:** a home you can buy has a sign out front, where there's open ground for one. **E** tells you what it is and what it costs. Hold **R**, and once more to be sure, and the home is yours. `sale_signs=0` in `ViceLiving\homes.ini` takes the signs away.
 - **Glass doors** that the game never opens, like the ones to a mansion's pool: press **E** at one to step through.
 - **Front door:** press **E** at it and you open it and walk through, in or out. A home whose door isn't a real one in the world takes you through in the dark; `front_door=jump` in `ViceLiving\homes.ini` does that everywhere. Outside your home, looking at the house offers **Go inside**. The first time, the place you stand becomes the front door.
-- **Wake up here:** hold the button at the front door inside one of your homes, or at one of the house's own beds. You then start in that home when the game starts and after you die. Hold it again to stop. One home at a time. When you die during a mission, the game's own respawn is kept.
-- **Safe:** stands against a wall near the way in. Tap to put all your cash in; hold to take it out. Selling the home pays out what's in it.
-- **Beds**, yours and the house's own (look at one): sleep until 07:00 at night, or take a 3-hour nap by day. **Alarm Clock** in Real Estate sets another hour to wake up, from 05:00 to 12:00. Either one heals you, and you get up beside the bed. Hold to move a bed you bought.
+- **Wake up here:** press **R** at the front door inside one of your homes, or at one of the house's own beds. You then start in that home when the game starts and after you die. Hold it again to stop. One home at a time. When you die during a mission, the game's own respawn is kept.
+- **Safe:** stands against a wall near the way in. Tap to put all your cash in; hold to take it out. With no cash on you, a tap takes it out. Selling the home pays out what's in it.
+- **Beds**, yours and the house's own (look at one): sleep until 07:00 at night, or take a 3-hour nap by day. **Alarm Clock** in Real Estate > Settings sets another hour to wake up, from 05:00 to 12:00. Either one heals you, and you get up beside the bed. Hold to move a bed you bought.
 - **Wardrobes and chests of drawers** (ones you bought, and the house's own): change clothes. Tap to put on your next saved outfit; hold to save what you're wearing as an outfit. A piece you bought in the Boutique and haven't worn yet is offered first. Jason and Lucia have 8 outfits each; when all 8 are used, saving goes over the one worn last. An outfit is clothes, shoes and accessories only: hair, face and makeup stay as they are, so the Character Creator's look is kept. Move a wardrobe of yours in Rearrange House. Outfits are kept in `ViceLiving\wardrobe.ini`.
-- **Chairs and sofas:** tap to sit down, tap again to stand up. Hold to pick it up and move it instead. The house's own chairs, sofas and stools work too: look at one within a couple of metres and tap. Out in the world, benches, chairs and loungers take a hold instead of a tap, so they don't get in the way of picking things up, and not with a weapon out or at a gang's hideout. **Sit Down Away From Home** in the Real Estate app turns that off.
+- **Chairs and sofas:** tap to sit down, tap again to stand up. Hold to pick it up and move it instead. The house's own chairs, sofas and stools work too: look at one within a couple of metres and tap. Out in the world, benches, chairs and loungers take a hold instead of a tap, so they don't get in the way of picking things up, and not with a weapon out or at a gang's hideout. **Sit Down Away From Home** in Real Estate > Settings turns that off.
 - **Furniture:** everything else: tap to pick it up, walk, then tap to put it down. It goes see-through while it cuts into a wall or other furniture. Putting it down slides it up to a metre clear; if there's no room, it says so and you keep carrying it.
   - Anything of yours standing on it (a lamp on a table) is carried with it and put down with it.
   - It can't block where you come in, the safe or a fixer-upper's tools: "Not here" says which.
   - A painting or frame put down facing a wall hangs on the wall at eye height, slid along it to where it fits. It needs a flat solid wall: not glass, a doorway, a pillar or another frame. Hold the button at a hung piece to turn it round.
 - **You see what they do.** Jason or Lucia bends into the fridge, takes out a bottle and drinks it, stirs at the stove, washes their hands, makes a coffee and drinks it from the cup, lifts the dumbbells, presses the bar on the bench and runs on the treadmill: the game's own animations. In bed the camera stands beside them while the light outside changes. `gestures=0` and `sleep_seen=0` in `ViceLiving\homes.ini` turn off the small ones (safe, wardrobe, light switch) and the sleeping.
-- **Something to sleep in:** choose one of your saved outfits as **Sleepwear** in Real Estate. They go to bed in it, and the wardrobe offers **Get dressed** in the morning: yesterday's clothes, back on.
-- **Lamps:** look at one and press **E**: off, or on again. Hold **E** and its light changes color: warm, cool, red, blue, pink and more. It works on the ones you buy and on the house's own, and stays that way.
-- **TVs:** look at one and press **E**: on, or off again. Hold **E** for the next channel: three with views of Leonida, basketball, The Doctor, commercials, two video games, a DVD and static. The old sets with a tube have their own. It works on every TV in the Furniture app and on most of those a home comes with. From the sofa, press E with the TV in view and you use the remote. The pictures are the game's own: they glow well in the evening and look pale in bright daylight. Having fun in front of a TV that's on fills **fun** faster than a dark one.
-- **Arcade machines:** the same: E switches one on or off, holding E changes the game.
+- **Something to sleep in:** choose one of your saved outfits under **Sleep In** in Real Estate > Settings. They go to bed in it, and the wardrobe offers **Get dressed** in the morning: yesterday's clothes, back on.
+- **Lamps:** look at one and press **E**: off, or on again. Press **R** and its light changes color: warm, cool, red, blue, pink and more. It works on the ones you buy and on the house's own, and stays that way.
+- **TVs:** look at one and press **E**: on, or off again. Press **R** for the next channel: three with views of Leonida, basketball, The Doctor, commercials, two video games, a DVD and static. The old sets with a tube have their own. It works on every TV in the Furniture app and on most of those a home comes with. From the sofa, press E with the TV in view and you use the remote. The pictures are the game's own: they glow well in the evening and look pale in bright daylight. Having fun in front of a TV that's on fills **fun** faster than a dark one.
+- **Arcade machines:** the same: E switches one on or off, R changes the game.
 - **Life at home:** the home's own things work too. Look at one and press **E**: a **fridge** for a drink (heals a quarter; hold at the house's own fridge for a snack, which heals all of it), a **stove** to cook a meal (heals all of it), a **sink** to wash up, a **shower** or **bath** to wash off blood and dirt, **gym equipment** (treadmill, weight bench, exercise bike, dumbbells) to work out and get your stamina back. A **coffee machine** makes you a cup, which wakes you up a little. You see it all happen, with the game's own movements; where the game has none that fit, the screen goes dark for a moment. **E** stops it early. `gestures=0` in `ViceLiving\homes.ini` leaves out reaching for lamps, the safe and the wardrobe. A **mirror** turns the camera round so you can see yourself for 15 seconds (**E** again, or walking off, puts it back sooner). A fridge, stove, sink, shower, bath or mirror you buy in the Furniture app works the same way; holding the button moves it.
 - **Go Home:** the first thing in Real Estate when you own a home: one press takes you there. With several homes you choose which.
 - **Fixer-uppers:** every job puts its tool out in the room: a broom to sweep, a mop bucket, a toolbox, a drill, a spray bottle or a cleaning trolley. Use the tool to do the job. Each finished job leaves the home in better shape.
 
 The button does nothing while LB or RB is held, while the phone is out, or while Kerosene's, ViceMenu's or Character Creator's menu is open. So their button combinations never trigger it.
+
+## New looks
+
+The game's makers furnished many of its homes several times over, each time in another style. In 1.27 you can have them all. Open a home of yours in Real Estate:
+
+- **New Look:** a designer does the whole home over, with furniture, pictures, floors and walls, all of one style. There are 95 looks for 13 layouts, between 1 and 21 each. Your own furniture goes to storage first, and how it stood is kept under **Home Designs**. **Back to How It Came** is free, any time.
+- **Floors and Walls:** only one thing at a time, and your furniture stays where it is: the floor, the walls, the carpet or the curtains, and in some homes the kitchen and its worktops.
+
+Some furnishings can only be changed in an empty house. Then the phone says so, and it's done when you've been out for a minute.
+
+What you paid for once stays yours in that home. A design you save remembers its look, so others who use it get the same walls. Homes from the story, motel rooms, motorhomes and empty lots only come one way.
 
 ## Empty lots
 

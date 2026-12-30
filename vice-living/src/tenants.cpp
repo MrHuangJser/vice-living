@@ -4,6 +4,7 @@
 //
 // Everything about a person follows from one number (who.<id>), so a save keeps no more than that, their mood and what is broken. Without tenants in the
 // economy (Relaxed, or tenants=0) none of this runs: the rent just comes in, as before.
+#include "worlds.h"
 #include "kerosene.h"
 #include "parts.h"
 
@@ -36,8 +37,8 @@ struct Person { std::string name, job, says; int age = 0, offer = 100, care = 1,
 util::Ini g_ini;
 bool g_read = false;
 bool g_paying = false;
-void load() { if (!g_read) g_read = true, g_ini.load(util::dataDir() + L"tenants.ini"); }
-void save() { g_ini.save(util::dataDir() + L"tenants.ini", "Vice Living: who rents your homes. who: the person (a number), mood 0-100, broke: what's broken, apps: who'd like to move in"); }
+void load() { if (!g_read) g_read = true, g_ini.load(worlds::dir() + L"tenants.ini"); }
+void save() { g_ini.save(worlds::dir() + L"tenants.ini", "Vice Living: who rents your homes. who: the person (a number), mood 0-100, broke: what's broken, apps: who'd like to move in"); }
 int get(const char* k, const std::string& id, int def = 0) { load(); return g_ini.geti(std::string(k) + "." + id, def); }
 void set(const char* k, const std::string& id, int v) { load(); g_ini.set(std::string(k) + "." + id, std::to_string(v)); }
 void drop(const char* k, const std::string& id) { load(); g_ini.set(std::string(k) + "." + id, ""); }

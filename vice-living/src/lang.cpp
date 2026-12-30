@@ -8,6 +8,8 @@
 
 #include <unordered_map>
 
+namespace phone { std::string js(const std::string& s); }
+
 namespace lang {
 namespace {
 struct Shape { std::vector<std::string> lit; std::vector<int> num; std::vector<char> digits; std::string to; size_t len = 0; };  // lit[0] {num[0]} lit[1] {num[1]} ...; digits: {0#}, a number only
@@ -31,17 +33,27 @@ std::vector<std::string> all() {
     std::sort(v.begin(), v.end());
     return v;
 }
-// Windows' own language: that very one, else another of the same tongue (es-ES gets es-MX), else English
-std::string automatic() {
-    wchar_t w[LOCALE_NAME_MAX_LENGTH] = {};
-    if (!LCIDToLocaleName(MAKELCID(GetUserDefaultUILanguage(), SORT_DEFAULT), w, LOCALE_NAME_MAX_LENGTH, 0)) return "";
-    const std::string mine = util::toUtf8(w);
+// The file for that language: that very one, else another of the same tongue (es-ES gets es-MX), else none
+std::string fileFor(const std::string& mine) {
     std::string near2;
     for (const std::string& c : all()) {
         if (c == mine) return c;
         if (c.substr(0, 2) == mine.substr(0, 2)) near2 = c;
     }
     return near2;
+}
+std::string automatic() {  // Windows' own language
+    wchar_t w[LOCALE_NAME_MAX_LENGTH] = {};
+    return LCIDToLocaleName(MAKELCID(GetUserDefaultUILanguage(), SORT_DEFAULT), w, LOCALE_NAME_MAX_LENGTH, 0) ? fileFor(util::toUtf8(w)) : "";
+}
+std::string region() {  // the language of the dates and numbers: an English Windows in Russia has Russian ones (#48)
+    wchar_t w[LOCALE_NAME_MAX_LENGTH] = {};
+    return GetUserDefaultLocaleName(w, LOCALE_NAME_MAX_LENGTH) ? fileFor(util::toUtf8(w)) : "";
+}
+std::string nameOf(const std::string& code) {  // as it calls itself: the file's first line
+    for (const std::string& l : util::readLines(folder() + util::toWide(code) + L".txt"))
+        if (l.size() > 2 && l[0] == '#') return util::trim(l.substr(1));
+    return code;
 }
 bool split(const std::string& s, Shape& out) {  // the text's {0}, {1#}...: false if it has none
     size_t a = 0;
@@ -159,7 +171,13 @@ std::string show(const std::string& t) {
     if (g_seen.size() > 2000) g_seen.clear();  // (prompts with a distance or a percent in them never end)
     return g_seen[t] = line(t);
 }
-void text(const char* t, float x, float y, float size, uint32_t rgba, int align) { drawText(g_code.empty() ? t : show(t).c_str(), x, y, size, rgba, align); }
+// Words of both kinds in one line ("E: ...   Hold E: ...") would change places otherwise (seen in the game, 29 Dec 2026).
+std::string rtl(const std::string& s) {
+    for (const char c : s)
+        if (const auto b = static_cast<unsigned char>(c); b >= 0xD6 && b <= 0xDB) return "\xE2\x80\xAB" + s + "\xE2\x80\xAC";  // (U+0590 to U+06FF; "right to left" and its end)
+    return s;
+}
+void text(const char* t, float x, float y, float size, uint32_t rgba, int align) { drawText(g_code.empty() ? t : rtl(show(t)).c_str(), x, y, size, rgba, align); }
 std::string code() { return g_code; }
 std::string row() {
     if (g_choice == "auto" || g_choice.empty()) return "Automatic (" + (g_code.empty() ? std::string("English") : g_name) + ")";
@@ -176,8 +194,32 @@ std::string next() {
     read(g_choice == "auto" ? automatic() : g_choice == "en" ? "" : g_choice);
     return "Language: " + row();
 }
+std::string use(const std::string& code) {  // "auto", "en" or a file's
+    const std::vector<std::string> v = all();
+    if (code != "auto" && code != "en" && std::find(v.begin(), v.end(), code) == v.end()) return "That language isn't there any more";
+    g_choice = code;
+    util::Ini ini;
+    ini.set("language", g_choice);
+    ini.save(choicePath(), "# Vice Living's language: auto (Windows' own), en, or a file of phone\\app\\lang\n");
+    read(code == "auto" ? automatic() : code == "en" ? "" : code);
+    return "Language: " + row();
+}
+// For the phone: [code, its own name] of each, the choice, and the one to offer: Windows is English here, the region isn't, and nothing is chosen.
+std::string json() {
+    static const std::vector<std::pair<std::string, std::string>> names = [] {
+        std::vector<std::pair<std::string, std::string>> v;
+        for (const std::string& c : all()) v.emplace_back(c, nameOf(c));
+        return v;
+    }();
+    static const std::string here = automatic().empty() ? region() : "";
+    std::string s;
+    for (const auto& n : names) s += (s.empty() ? "[" : ",[") + phone::js(n.first) + "," + phone::js(n.second) + "]";
+    return ",\"langs\":[" + s + "],\"langIs\":" + phone::js(g_choice.empty() ? "auto" : g_choice) + ",\"langAsk\":" + phone::js(g_choice == "auto" || g_choice.empty() ? here : "");
+}
 std::string lab(const std::string& sub, const std::string& arg) {
     if (sub == "next") return next();
+    if (sub == "use") return use(arg);
+    if (sub == "json") return json();
     if (sub == "show") return show(arg);
     if (sub == "say") { util::notify("%s", arg.c_str()); return "said"; }  // a message in the corner (tests of notes.cpp)
     if (sub == "set") { g_choice = arg; read(arg == "auto" ? automatic() : arg == "en" ? "" : arg); return row(); }  // (not kept)

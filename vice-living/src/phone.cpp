@@ -16,6 +16,8 @@
 #include <iterator>
 #include "kerosene.h"
 #include "lang.h"
+#include "worlds.h"
+#include "prompts.h"
 #include "getlook.h"
 
 #include <algorithm>
@@ -1300,7 +1302,7 @@ void writeCatalog() {
     int64_t b[4] = {};
     const bool money = wallet::balances(b) == wallet::Result::Ok;
     const std::string s = "{" + homes::phoneJson() + "," + garage::phoneJson() + "," + biz::phoneJson() + "," + clothes::phoneJson() + "," + getlook::json() + "," + garages::phoneJson() + "," + career::phoneJson() + "," + crime::phoneJson() + "," + addon::phoneJson() + "," + pets::phoneJson() + "," + economy::phoneJson() + "," + needs::phoneJson() +
-                          ",\"lang\":" + js(lang::code()) + ",\"langRow\":" + js(lang::row()) +
+                          ",\"lang\":" + js(lang::code()) + ",\"langRow\":" + js(lang::row()) + lang::json() + ",\"world\":" + worlds::json() + ",\"prompts\":" + prompts::json() +
                           util::fmt(",\"knocks\":%s,\"fixers\":%s,\"seats\":%s,\"savings\":%lld,\"waits\":%lld,\"cash\":%lld,\"bank\":%lld,\"leonida\":%lld}", homes::visitsOn() ? "true" : "false", homes::fixersOn() ? "true" : "false", homes::worldSeatsOn() ? "true" : "false", (long long)economy::savings(), (long long)(biz::held() - economy::savings()), money ? (long long)b[0] : -1LL, money ? (long long)b[1] : -1LL,
                                     (long long)bank::balance());  // Leonida Account's balance, -1 without it (bank.cpp)
     static bool s_shopFile = false;  // the Mod Shop's list (v1.16) is there from the start: written when it opens
@@ -1339,7 +1341,7 @@ std::string dispatch(const std::string& what, const std::string& act, const std:
     return what == "homes" ? homes::phoneAct(act, id) : what == "garage" ? garage::phoneAct(act, id)
          : what == "biz" ? biz::phoneAct(act, id) : what == "clothes" ? clothes::phoneAct(act, id)
          : what == "garages" ? garages::phoneAct(act, id) : what == "pets" ? pets::phoneAct(act, id)
-         : what == "eco" ? economy::phoneAct(act, id) : what == "shop" ? modshop::phoneAct(act, id) : what == "career" ? career::phoneAct(act, id) : what == "crime" ? crime::phoneAct(act, id) : what == "addons" ? addon::phoneAct(act, id) : std::string("Unknown request");
+         : what == "eco" ? economy::phoneAct(act, id) : what == "shop" ? modshop::phoneAct(act, id) : what == "career" ? career::phoneAct(act, id) : what == "crime" ? crime::phoneAct(act, id) : what == "addons" ? addon::phoneAct(act, id) : what == "world" ? worlds::request(act, id) : std::string("Unknown request");
 }
 bool phoneOut() { return PED::IS_PED_RUNNING_MOBILE_PHONE_TASK(game::me(), FALSE) != FALSE; }
 void tripTick(double now) {

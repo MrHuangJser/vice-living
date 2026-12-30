@@ -7,6 +7,7 @@
 #include <utility>
 #include <set>
 #include "kerosene.h"
+#include "worlds.h"
 #include "labels.h"
 #include "lang.h"
 #include "staff.h"
@@ -96,7 +97,7 @@ std::string unquote(std::string s) {
     if (s.size() >= 2 && s.front() == '"' && s.back() == '"') s = s.substr(1, s.size() - 2);
     return s;
 }
-std::wstring iniPath() { return util::dataDir() + L"businesses.ini"; }
+std::wstring iniPath() { return worlds::dir() + L"businesses.ini"; }
 void saveIni() { g_ini.save(iniPath(), "Vice Living: your businesses (Businesses page). own.<place id>=1, paid.<id>: price paid, uncollected: your savings, money BuckMe had no room for"); }
 bool owned(const Place& p) { return g_ini.geti("own." + p.id, 0) == 1; }
 std::map<std::string, std::string> g_lines;  // an add-on's places for sale, as they're written down when you buy one (place.<id>)

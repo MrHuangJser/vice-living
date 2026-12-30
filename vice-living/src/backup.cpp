@@ -20,7 +20,7 @@ bool theirs(std::wstring name) {
     for (wchar_t& c : name) c = wchar_t(towlower(c));
     const size_t dot = name.find_last_of(L'.');
     if (dot == std::wstring::npos || (name.substr(dot) != L".ini" && name.substr(dot) != L".txt")) return false;
-    for (const wchar_t* n : {L"clothes.txt", L"clothes-street.txt", L"stores.txt", L"built-in.txt", L"acts.txt", L"lamps.txt", L"salon.txt", L"looks.txt", L"furniture.txt", L"garages.txt", L"homes.txt", L"living.txt", L"hideouts.txt", L"locations.txt", L"mess-sets.txt", L"motels.txt",
+    for (const wchar_t* n : {L"clothes.txt", L"clothes-street.txt", L"stores.txt", L"built-in.txt", L"acts.txt", L"lamps.txt", L"salon.txt", L"looks.txt", L"interiors.txt", L"furniture.txt", L"garages.txt", L"homes.txt", L"living.txt", L"hideouts.txt", L"locations.txt", L"mess-sets.txt", L"motels.txt",
                              L"objects.txt", L"peds.txt", L"pets.txt", L"vehicle-parts.txt", L"vehicles.txt", L"install-report.txt", L"setscan.txt", L"command.txt", L"no-backup.txt"})
         if (name == n) return false;
     return true;
@@ -87,6 +87,10 @@ void daily() {
                 mine.push_back(L"addons\\" + a + L"\\" + dir + n);
             }
     }
+    for (const std::wstring& w : list(from + L"worlds\\*", true)) {  // (v1.27) the saves with homes of their own
+        CreateDirectoryW((to + L"\\worlds").c_str(), nullptr), CreateDirectoryW((to + L"\\worlds\\" + w).c_str(), nullptr);
+        for (const std::wstring& n : list(from + L"worlds\\" + w + L"\\*", false)) if (theirs(n)) mine.push_back(L"worlds\\" + w + L"\\" + n);
+    }
     int done = 0;
     for (const std::wstring& n : mine) done += CopyFileW((from + n).c_str(), (to + L"\\" + n).c_str(), TRUE) != 0;
     util::log("backup: %d of %d files of yours copied to Documents\\Vice Living\\backup\\%s", done, int(mine.size()), util::toUtf8(folderName() + L"\\" + day).c_str());
@@ -107,6 +111,11 @@ void daily() {
             RemoveDirectoryW((old + L"\\addons\\" + a).c_str());
         }
         RemoveDirectoryW((old + L"\\addons").c_str());
+        for (const std::wstring& w : list(old + L"\\worlds\\*", true)) {
+            for (const std::wstring& n : list(old + L"\\worlds\\" + w + L"\\*", false)) if (theirs(n)) DeleteFileW((old + L"\\worlds\\" + w + L"\\" + n).c_str());
+            RemoveDirectoryW((old + L"\\worlds\\" + w).c_str());
+        }
+        RemoveDirectoryW((old + L"\\worlds").c_str());
         RemoveDirectoryW(old.c_str());
     }
 }

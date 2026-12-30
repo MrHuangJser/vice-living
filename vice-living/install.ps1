@@ -439,7 +439,7 @@ $testedLmb = '0.8.1', '0.9.1'   # larp-more-better: homes, phone apps, money and
 # The runners that came after VODKA (its last version is from 24 Dec 2026): played with by us, fingerprint = version.
 $runnerNames = @{ 'tequila.exe' = 'Tequila'; 'clancy.exe' = 'Clancy'; 'yotikz.exe' = 'Yotikz'; 'victory-suspect.exe' = 'Suspect'; 'darner.exe' = 'Darner'; 'victory-amd.exe' = 'VIctory-Bogdy'; 'vodka-continued.exe' = 'VODKA Continued' }
 $testedOther = @{ '14bb0a596745887d' = '0.7.1'; '0869b910a8b6d71d' = '0.8.1'; 'ac3d36b67a419881' = '1.1.3' }
-$testedVise = '0.6.0', '0.8.0', '0.9.5', '0.9.8', '0.9.9', '0.9.10', '1.0.1', '1.1.0', '1.2.0', '1.2.1'
+$testedVise = '0.6.0', '0.8.0', '0.9.5', '0.9.8', '0.9.9', '0.9.10', '1.0.1', '1.1.0', '1.2.0', '1.2.1', '1.2.2'
 $runnerIs = ''; $runnerIsDisplay = ''; $viseIs = ''
 $exe = $programs | ForEach-Object { Join-Path $Runner $_ } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if ($exe) {
@@ -513,6 +513,7 @@ function Get-Own($folder) {
         if (Test-Path -LiteralPath (Join-Path $data "clothes\$($d.Name)")) { continue }
         $own += Get-ChildItem -LiteralPath $d.FullName -Recurse -File | ForEach-Object { $_.FullName.Substring($folder.TrimEnd('\').Length + 1) }
     }
+    $own += @(Get-ChildItem -LiteralPath (Join-Path $folder 'worlds') -Recurse -File -EA SilentlyContinue | ForEach-Object { $_.FullName.Substring($folder.TrimEnd('\').Length + 1) })   # what single saves have of their own (1.27)
     foreach ($d in Get-ChildItem -LiteralPath (Join-Path $folder 'addons') -Directory -EA SilentlyContinue) {   # add-ons (1.26); one over 50 MB isn't copied; uninstalling leaves them all where they are
         $all = @(Get-ChildItem -LiteralPath $d.FullName -Recurse -File)
         if (($all | Measure-Object Length -Sum).Sum -gt 50MB) { continue }

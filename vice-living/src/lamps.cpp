@@ -2,6 +2,7 @@
 // (a switch, a color, a brightness); what you chose for the house's own lamps is kept in home-lamps.txt, a bought one keeps it with the piece.
 #include "lamps.h"
 #include "doors.h"
+#include "worlds.h"
 
 namespace lamps {
 namespace {
@@ -12,7 +13,7 @@ constexpr int kCount = int(sizeof(kColors) / sizeof(kColors[0]));
 struct Kept { std::string home; uint64_t key; Vector3 at; int state; };
 std::vector<Kept> g_kept;
 bool g_read = false;
-std::wstring path() { return util::dataDir() + L"home-lamps.txt"; }
+std::wstring path() { return worlds::dir() + L"home-lamps.txt"; }  // (your homes' lamps: a save with homes of its own has its own)
 void readKept() {
     if (g_read) return;
     g_read = true;

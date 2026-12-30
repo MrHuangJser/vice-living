@@ -4,6 +4,7 @@
 //
 // Only by day, in a home of yours with a front door the mod knows, never on missions, with the police after you or during a party.
 // neighbours=0 in homes.ini turns it off. What they think of you is kept in neighbours.ini.
+#include "worlds.h"
 #include "kerosene.h"
 #include "engine.h"
 #include "parts.h"
@@ -59,7 +60,7 @@ int g_knocks = 0, g_took = 0, g_visit = 0;  // g_took: knocks whose animation wa
 bool g_making = false;
 std::mt19937 g_rng{GetTickCount() ^ 0x6e65u};
 
-std::wstring file() { return util::dataDir() + L"neighbours.ini"; }
+std::wstring file() { return worlds::dir() + L"neighbours.ini"; }
 void load() { if (!g_read) g_read = true, g_ini.load(file()); }
 void save() { g_ini.save(file(), "# Vice Living: the people next door, and what they think of you\n"); }
 Owed g_owed{g_ini, save};

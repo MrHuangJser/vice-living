@@ -18,6 +18,8 @@
 //  * Workshop (v1.21): engine, brakes, tires and body of a road car of yours, while you're beside it or it's kept in a garage of
 //    yours. The game's own power, top speed, tire and body natives, set again whenever you drive it; braking is ours (Kerosene's
 //    Brake Power, MIT, see LICENSE-Kerosene).
+#include "prompts.h"
+#include "worlds.h"
 #include "addons.h"
 #include "career.h"
 #include "kerosene.h"
@@ -102,7 +104,7 @@ int g_main = -1, g_car = -1, g_dealer = -1, g_dealerCat = -1, g_phone = -1;
 int g_cur = -1, g_curCat = 0;
 double g_saveAt = 0;
 
-std::wstring path() { return util::dataDir() + L"garage.txt"; }
+std::wstring path() { return worlds::dir() + L"garage.txt"; }
 
 void load() {
     g_loaded = true;
@@ -1597,7 +1599,9 @@ bool workFrame(double now) {
     if (g_bench.car < 0 || g_bench.car >= int(g_cars.size())) return false;
     const Car& c = g_cars[size_t(g_bench.car)];
     if (!(c.fix & (1 << g_bench.job))) return false;
-    std::string line = homes::useKey() + ":  " + kFaults[g_bench.job].doing + "  (" + homes::moneyText(partsCost(c.key, g_bench.job)) + " in parts)";
+    const std::string doing = std::string(kFaults[g_bench.job].doing) + "  (" + homes::moneyText(partsCost(c.key, g_bench.job)) + " in parts)";
+    if (prompts::show(doing, c.fix & (c.fix - 1) ? "Another job" : "", util::now())) return true;
+    std::string line = homes::useKey() + ":  " + doing;
     if (c.fix & (c.fix - 1)) line += "      Hold " + homes::useKey() + ":  Another job";
     line = lang::show(line);
     const float w = std::clamp(float(line.size()) * 0.0056f + 0.04f, 0.40f, 0.96f);

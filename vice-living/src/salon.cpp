@@ -2,6 +2,7 @@
 // and a tattoo were gone, seen in the game that night. So ViceLiving\salon-own.ini has what each lead has on (jason.on, lucia.on:
 // piece:category:the piece it took the place of) beside what they've paid for. What a load, a switch or a scene took off goes on
 // again, what you changed yourself stays changed. A part the Character Creator keeps is its business: own::tellCreator says so.
+#include "worlds.h"
 #include "kerosene.h"
 #include "ownclothes.h"
 #include "parts.h"
@@ -33,7 +34,7 @@ std::vector<On>& on(char who) {
     if (!g_loaded) {
         g_loaded = true;
         util::Ini ini;
-        ini.load(util::dataDir() + L"salon-own.ini");
+        ini.load(worlds::dir() + L"salon-own.ini");
         for (int i = 0; i < 2; ++i)
             for (const std::string& t : util::split(ini.get(i ? "lucia.on" : "jason.on"), ',')) {
                 On o;
@@ -46,13 +47,13 @@ std::vector<On>& on(char who) {
 }
 void keep() {
     util::Ini ini;
-    ini.load(util::dataDir() + L"salon-own.ini");
+    ini.load(worlds::dir() + L"salon-own.ini");
     for (int i = 0; i < 2; ++i) {
         std::string w;
         for (const On& o : g_on[i]) w += util::fmt("%s%08X:%08X:%08X", w.empty() ? "" : ",", o.id, o.cat, o.under);
         ini.set(i ? "lucia.on" : "jason.on", w);
     }
-    ini.save(util::dataDir() + L"salon-own.ini", "# Vice Living: haircuts, colours, nails and tattoos each lead has paid for, and has on (piece:category:the piece before it)\n");
+    ini.save(worlds::dir() + L"salon-own.ini", "# Vice Living: haircuts, colours, nails and tattoos each lead has paid for, and has on (piece:category:the piece before it)\n");
 }
 bool drop(std::vector<On>& l, uint32_t id) {
     const size_t n = l.size();

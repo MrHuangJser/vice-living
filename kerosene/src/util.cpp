@@ -47,9 +47,18 @@ std::string fmt(const char* f, ...) {
     const std::string translated = i18n::tr(f ? f : "");
     va_list ap;
     va_start(ap, f);
-    vsnprintf(buf, sizeof(buf), translated.c_str(), ap);
+    va_list again;
+    va_copy(again, ap);
+    const int n = vsnprintf(buf, sizeof(buf), translated.c_str(), ap);
     va_end(ap);
-    return buf;
+    std::string out(buf);
+    if (n >= int(sizeof(buf))) {  // longer than that: whole, not cut (Vice Living's phone data)
+        out.assign(size_t(n) + 1, 0);
+        vsnprintf(&out[0], out.size(), translated.c_str(), again);
+        out.resize(size_t(n));
+    }
+    va_end(again);
+    return out;
 }
 
 void log(const char* f, ...) {

@@ -36,6 +36,8 @@ std::deque<Event> g_in;  // events for Vice Living, oldest first
 const char kPrefix[] = "leonida_account.";
 const char kNotes[] = "vice_living.phone.notes";  // the script's answer: the game's phone can show our notes
 const char kPadAsk[] = "vice_living.phone.pad_ask";  // the script, while an app is open: tell me the pad's buttons
+const char kPrompt[] = "vice_living.prompt_is";  // the script: whether the game's own button prompts show (v1.27)
+const char kWorld[] = "vice_living.world";  // the script: what the save you're in says about its homes (v1.27)
 const char kToHost[] = "vice_living.phone.to_host";
 const char kFromHost[] = "vice_living.phone.host";
 
@@ -436,7 +438,9 @@ void VISE_CALL onEvent(void*, vise_str_view_t name, vise_str_view_t payload) {
     }
     const bool bank = name.len >= sizeof(kPrefix) - 1 && memcmp(name.data, kPrefix, sizeof(kPrefix) - 1) == 0;
     const bool ours = (name.len == sizeof(kNotes) - 1 && memcmp(name.data, kNotes, name.len) == 0) ||
-                      (name.len == sizeof(kPadAsk) - 1 && memcmp(name.data, kPadAsk, name.len) == 0);
+                      (name.len == sizeof(kPadAsk) - 1 && memcmp(name.data, kPadAsk, name.len) == 0) ||
+                      (name.len == sizeof(kWorld) - 1 && memcmp(name.data, kWorld, name.len) == 0) ||
+                      (name.len == sizeof(kPrompt) - 1 && memcmp(name.data, kPrompt, name.len) == 0);
     if (!bank && !ours) return;
     std::lock_guard<std::mutex> g(g_lock);
     if (g_in.size() >= 64) g_in.pop_front();

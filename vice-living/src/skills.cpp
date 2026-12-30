@@ -7,6 +7,7 @@
 //   People       chats with your neighbor, parties, deliveries     customers pay you a little more on a shift
 //
 // At most 40 points a skill and day of the game's calendar: level 1 is a day or two away, level 5 some weeks. One file, skills.ini.
+#include "worlds.h"
 #include "kerosene.h"
 
 #include <algorithm>
@@ -31,7 +32,7 @@ const Deed kDeeds[] = {{"stove", 0, 10}, {"treadmill", 1, 10}, {"benchpress", 1,
                        {"repair", 2, 8}, {"carfix", 2, 10}, {"chat", 3, 6}, {"party", 3, 15}, {"delivery", 3, 3}};
 util::Ini g_ini;
 bool g_read = false;
-std::wstring file() { return util::dataDir() + L"skills.ini"; }
+std::wstring file() { return worlds::dir() + L"skills.ini"; }
 void load() { if (!g_read) g_read = true, g_ini.load(file()); }
 void save() { g_ini.save(file(), "# Vice Living: what Jason and Lucia are good at, in points\n"); }
 int points(const std::string& who, int k) { return std::clamp(g_ini.geti(who + "." + kSkills[k].key, 0), 0, kNeed[kTop]); }

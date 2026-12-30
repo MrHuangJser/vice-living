@@ -13,6 +13,7 @@
 #include "owed.h"
 #include "crime.h"
 #include "kerosene.h"
+#include "worlds.h"
 #include "parts.h"
 #include "story.h"
 
@@ -109,7 +110,7 @@ struct Say { double at; std::string from, text; };
 std::deque<Say> g_say;
 std::mt19937 g_rng{GetTickCount() ^ 0xCA4E3u};
 
-std::wstring path() { return util::dataDir() + L"career.ini"; }
+std::wstring path() { return worlds::dir() + L"career.ini"; }
 void save();
 Owed g_owed{g_ini, save};
 void save() { g_ini.save(path(), "Vice Living: your career (the Career app). Delete this file to forget it."); }

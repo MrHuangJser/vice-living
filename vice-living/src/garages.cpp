@@ -9,6 +9,8 @@
 //  * v1.16 (issue #9): the real roller door (doors.cpp) lifts as you come up to your garage and comes down when you've
 //    gone. Drive in and stop: E parks it there. On foot, E takes a car out inside the garage, facing the open door.
 // State: garages.ini (own.<id>=1, paid.<id>, door.<id>=x,y,z,heading). The cars: garage.txt's tenth column.
+#include "prompts.h"
+#include "worlds.h"
 #include "career.h"
 #include "kerosene.h"
 #include "lang.h"
@@ -65,7 +67,7 @@ double g_fadeStart = 0, g_fadeUntil = 0;  // the screen darkens while a car goes
 std::atomic<bool> g_working{false};
 
 std::wstring listPath() { return util::dataDir() + L"garages.txt"; }
-std::wstring iniPath() { return util::dataDir() + L"garages.ini"; }
+std::wstring iniPath() { return worlds::dir() + L"garages.ini"; }
 void saveIni() { g_ini.save(iniPath(), "Vice Living: your garages. own.<id>=1, paid.<id>, door.<id>=x,y,z,heading (found in the game)"); }
 bool owned(const Garage& g) { return g_ini.geti("own." + g.id, 0) == 1 || (!g.home.empty() && homes::ownsHome(g.home)); }
 
@@ -487,6 +489,7 @@ bool frame(double now) {
         default: return false;
     }
     const bool acts = g_here.what == Offer::Park || g_here.what == Offer::ParkInside || g_here.what == Offer::TakeOut;
+    if (acts && prompts::show(g_here.what == Offer::Park ? util::fmt("Park it here  (%d of %d spaces used)", int(g_here.cars.size()), g.spaces) : tap, hold, util::now())) return true;
     std::string line = acts ? homes::useKey() + ":  " + tap : tap;
     if (!hold.empty()) line += "      Hold " + homes::useKey() + ":  " + hold;
     bar::line(line, 0.76f, 0.022f, 0.045f, 0.50f);

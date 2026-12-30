@@ -22,6 +22,7 @@
 #include <set>
 
 namespace wardrobe {
+std::wstring (*g_outfitsDir)() = nullptr;  // (Vice Living: outfits of one save only; null: beside everything else)
 namespace {
 // name: the key the code uses (kPlaces, kParts); group 0 clothing, 1 hair & body; male / female: what the menu calls it on
 // a man's or a woman's pages (0.11.0: the game files men's swim and dive tops under the same item type as bikini tops).
@@ -405,7 +406,7 @@ std::string wornIn(int cat) {
 }
 
 // Outfits: lists of worn item ids per character, in Kerosene\outfits.ini.
-std::wstring outfitsPath() { return util::dataDir() + L"outfits.ini"; }
+std::wstring outfitsPath() { return (g_outfitsDir ? g_outfitsDir() : util::dataDir()) + L"outfits.ini"; }
 void saveOutfits(const util::Ini& ini) {
     util::Ini clean;  // only jason_* / lucia_* / model.* keys (an early 0.4.0 build wrote its header without a newline)
     for (const auto& kv : ini.kv) {

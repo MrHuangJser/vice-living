@@ -378,6 +378,40 @@ function booksView(h) {
   b += row('#books/mode', 'Economy', MODES[e.mode][0]);
   return page('Books and Loans', b, bank());
 }
+// (v1.27) How a home looks inside: the game's own furnishings of its layout, each a finished home, and the floors, walls, kitchens and curtains
+// among them to choose by themselves.
+function insideView(h, x) {
+  const w = x && x.owned && !x.rented && x.wear, l = w && (C.interiors || {})[w.of];
+  if (!l) return page('Gone', '');
+  const id = attrId(x.id), at = encodeURIComponent(x.id), pic = (k) => '/looks/' + k + '.jpg';
+  const cost = (k) => (k[0] === w.nat || w.had.includes(',' + k[0] + ',') ? 0 : w.lp) + w.more;  // (paid once: yours in this home; the one it came with: free)
+  const worn = w.more ? '' : w.look || w.nat;
+  if (h[0] === 'looks') return page('New Look',
+    '<div class="note">A designer does the whole home over: furniture, pictures, floors and walls, all in one style. Your own furniture waits in storage, and how it stood is kept under Home Designs.</div>' +
+    tiles(l.l.map((k) => tile({ href: `#homelook/${at}/${k[0]}`, photo: pic(k[0]), title: k[1], price: k[0] === worn ? 'Chosen' : cost(k) ? money(cost(k)) : 'Yours', line: '' }))) +
+    (w.look ? btn('Back to How It Came · Free', `confirm2(this, () => ask('homes','look:',${id},'Putting it back'), 'Press again: your furniture goes to storage')`, 'sv-outline') : ''), x.name);
+  if (h[0] === 'homelook') {
+    const k = l.l.find((y) => y[0] === h[2]);
+    if (!k) return page('Gone', '');
+    return page(k[1], hero(pic(k[0]), k[1]) + `<div class="hero more"><img src="${esc(pic(k[0] + '-2'))}" onerror="this.parentNode.remove()"></div>` + (k[0] === worn && !Object.keys(w.parts).length ? '<div class="price">Your home looks like this</div>' :
+      `<div class="price">${cost(k) ? money(cost(k)) : 'Yours'}</div>` + btn(cost(k) ? 'Do It · ' + money(cost(k)) : 'Put It Back On', `confirm2(this, () => ask('homes','look:${k[0]}',${id},'Calling the designer'), 'Press again: your furniture goes to storage')`)) +
+      '<div class="note">All of it is there when you walk in. The look stays until you choose another one, and coming back to it later is free.</div><div class="note">Some furnishings can only be changed in an empty house: then it\'s done when you\'ve been out for a minute.</div>', x.name);
+  }
+  const names = [...new Set(l.p.map((p) => p[0]))];
+  if (h[0] === 'parts') return page('Floors and Walls', names.map((g) => {
+    const on = l.p.find((p) => p[0] === g && p[1] === w.parts[g]);
+    return row(`#part/${at}/${encodeURIComponent(g)}`, g, on ? on[2] : 'As it came');
+  }).join('') + `<div class="note">${money(w.pp)} for each change. Your furniture stays where it is.</div>`, x.name);
+  const g = h[2], now = w.parts[g], fee = (p) => (p[1] === '0' || w.had.includes(`,${g}:${p[1]},`) ? 0 : w.pp), none = (p) => (p[1] === '0' ? 'Free' : 'Yours');
+  if (h[0] === 'partone') {
+    const p = l.p.find((y) => y[0] === g && y[1] === h[3]);
+    if (!p) return page('Gone', '');
+    return page(p[2], (p[1] === '0' ? '' : hero(pic(p[1]), p[2])) + (p[1] === now ? '<div class="price">You have this one</div>' :
+      `<div class="price">${fee(p) ? money(fee(p)) : none(p)}</div>` + btn(fee(p) ? 'Do It · ' + money(fee(p)) : p[1] === '0' ? 'Take It Out' : 'Put It Back On', `confirm2(this, () => ask('homes','part:${g}:${p[1]}',${id},'Changing it'), 'Press again to change it')`)), x.name);
+  }
+  return page(g, tiles(l.p.filter((p) => p[0] === g).map((p) => tile({ href: `#partone/${at}/${encodeURIComponent(g)}/${p[1]}`, photo: p[1] === '0' ? '' : pic(p[1]), title: p[2], price: p[1] === now ? 'Chosen' : fee(p) ? money(fee(p)) : none(p), line: '' }))) +
+    (now !== undefined ? btn('As It Came · Free', `ask('homes','part:${g}:',${id},'Putting it back')`, 'sv-outline') : ''), x.name);
+}
 function hero(photo, title, plain, cls = '') {
   const other = plain && plain !== photo ? `if (!this.dataset.p) { this.dataset.p = 1; this.src = '${esc(plain)}'; } else this.remove()` : 'this.remove()';
   const c = /\)$/.test(title || '') ? dye(title) : '';
@@ -528,9 +562,15 @@ function staffView(x) {
 const goHomes = (homes) => homes.filter((x) => x.owned && !x.rented && x.name !== C.inHome);
 const rvOf = (car) => car.key === C.rvKey && !car.in ? (C.homes || []).find((h) => h.rv && h.name === car.name) : null;
 const homePhoto = (x) => x.rv ? '/cars/' + x.rv + '.jpg' : APP.photos + (x.lot ? 'lot' : x.id) + '.jpg';  // (the motorhome: the Journey itself)
+// (v1.27) A home in numbers. Bedrooms and bathrooms where they're counted (src/homes.cpp), else its rooms.
+const facts = (x) => {
+  const n = (k, one, more) => `<div><b>${k}</b> ${k === 1 ? one : more}</div>`;
+  return `<div class="facts${x.beds ? ' four' : ''}">` + (x.beds ? n(x.beds, 'bedroom', 'bedrooms') + n(x.baths, 'bathroom', 'bathrooms') : n(x.rooms, 'room', 'rooms')) +
+    `<div><b>${x.m2}</b> m²</div><div><b>${esc(x.kind)}</b></div></div>`;
+};
 function homeCard(x) {
   return card({ href: '#home/' + x.id, photo: homePhoto(x), title: x.name,
-    price: x.owned ? (resting(x.id) ? 'Yours · Rests during your career' : x.rented ? 'Yours · Rented, ' + money(x.rent) + ' a day' : 'Yours') : money(x.price), line: x.lot ? `Lot, ${x.lot} × ${x.lot} m · ${x.area}` : `${x.kind}, ${x.rooms} room${x.rooms === 1 ? '' : 's'}, ${x.m2} m² · ${x.area}` });
+    price: x.owned ? (resting(x.id) ? 'Yours · Rests during your career' : x.rented ? 'Yours · Rented, ' + money(x.rent) + ' a day' : 'Yours') : money(x.price), line: x.lot ? `Lot, ${x.lot} × ${x.lot} m · ${x.area}` : x.beds ? `${x.kind}, ${x.beds} bedroom${x.beds === 1 ? '' : 's'}, ${x.m2} m² · ${x.area}` : `${x.kind}, ${x.rooms} room${x.rooms === 1 ? '' : 's'}, ${x.m2} m² · ${x.area}` });
 }
 function bizCard(x) {
   return card({ href: '#place/' + x.id, photo: APP.photos + x.id + '.jpg', title: x.name,
@@ -657,6 +697,47 @@ const addHas = (x) => x.has.filter((k) => ADD_HAS[k[0]] && k[1] > 0).map((k) => 
 const ADD_IDEAS = ['My Finds', 'Street Finds', 'Beach Stuff', 'Neon Nights', 'Swamp Life', 'Old Money'], ADD_KINDS = ['Shops', 'Restaurants & Bars', 'Services', 'Clubs & Venues', 'Hotels & Motels', 'Gas Stations'];
 const LOOK_IDEAS = ['Night Out', 'Beach Day', 'Work', 'Lazy Sunday', 'Date Night', 'Low Profile'], PLACE_IDEAS = ['Corner Shop', 'Night Owl', 'Sunset Bar', 'Lucky Star', 'Big Sal', 'The Dock'];
 let MAKING = '';  // the add-on that's being made
+
+// Real Estate's switches, on a page of their own (v1.27; they had grown to ten rows under the towns)
+function settingsView(homes) {
+  const sec = (name, rows) => rows ? `<div class="sec">${name}</div>` + rows : '';
+  const flip = (label, act, doing) => btn(label, `ask('homes','${act}','','${doing || 'Changing'}')`, 'sv-outline');
+  const lives = homes.some((x) => x.owned) || (C.motels || []).some((x) => x.till), P = C.prompts;
+  page('Settings',
+    (C.langs ? row('#language', 'Language', C.langRow || 'English') : flip('Language: ' + (C.langRow || 'English'), 'lang')) +
+    (C.world && C.world.can ? row('#world', 'This Save', C.world.own ? 'Has its own homes' : 'Shares its homes') : '') +
+    sec('Button Prompts', P ? flip('Button Prompts: ' + ['Like the Game', 'Like the Game, With Names', 'In a Bar'][P.style], 'prompts') +
+      (P.style < 2 ? flip('Prompts Fade Away: ' + (P.fade ? 'On' : 'Off'), 'promptfade') +
+        '<div class="note">E, or D-pad right: the first thing on offer. R, or X: the second. Holding E still does the second, too.</div>' : '') : '') +
+    sec('At Home', (lives ? flip(`Alarm Clock: ${String(C.wake || 7).padStart(2, '0')}:00`, 'alarm', 'Setting the alarm') +
+      flip('Sleep In: ' + (C.sleepIn || 'What You Have On'), 'sleepwear', 'Choosing what to sleep in') : '') +
+      flip(C.knocks === false ? 'Visits From Neighbors: Off' : 'Visits From Neighbors: On', 'neighbours') +
+      flip(C.seats === false ? 'Sit Down Away From Home: Off' : 'Sit Down Away From Home: On', 'worldseats')) +
+    sec('Homes For Sale', flip(C.saleMap ? 'Take Homes For Sale Off the Map' : 'Show All Homes For Sale on the Map', 'salemap', 'Marking') +
+      flip(C.fixers ? 'No Fixer-Uppers, Please' : 'Offer Fixer-Uppers Too', 'fixers', 'Changing the listings')), 'Real Estate');
+}
+// ---- one save's own homes, cars and businesses (v1.27, issue #47) ----
+function worldView() {
+  const w = C.world, press = (arg, text, label) => btn(label, `confirm2(this, () => ask('world','${arg.split(':')[0]}','${arg.split(':')[1] || ''}','${text}'), 'Press again to change it')`, 'sv-outline');
+  if (w.own) return page('This Save', '<div class="card">This save has homes, cars, businesses and clothes of its own. Your other saves don\u2019t see them.</div>' +
+    press('shared', 'Changing', 'Share With My Other Saves') +
+    '<div class="note">This save then has what your other saves have. What it owns now is kept, and you can come back to it here. Save your game afterwards, or it stays as it was.</div>', 'Real Estate');
+  page('This Save', '<div class="card">All your saves share the same homes, cars, businesses and clothes. This one can have its own.</div>' +
+    (w.back ? press('own:back', 'Changing', 'Back to What This Save Had') : '') +
+    press('own:new', 'Changing', 'Start With Nothing') + press('own:copy', 'Changing', 'Start With a Copy of Everything') +
+    '<div class="note">Your money is in the save already. Your other saves keep what they have. Save your game afterwards, or it stays as it was.</div>', 'Real Estate');
+}
+// (v1.27) Each language by its own name, one tap; and once, the one of your Windows' region, when Windows itself is in English (#48).
+const speak = (code, label, cls) => btn(label, `ask('homes','lang','${code}','${label.replace(/['"\\<>&]/g, '')}')`, cls);
+function languageView() {
+  const on = (c) => C.langIs === c;
+  page('Language', [['auto', 'Automatic'], ['en', 'English'], ...C.langs].map(([c, name]) => speak(c, name, on(c) ? '' : 'sv-outline')).join('') +
+    '<div class="note">Automatic is the language of your Windows.</div>', C.langRow || '');
+}
+function langOffer() {
+  const x = C.langAsk && (C.langs || []).find((l) => l[0] === C.langAsk);
+  return x ? speak(x[0], x[1], '') + speak('en', 'Stay in English', 'sv-outline') : '';
+}
 function addonsView(h) {
   const all = C.addons || [];
   if (h[1] === '+') return namePage('addon:', ADD_IDEAS, 'You can change its name, your name and what it\'s about later in its file addon.txt.');
@@ -696,20 +777,22 @@ const VIEWS = {
     if (h[0] === 'lots' && C.land) return landView();
     if (['garages', 'gar', 'mygar', 'garea'].includes(h[0])) return garagesView(h);
     if (h[0] === 'books') return booksView(h);
+    if (h[0] === 'world' && C.world) return worldView();
     if (h[0] === 'homeplan') {  // (v1.26) drawn from the home's rooms as they are in the game (tools/room-viewer)
       const x = homes.find((y) => y.id === h[1]);
       if (x && x.plan) return page('Floor Plan', `<img class="plan" src="${APP.photos}plan-${esc(x.plan)}.png" onerror="this.remove()">` +
-        `<div class="facts"><div><b>${x.rooms}</b> room${x.rooms === 1 ? '' : 's'}</div><div><b>${x.m2}</b> m²</div><div><b>${esc(x.kind)}</b></div></div>` +
+        facts(x) +
         '<div class="note">The rooms as they really are, with the furniture that comes with them. The green arrow is the front door, orange lines are doors, blue is water. The top floor is drawn first.</div>', x.name);
     }
+    if (['looks', 'homelook', 'parts', 'part', 'partone'].includes(h[0])) return insideView(h, homes.find((y) => y.id === h[1]));
     if (h[0] === 'home') {
       const x = homes.find((y) => y.id === h[1]);
       if (!x) return page('Gone', '<div class="empty">This home is not in the list any more.</div>');
       if (x.lot) return lotPage(x);
       const id = JSON.stringify(x.id).replace(/"/g, '&quot;'), n = esc(x.name).replace(/'/g, '');
       let b = hero(homePhoto(x), x.name) +
-        `<div class="facts"><div><b>${x.rooms}</b> room${x.rooms === 1 ? '' : 's'}</div><div><b>${x.m2}</b> m²</div><div><b>${esc(x.kind)}</b></div></div>
-         <div class="line">${esc(x.area)}${x.rv ? '' : ', ' + esc(x.region)}</div>`;
+        facts(x) +
+        `<div class="line">${esc(x.area)}${x.rv ? '' : ', ' + esc(x.region)}</div>`;
       if (x.plan) b += `<a class="line" href="#homeplan/${encodeURIComponent(x.id)}">Floor plan ›</a>`;
       const gar = (C.garages || []).filter((g) => g.home === x.id);
       if (gar.length) b += gar.map((g) => `<a class="line" href="#gar/${encodeURIComponent(g.id)}">With a ${g.spaces}-car garage${g.owned && g.cars.length ? ` · ${g.cars.length} parked` : ''} ›</a>`).join('');
@@ -740,6 +823,11 @@ const VIEWS = {
           if (!x.story && !x.rv && eco().mode && eco().choose) b += x.apps ? '' : btn('Rent it out · ' + money(x.rent) + ' a day', `ask('homes','rent',${id},'Asking around')`, 'sv-outline');
           else if (!x.story && !x.rv) b += btn('Rent it out · ' + money(x.rent) + ' a day', `confirm2(this, () => ask('homes','rent',${id},'Finding tenants'), 'Press again: no going in while rented')`, 'sv-outline');
         }
+        if (x.wear && !x.rented) {  // (v1.27) another look for the whole home, or only its floors and walls
+          const l = (C.interiors || {})[x.wear.of] || { l: [], p: [] }, on = l.l.find((k) => k[0] === x.wear.look);
+          if (l.l.length) b += row('#looks/' + encodeURIComponent(x.id), 'New Look', on ? on[1] : l.l.length);
+          if (l.p.length) b += row('#parts/' + encodeURIComponent(x.id), 'Floors and Walls', Object.keys(x.wear.parts).length || '');
+        }
         if (x.unf && !x.rented) b += btn('Buy Its Old Furniture Back · ' + money(x.unf), `confirm2(this, () => ask('homes','refurnish',${id},'Bringing it back'), 'Press again to buy')`, 'sv-outline');  // v1.25
         b += x.rv ? '<div class="note">It\'s yours as long as you have it: sell it in Cars, under My Garage. Your things wait for the next one.</div>' : btn('Sell for ' + money(x.sells || 0), `confirm2(this, () => ask('homes','sell',${id},'Selling'))`, 'sv-destructive');
       } else {
@@ -758,6 +846,8 @@ const VIEWS = {
     if (h[0] === 'warp') return page('Go Home', goHomes(homes).map((x) => btn(x.name, `ask('homes','enter',${attrId(x.id)},'Going home')`, 'sv-outline')).join('') +
       '<div class="note">Put the phone away, and you\'re there.</div>', '');
     if (h[0] === 'you') return youView();
+    if (h[0] === 'settings') return settingsView(homes);
+    if (h[0] === 'language' && C.langs) return languageView();
     if (h[0] === 'mine') return page('My Homes', homes.filter((x) => x.owned).map(homeCard).join('') || none('Homes you buy are listed here: go in, repair, furnish, rent out or sell.'), bank());
     if (h[0] === 'area') {
       const list = homes.filter((x) => !x.owned && (h[1] === '*' || x.region === h[1])).sort((a, b) => a.price - b.price);
@@ -766,7 +856,7 @@ const VIEWS = {
     const mine = homes.filter((x) => x.owned).length;
     const reg = groups(homes.filter((x) => !x.owned), 'region');
     const go = goHomes(homes);
-    let b = row('#mine', 'My Homes', mine) + row('#you', 'Needs and Skills', !C.needs ? 'Off' : (C.feel || '').split('. ')[0]) + (go.length > 1 ? row('#warp', 'Go Home', go.length) : go.length ? btn('Go Home', `ask('homes','enter',${attrId(go[0].id)},'Going home')`, 'sv-outline') : '') +
+    let b = langOffer() + row('#mine', 'My Homes', mine) + row('#you', 'Needs and Skills', !C.needs ? 'Off' : (C.feel || '').split('. ')[0]) + (go.length > 1 ? row('#warp', 'Go Home', go.length) : go.length ? btn('Go Home', `ask('homes','enter',${attrId(go[0].id)},'Going home')`, 'sv-outline') : '') +
       row('#area/*', 'All Listings', homes.length - mine) +
       row('#garages', 'Garages', (C.garages || []).filter((g) => !g.owned && !g.home).length) +
       ((C.motels || []).length ? row('#motels', 'Motels', C.motels.some((x) => x.till) ? 'Staying' : C.motels.length) : '') +
@@ -775,13 +865,7 @@ const VIEWS = {
       (C.addons ? row('#addons', 'Add-ons', C.addons.length ? C.addons.filter((x) => x.now).length + ' on' : 'New') : '') +
       '<div class="note">Cars, Furniture, Businesses, Rearrange House, Boutique, Pets, Career and Underworld have their own apps. Not on the home screen? Press Down past its last row, or open Next Page.</div>';
     b += '<div class="sec">By Area</div>' + [...reg].map(([k, v]) => row('#area/' + encodeURIComponent(k), k, v.length)).join('');
-    b += btn(C.saleMap ? 'Take Homes For Sale Off the Map' : 'Show All Homes For Sale on the Map', `ask('homes','salemap','','Marking')`, 'sv-outline') +
-      btn(C.fixers ? 'No Fixer-Uppers, Please' : 'Offer Fixer-Uppers Too', `ask('homes','fixers','','Changing the listings')`, 'sv-outline') +
-      (mine || (C.motels || []).some((x) => x.till) ? btn(`Alarm Clock: ${String(C.wake || 7).padStart(2, '0')}:00`, `ask('homes','alarm','','Setting the alarm')`, 'sv-outline') +
-        btn('Sleep In: ' + (C.sleepIn || 'What You Have On'), `ask('homes','sleepwear','','Choosing what to sleep in')`, 'sv-outline') : '') +
-      btn(C.seats === false ? 'Sit Down Away From Home: Off' : 'Sit Down Away From Home: On', `ask('homes','worldseats','','Changing')`, 'sv-outline') +
-      btn(C.knocks === false ? 'Visits From Neighbors: Off' : 'Visits From Neighbors: On', `ask('homes','neighbours','','Changing')`, 'sv-outline') +
-      btn('Language: ' + (C.langRow || 'English'), `ask('homes','lang','','Changing')`, 'sv-outline');
+    b += row('#settings', 'Settings', C.langRow || '');
     page('Real Estate', b, bank());
   },
 
@@ -963,6 +1047,7 @@ const VIEWS = {
       if (h[0] === 'designname') return namePage('design:' + enc(x.f), DESIGN_IDEAS, '');
       return page(x.n, (x.r ? hero(designPhoto(x), x.n) : '') + `<div class="price">${x.cost ? money(x.cost) : 'Free'}</div>` +
         `<div class="line">${asBought(x) ? 'As you bought it' : x.k + ' piece' + (x.k === 1 ? '' : 's')}${x.have ? ` · ${x.have} you have` : ''}${x.buy ? ` · ${x.buy} to buy` : ''}</div>` +
+        (x.look !== undefined ? `<div class="line">${x.look === 'own' ? 'The home goes back to how it came' : x.look ? 'With the look: ' + esc(x.look) : 'With other floors and walls'}${x.fee ? ' · ' + money(x.fee) : ''}</div>` : '') +
         (x.m ? `<div class="line">${x.m} of the house's own things moved</div>` : '') +
         (x.miss ? `<div class="note">${x.miss === 1 ? 'One isn\'t in the shop: it\'s left out.' : `${x.miss} aren't in the shop: they're left out.`}</div>` : '') +
         btn('Furnish It Like This', `useDesign(this,${attrId(x.f)})`) +

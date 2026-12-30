@@ -6,6 +6,7 @@
 #include "addons.h"
 #include "career.h"
 #include "kerosene.h"
+#include "worlds.h"
 #include "fitting.h"
 #include "getlook.h"
 #include "ownclothes.h"
@@ -125,7 +126,7 @@ char playing() {
 std::atomic<int> g_paying{0};
 std::vector<uint32_t> salonOwned(char who) {
     util::Ini ini;
-    ini.load(util::dataDir() + L"salon-own.ini");
+    ini.load(worlds::dir() + L"salon-own.ini");
     std::vector<uint32_t> v;
     for (const std::string& h : util::split(ini.get(who == 'M' ? "jason" : "lucia"), ',')) if (const uint32_t id = uint32_t(strtoul(util::trim(h).c_str(), nullptr, 16))) v.push_back(id);
     return v;
@@ -141,9 +142,9 @@ void salonKeep(char who, const std::vector<uint32_t>& ids) {
     std::string s;
     for (uint32_t id : v) s += util::fmt("%s%08X", s.empty() ? "" : ",", id);
     util::Ini ini;
-    ini.load(util::dataDir() + L"salon-own.ini");
+    ini.load(worlds::dir() + L"salon-own.ini");
     ini.set(who == 'M' ? "jason" : "lucia", s);
-    ini.save(util::dataDir() + L"salon-own.ini", "# Vice Living: haircuts, colours, nails and tattoos each lead has paid for\n");
+    ini.save(worlds::dir() + L"salon-own.ini", "# Vice Living: haircuts, colours, nails and tattoos each lead has paid for\n");
 }
 double g_mineAt = 0;
 const std::vector<uint32_t>& mine() {

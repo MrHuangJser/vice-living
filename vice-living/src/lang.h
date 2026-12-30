@@ -5,9 +5,12 @@
 #include <vector>
 namespace lang {
 std::string show(const std::string& english);  // in the chosen language, or as it is
+std::string rtl(const std::string& line);      // for drawText: a line with Arabic or Hebrew letters runs from right to left as a whole
 void text(const char* english, float x, float y, float size, uint32_t rgba, int align);  // drawText, in the chosen language
 std::string next();                            // Real Estate's Language row: automatic, English, then each language there's a file for
 std::string row();                             // what that row says: "Automatic (Português)"
+std::string use(const std::string& code);      // that one, kept: "auto", "en", "ru-RU"
+std::string json();                            // for the phone: ,"langs":[["de-DE","Deutsch"],...],"langIs":...,"langAsk":...
 std::string code();                            // "pt-BR"; empty for English
 void begin();                                  // reads the choice and its file, once
 std::string lab(const std::string& sub, const std::string& arg);

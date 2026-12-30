@@ -10,6 +10,7 @@
 // Pets never die and don't flee: they're invincible, their health is topped up, and they ignore the game's fear events.
 // A pet that fights (pets.txt says which: the bigger dogs and the bull) goes for whoever fights you. A ped with a gun that
 // fights a pet is turned on you instead (if it's fighting you too) or stopped, so only fists and melee are turned on a pet.
+#include "worlds.h"
 #include "career.h"
 #include "kerosene.h"
 #include "parts.h"
@@ -69,7 +70,7 @@ const char* const kAnyNames[] = {"Kiwi", "Mango", "Peanut", "Biscuit", "Pickles"
 
 engine::Handle H(const Entity& e) { return engine::Handle{e.a, e.b}; }
 Entity E(const engine::Handle& h) { Entity e; e.a = h.a, e.b = h.b; return e; }
-std::wstring iniPath() { return util::dataDir() + L"pets.ini"; }
+std::wstring iniPath() { return worlds::dir() + L"pets.ini"; }
 
 void loadKinds() {
     g_kinds.clear();

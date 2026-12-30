@@ -13,6 +13,7 @@
 // you marked on the map gets a crew from us: the same models, at the places its layout gives them. At a hideout that's yours the people
 // are on your side. The loot and the missions there stay the game's.
 // crime.ini: op.<hideout>, stock.<hideout>, map.<hideout>, shop.<place>, late.<place>, heat, day, order.*, seen.*
+#include "worlds.h"
 #include "crime.h"
 #include "career.h"
 #include "owed.h"
@@ -50,7 +51,7 @@ bool g_loaded = false;
 std::mt19937 g_rng{GetTickCount() ^ 0xC21Eu};
 
 float flat(const Vector3& a, const Vector3& b) { return std::hypot(a.x - b.x, a.y - b.y); }
-std::wstring path() { return util::dataDir() + L"crime.ini"; }
+std::wstring path() { return worlds::dir() + L"crime.ini"; }
 void save() { g_ini.save(path(), "Vice Living: the Underworld app (hideouts you run, shops you protect, heat)"); }
 Owed g_owed{g_ini, save};
 void load() {

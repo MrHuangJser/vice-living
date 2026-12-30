@@ -13,10 +13,13 @@
 #include "src/parts.h"
 #include "src/salon.h"
 #include "src/story.h"
+#include "src/worlds.h"
+#include "src/prompts.h"
 
 #include <psapi.h>  // K32EnumProcessModules
 
 HMODULE g_module = nullptr;
+namespace wardrobe { extern std::wstring (*g_outfitsDir)(); }
 namespace bank { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }
 namespace needs { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // needs.cpp: how Jason and Lucia are doing
 namespace trouble { void tick(double now); std::string lab(const std::string& sub, const std::string& arg); }  // trouble.cpp: trouble at your place
@@ -63,7 +66,7 @@ void commands() {
         const std::string r = at(0) == "phone" ? phone::lab(at(1), rest) : at(0) == "homes" ? homes::lab(at(1), rest)
                             : at(0) == "garage" ? garage::lab(at(1), rest) : at(0) == "biz" ? biz::lab(at(1), rest)
                             : at(0) == "fit" ? fitting::lab(at(1), rest) : at(0) == "crew" ? crew::lab(at(1), rest) : at(0) == "trouble" ? trouble::lab(at(1), rest) : at(0) == "tenants" ? tenants::lab(at(1) + (rest.empty() ? "" : " " + rest)) : at(0) == "next" ? neighbours::lab(at(1), rest) : at(0) == "skills" ? skills::lab(at(1), rest) : at(0) == "look" ? getlook::lab(at(1), rest) : at(0) == "live" ? livein::lab(at(1), rest) : at(0) == "part" ? parts::lab(at(1), rest) : at(0) == "face" ? face::lab(at(1), rest) : at(0) == "eco" ? economy::lab(at(1), rest) : at(0) == "story" ? story::lab(at(1), rest) : at(0) == "needs" ? needs::lab(at(1), rest) : at(0) == "party" ? party::lab(at(1), rest) : at(0) == "own" ? own::lab(at(1), rest) : at(0) == "clothes" ? clothes::lab(at(1), rest) : at(0) == "bank" ? bank::lab(at(1), rest) : at(0) == "garages" ? garages::lab(at(1), rest) : at(0) == "pets" ? pets::lab(at(1), rest) : at(0) == "shop" ? modshop::lab(at(1), rest) : at(0) == "doors" ? doors::lab(at(1), rest)
-                            : at(0) == "lang" ? lang::lab(at(1), rest) : at(0) == "welcome" ? welcome::lab(at(1), rest) : at(0) == "career" ? career::lab(at(1), rest) : at(0) == "crime" ? crime::lab(at(1), rest) : at(0) == "addons" ? addon::command(at(1) + (rest.empty() ? "" : " " + rest)) : "unknown command";
+                            : at(0) == "lang" ? lang::lab(at(1), rest) : at(0) == "worlds" ? worlds::lab(at(1), rest) : at(0) == "prompts" ? prompts::lab(at(1)) : at(0) == "welcome" ? welcome::lab(at(1), rest) : at(0) == "career" ? career::lab(at(1), rest) : at(0) == "crime" ? crime::lab(at(1), rest) : at(0) == "addons" ? addon::command(at(1) + (rest.empty() ? "" : " " + rest)) : "unknown command";
         util::log("command %s: %s", line.c_str(), r.c_str());
     }
 }
@@ -98,6 +101,8 @@ void mainScript() {
         if (auto reg = reinterpret_cast<void (*)(HMODULE, void (*)())>(GetProcAddress(vh, "unloadHandlerRegister"))) reg(g_module, pads::stopAndWait);
     jobs::g_run = parts::job;
     backup::daily();  // before anything of yours is read or written
+    worlds::begin();  // which save's things these are
+    wardrobe::g_outfitsDir = worlds::dir;
     {
         util::Ini ini;
         ini.load(util::dataDir() + L"homes.ini");
@@ -120,6 +125,9 @@ void mainScript() {
     for (;;) {
         const double now = util::now();
         game::learnRotationUnits();
+        parts::run("bank and messages", bank::tick, now);  // first: it hears which save you're in
+        parts::run("worlds", worlds::tick, now);
+        if (worlds::changing()) { WAIT(0); continue; }  // about to start afresh in another save's world: nothing more is put into this one
         parts::watchWorld(now);
         models::validateSome(40);
         // each on its own: a fault in one rests that one (parts.cpp). The names are what the player is told.
@@ -127,6 +135,7 @@ void mainScript() {
         parts::run("homes", homes::tick, now);
         parts::run("keys", [](double) { keys::tick(); }, now);
         parts::run("homes", homes::frame, now);
+        parts::run("prompts", prompts::tick, now);
         parts::run("cars", garage::tick, now);
         parts::run("cars", vtrackers::tick, now);  // take off what garage.cpp asked for (never called here before v1.21: #15)
         parts::run("cars", vnokey::tick, now);
@@ -144,7 +153,6 @@ void mainScript() {
         parts::run("neighbours", neighbours::tick, now);
         parts::run("partner at home", livein::tick, now);
         parts::run("phone apps", phone::tick, now);
-        parts::run("bank and messages", bank::tick, now);
         parts::run("pets", pets::tick, now);
         parts::run("career", career::tick, now);
         parts::run("underworld", crime::tick, now);

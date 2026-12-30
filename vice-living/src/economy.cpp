@@ -6,6 +6,7 @@
 //
 // Two files in the data folder: economy.ini, written once with its explanations and only read after that (it is the
 // player's), and economy-state.ini, which is ours.
+#include "worlds.h"
 #include "career.h"
 #include "kerosene.h"
 #include "story.h"
@@ -78,14 +79,14 @@ void saveLoans() {
     g_state.set("loans", all);
 }
 
-void save() { g_state.save(dir(L"economy-state.ini"), "# Vice Living's own notes about prices, loans and the books. The settings are in economy.ini.\n"); }
+void save() { g_state.save((worlds::dir() + L"economy-state.ini"), "# Vice Living's own notes about prices, loans and the books. The settings are in economy.ini.\n"); }
 
 void load() {
     if (g_loaded) return;
     g_loaded = true;
     if (!util::fileExists(dir(L"economy.ini"))) util::writeFile(dir(L"economy.ini"), kSettings);
     g_set.load(dir(L"economy.ini"));
-    g_state.load(dir(L"economy-state.ini"));
+    g_state.load((worlds::dir() + L"economy-state.ini"));
     for (const std::string& one : util::split(g_state.get("loans"), ';')) {
         const std::vector<std::string> f = util::split(one, '|');
         if (f.size() < 6) continue;

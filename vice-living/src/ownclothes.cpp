@@ -10,6 +10,7 @@
 //    entry first and the byte that makes it count last.
 //  * prints: a list sorted by id. Ours is a longer copy of it, put in its place with one write.
 // Pictures are the packs' own PNG files: ViceLivingPictures.dll (pictures\) gives them to the game while it starts.
+#include "worlds.h"
 #include "addons.h"
 #include "kerosene.h"
 
@@ -547,7 +548,7 @@ Lead& lead(char who) {
     if (!g_yours) {
         g_yours = true;
         util::Ini ini;
-        ini.load(util::dataDir() + L"clothes-own.ini");
+        ini.load(worlds::dir() + L"clothes-own.ini");
         for (int i = 0; i < 2; ++i) {
             const std::string k = i ? "lucia" : "jason";
             for (const std::string& t : util::split(ini.get(k + ".owned"), ',')) if (const uint32_t id = uint32_t(strtoul(util::trim(t).c_str(), nullptr, 16))) g_lead[i].owned.push_back(id);
@@ -573,7 +574,7 @@ void keepYours() {
         }
         ini.set(i ? "lucia.owned" : "jason.owned", o), ini.set(i ? "lucia.on" : "jason.on", w);
     }
-    ini.save(util::dataDir() + L"clothes-own.ini", "# Vice Living: the clothes packs' pieces each lead owns, and wears (piece:category:the piece under it)\n");
+    ini.save(worlds::dir() + L"clothes-own.ini", "# Vice Living: the clothes packs' pieces each lead owns, and wears (piece:category:the piece under it)\n");
 }
 const Kept* kept(uint32_t id) {
     const auto it = g_kept.find(id);

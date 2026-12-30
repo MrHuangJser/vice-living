@@ -14,6 +14,8 @@
 // "take" is all or nothing: the bank refuses it (ok false) when the account holds less. Money is only booked by the
 // bank: Vice Living moves the game's own money (cash, BuckMe) itself, as before.
 #include "kerosene.h"
+#include "worlds.h"
+#include "prompts.h"
 #include "lang.h"
 #include <psapi.h>
 #include <deque>
@@ -35,7 +37,7 @@ struct Reply { bool done = false, ok = false; int64_t amount = 0, balance = -1; 
 std::map<int, Reply> g_replies;
 util::Ini g_ini;
 
-std::wstring iniPath() { return util::dataDir() + L"bank.ini"; }
+std::wstring iniPath() { return worlds::dir() + L"bank.ini"; }
 void load() {
     if (g_loaded) return;
     g_loaded = true;
@@ -148,6 +150,8 @@ void read(double now) {
             g_mapList = field(j, "map") == "true";
             continue;
         }
+        if (n == "vice_living.prompt_is") { prompts::heard(field(j, "state"), field(j, "why")); continue; }
+        if (n == "vice_living.world") { worlds::heard(field(j, "state"), field(j, "data"), int(num(j, "gen", 0))); continue; }
         if (n == "vice_living.phone.pad_ask") { g_padAsked = now, g_padFor = int(num(j, "n", 0)); continue; }
         if (n == "leonida_account.ready") {
             heard(now, field(j, "who"), num(j, "balance", -1));

@@ -48,8 +48,8 @@ inline float line(const std::string& english, float y, float size, float height,
     }
     const float wide = std::clamp(std::max(width(a, size), b.empty() ? 0.f : width(b, size)) + pad, least, 0.99f), more = b.empty() ? 0.f : step;
     drawRect(0.5f - wide / 2, y, wide, height + more, 0x000000A0);
-    drawText(a.c_str(), 0.5f, y + top, size, 0xFFFFFFFF, 1);
-    if (!b.empty()) drawText(b.c_str(), 0.5f, y + top + step, size, 0xFFFFFFFF, 1);
+    drawText(lang::rtl(a).c_str(), 0.5f, y + top, size, 0xFFFFFFFF, 1);
+    if (!b.empty()) drawText(lang::rtl(b).c_str(), 0.5f, y + top + step, size, 0xFFFFFFFF, 1);
     return more;
 }
 }  // namespace bar

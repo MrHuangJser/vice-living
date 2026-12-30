@@ -30,7 +30,7 @@ local D = require("ui_kit_draw")
 local N = vise.native
 local phone = vise.gameui.phone
 
-local VERSION = "1.26"
+local VERSION = "1.27"
 local W, H = 690, 1206
 local RT_FORMAT = 28 -- what Palmshift and vise-trailer allocate with
 local FRAME_COUNT = "0x030EFF3E882056A7" -- MISC::GET_FRAME_COUNT: stands still while the game is paused
@@ -735,6 +735,108 @@ vise.on_tick(function(dt)
 	end
 end)
 
+-- ---- a world of its own for a save (v1.27, issue #47) ----------------------------------------------------------------
+-- A few bytes of ours inside the story save say which homes and businesses belong to it. VISE keeps them (0.6 and newer);
+-- ViceLiving.asi asks, and tells what to write. Nothing is written unless it does.
+local WORLD = "Vice Living"
+local world_told, world_next = nil, 0
+local world_write = nil -- what ViceLiving.asi wants in the save: {gen, data}
+vise.events.on("vice_living.world_ask", function() world_told = nil end)
+vise.events.on("vice_living.world_set", function(msg)
+	if type(msg) == "table" and type(msg.data) == "string" and type(msg.gen) == "number" then world_write = msg end
+end)
+vise.on_tick(function()
+	if clock() < world_next then return end
+	world_next = clock() + 0.5
+	local g = vise.gameui
+	if type(g.save_get) ~= "function" or type(g.save_set) ~= "function" then
+		if world_told ~= "none" then
+			world_told = "none"
+			vise.events.emit("vice_living.world", { v = 1, state = "none", gen = -1, data = "" })
+		end
+		return
+	end
+	if world_write then
+		local w = world_write
+		world_write = nil
+		local ok, done, why = pcall(g.save_set, WORLD, w.gen, w.data)
+		log("the save's own homes: " .. tostring(ok and done) .. (if why then " (" .. tostring(why) .. ")" else ""))
+	end
+	local ok, gen, data, why = pcall(g.save_get, WORLD)
+	-- false and a reason: not there yet. A number, nil and "not_read": this save's bytes couldn't be read (yet). Never a reason to change worlds.
+	local state = if ok and type(gen) == "number" and why ~= "not_read" then "ok" else "unknown"
+	local said = state .. tostring(gen) .. ":" .. tostring(data) .. ":" .. tostring(why)
+	if said == world_told then return end
+	world_told = said
+	vise.events.emit("vice_living.world", { v = 1, state = state, gen = if state == "ok" then gen else -1, data = if state == "ok" and type(data) == "string" then data else "" })
+end)
+
+-- ---- the game's own button prompts (v1.27) ----------------------------------------------------------------------------
+-- What ViceLiving.asi offers where you stand (Go outside, Sit down), as the game's own prompts in the corner. Two definitions
+-- of the game's, on the player: a press of E / D-pad right, and one of R / X. The presses are ViceLiving.asi's to see.
+local PROMPT_DEFS = { 0x23276134, 0x5D164605 }
+local prompt = { want = { "", "" }, id = {}, text = {}, at = -100, ask = false, bad = 0, why = "" }
+vise.events.on("vice_living.prompt", function(msg)
+	if type(msg) ~= "table" or type(msg.a) ~= "string" or type(msg.b) ~= "string" then return end
+	prompt.want, prompt.at, prompt.ask = { msg.a, msg.b }, clock(), true
+end)
+local function prompt_gone(i)
+	if prompt.id[i] then pcall(vise.native.call, "PLAYER::_UNREGISTER_STANDALONE_INTERACTION", "i32->", prompt.id[i]) end
+	prompt.id[i], prompt.text[i] = nil, nil
+end
+local function prompt_words(id, text)
+	local b = buffer.create(#text + 1)
+	buffer.writestring(b, 0, text)
+	return pcall(vise.native.call, "VISE::_SET_INTERACTION_PROMPT_TEXT", "i32,buf->", id, b)
+end
+local function prompt_make(i, text)
+	local def = PROMPT_DEFS[i]
+	if def >= 0x80000000 then def -= 0x100000000 end
+	local ok, me = pcall(vise.native.call, "PLAYER::PLAYER_PED_ID", "->h")
+	if not ok then return false, tostring(me) end
+	local made, id = pcall(vise.native.call, "PLAYER::_REGISTER_STANDALONE_INTERACTION", "i32,v3,h,v3,b,b,i32,b->i32", def, 0, 0, 0, me, 0, 0, 0, false, false, 0, false)
+	if not made then return false, tostring(id) end
+	if type(id) ~= "number" or id == 0 then return false, "the game made none" end
+	prompt.id[i], prompt.text[i] = id, text
+	local said, why = prompt_words(id, text)
+	if not said then prompt_gone(i) return false, tostring(why) end
+	local on, no = pcall(vise.native.call, "PLAYER::_GRANT_INTERACTION", "i32->", id)
+	if not on then prompt_gone(i) return false, tostring(no) end
+	return true
+end
+vise.on_tick(function()
+	local now = clock()
+	if prompt.bad >= 3 or not vise.native.available() then
+		if prompt.ask then
+			prompt.ask = false
+			vise.events.emit("vice_living.prompt_is", { v = 1, state = "none", why = if prompt.bad >= 3 then prompt.why else "no natives" })
+		end
+		return
+	end
+	local old = now - prompt.at > 2.5 -- nobody asks any more (the mod is off, or starting afresh)
+	for i = 1, 2 do
+		local want = if old then "" else prompt.want[i]
+		local id = prompt.id[i]
+		if id then -- a save load takes them away
+			local ok, there = pcall(vise.native.call, "PLAYER::IS_PLAYER_CONTROL_ON", "i32->b", id)
+			if ok and not there then prompt.id[i], prompt.text[i], id = nil, nil, nil end
+		end
+		if want == "" then
+			if id then prompt_gone(i) end
+		elseif not id then
+			local ok, why = prompt_make(i, want)
+			if ok then prompt.bad = 0 else prompt.bad += 1; prompt.why = why; log("the game's prompt: " .. tostring(why)) end
+		elseif prompt.text[i] ~= want then
+			prompt.text[i] = want
+			prompt_words(id, want)
+		end
+	end
+	if prompt.ask then
+		prompt.ask = false
+		vise.events.emit("vice_living.prompt_is", { v = 1, state = if prompt.bad == 0 then "ok" else "trying", why = "" })
+	end
+end)
+
 -- ---- the map's list: "Vice Living" (issue #9) -----------------------------------------------------------------------
 -- ViceLiving.asi puts the markers up and names them; it says which are yours here, and they move to a row of their own.
 local EV_PLACES = "vice_living.map.places"
@@ -811,6 +913,7 @@ vise.on_tick(function()
 end)
 
 vise.on_unload(function(reason)
+	if reason ~= "shutdown" then prompt_gone(1) prompt_gone(2) end
 	if reason ~= "shutdown" then -- the news goes to the corner of the screen from here on
 		pcall(vise.events.emit, "vice_living.phone.notes", { v = 1, ok = false })
 		for _, msg in notes_waiting do pcall(notice, tostring(msg.plain or msg.body)) end

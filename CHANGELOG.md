@@ -2,6 +2,24 @@
 
 Each version's zips are on the [Releases](../../releases) page. Updating keeps your homes, furniture, cars and garages: they live in files the release doesn't have.
 
+## v1.27: new looks, the game's own prompts, and homes per save
+
+### New
+- **A new look for your home.** The game's makers furnished many homes several times over, each time in another style. In Real Estate, open a home of yours and choose **New Look**: 95 complete looks for 13 layouts, with furniture, pictures, floors and walls. Your own furniture goes to storage first, how it stood is kept under **Home Designs**, and going back is free. What you paid for once stays yours in that home. A few furnishings can only be changed while you're out for a minute: the phone tells you.
+- **Floors and Walls** by themselves, on the same page: 82 floors, walls, carpets, curtains and kitchens. Your furniture stays where it is.
+- **Home designs remember the look** they were made in, floors and walls too.
+- **The game's own button prompts.** What you can do in your home now shows in the corner like everything else in the game: **E** (D-pad right) for the first thing, **R** (X) for the second. Holding E still does the second, too. Prefer the bar from before? Real Estate > **Settings** > **Button Prompts**. **Prompts Fade Away** takes them off the screen after a few seconds. A player's idea.
+- **A save with homes of its own** (#47). By default all your story saves share their homes, cars, businesses and clothes, as before. Now one of them can have its own: Real Estate > Settings > **This Save**. Start with nothing, or with a copy of everything, and go back whenever you like. Save your game afterwards: the choice is written into the save. A New Game starts out sharing, whatever the save before it had.
+- **Safes** in the furniture shop, eight of them. Each opens your home's safe, and on your own land you can have one now (#42).
+- **Arabic** (#40), with pages that read from right to left. Machine-translated to begin with: better words are welcome.
+- **Listings say how many bedrooms and bathrooms** a home has.
+
+### Changed
+- **Language** is a list now: pick yours by its own name in Real Estate > Settings. If your Windows is in English but your region isn't, Real Estate offers your language at the top (#48).
+- **Real Estate has a Settings page.** Language, alarm clock, what to sleep in, visits from neighbors and the rest moved there from the bottom of the first page.
+- Where the second thing costs money (a **For Sale** sign, a week at a motel), writes over an outfit or packs up your camp, hold **R** for it, so reloading or jumping never does it. Holding E still works.
+- **Your safe:** with no cash on you, **E** takes out what's in it.
+
 ## v1.26: build your own, and people next door
 
 ### New
